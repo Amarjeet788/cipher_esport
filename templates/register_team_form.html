@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Register Team{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Register Team for Tournament</h2>
+    <form action="/register-team/{{ tournament_id }}" method="POST">
+        <label for="team_id">Select Team:</label>
+        <select name="team_id" id="team_id" required>
+            {% for team in teams %}
+                <option value="{{ team.id }}">{{ team.team_name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn">Confirm Registration</button>
+    </form>
+</div>
+{% endblock %}

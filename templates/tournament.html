@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tournament.title }}{% endblock %}
+
+{% block content %}
+<div class="tournament-container">
+    <div class="tournament-header">
+        <h1>{{ tournament.title }}</h1>
+        <p><strong>Game:</strong> {{ tournament.game }}</p>
+        <p><strong>Date:</strong> {{ tournament.start_date }}</p>
+        <p><strong>Entry Fee:</strong> ${{ tournament.entry_fee }}</p>
+        <p><strong>Status:</strong> {{ tournament.status }}</p>
+        
+        {% if session.get('user_id') %}
+            <a href="/register-team/{{ tournament.id }}" class="btn">Register Team</a>
+        {% else %}
+            <a href="/login" class="btn">Login to Register</a>
+        {% endif %}
+    </div>
+
+    <div class="registered-teams">
+        <h2>Registered Teams</h2>
+        <ul>
+            {% for team in registered_teams %}
+                <li>{{ team.team_name }}</li>
+            {% else %}
+                <li>No teams registered yet.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

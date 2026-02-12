@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h2>Welcome, {{ session['username'] }}!</h2>
+    <p>This is your personal dashboard for Cipher Esport.</p>
+    
+    <div class="dashboard-sections">
+        <div class="section-card">
+            <h3>My Teams</h3>
+            <p>Manage your esports teams.</p>
+            <a href="/teams" class="btn-small">Manage Teams</a>
+        </div>
+        <div class="section-card">
+            <h3>Registered Tournaments</h3>
+            <p>View upcoming matches.</p>
+            <a href="/my-tournaments" class="btn-small">View Schedule</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

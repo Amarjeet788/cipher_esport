@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Create Team{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Create Your Free Fire Team</h2>
+    <form action="/create-team" method="POST">
+        <input type="text" name="team_name" placeholder="Team Name" required>
+        <button type="submit" class="btn">Register Team</button>
+    </form>
+</div>
+{% endblock %}
