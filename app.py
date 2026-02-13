@@ -238,6 +238,20 @@ def register_team_for_tournament(tournament_id):
     connection.close()
     return render_template('register_team_form.html', tournament_id=tournament_id, teams=user_teams)
 
+@app.route('/tournaments')
+def tournaments():
+    """Fetches all tournaments from the database and displays them."""
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    
+    # Select all tournaments, ordered by start date
+    cursor.execute("SELECT * FROM tournaments ORDER BY start_date ASC")
+    all_tournaments = cursor.fetchall()
+    
+    cursor.close()
+    connection.close()
+    
+    return render_template('tournaments.html', tournaments=all_tournaments)
 
 if __name__ == '__main__':
     # Run the application

@@ -4,13 +4,22 @@
 
 {% block content %}
 <div class="form-container">
-    <h2>Register for Cipher Esport</h2>
+    <div class="form-header">
+        <h2>Join the Battle</h2>
+        <p class="muted">Create an account to register for tournaments</p>
+    </div>
     <form action="/register" method="POST">
-        <input type="text" name="username" placeholder="Username" required>
-        <input type="email" name="email" placeholder="Email" required>
-        <input type="password" name="password" placeholder="Password" required>
-        <button type="submit" class="btn">Sign Up</button>
+        <div class="form-group">
+            <input type="text" name="username" placeholder="Username" required>
+        </div>
+        <div class="form-group">
+            <input type="email" name="email" placeholder="Email" required>
+        </div>
+        <div class="form-group">
+            <input type="password" name="password" placeholder="Password" required>
+        </div>
+        <button type="submit" class="btn btn-full">Sign Up</button>
     </form>
-    <p>Already have an account? <a href="/login">Login here</a></p>
+    <p class="form-footer">Already have an account? <a href="/login">Login here</a></p>
 </div>
 {% endblock %}

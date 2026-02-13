@@ -4,12 +4,26 @@
 
 {% block content %}
 <div class="hero">
-    <h1>Welcome to Cipher Esport</h1>
-    <p>Register for tournaments and mini scrims for PUBG and Free Fire.</p>
-    <a href="/register" class="btn">Get Started</a>
+    <div class="hero-content">
+        <h1>Level Up Your Game with <span class="accent-text">Cipher Esport</span></h1>
+        <p>Register for premier tournaments and intense mini scrims for PUBG and Free Fire. Join the community and prove your dominance.</p>
+        
+        <div class="hero-actions">
+            {% if session.get('user_id') %}
+                <a href="/dashboard" class="btn">View Your Dashboard</a>
+                <a href="/teams" class="btn btn-secondary">Find Teams</a>
+            {% else %}
+                <a href="/register" class="btn">Register Now</a>
+                <a href="/login" class="btn btn-ghost">Login</a>
+            {% endif %}
+        </div>
+    </div>
 </div>
 
 <div class="featured-tournaments">
-    <h2>Upcoming Tournaments</h2>
+    <div class="section-header">
+        <h2>🔥 Upcoming Tournaments</h2>
+        <p class="muted">Check out the latest battles scheduled</p>
+    </div>
     </div>
 {% endblock %}

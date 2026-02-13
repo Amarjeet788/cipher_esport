@@ -4,18 +4,30 @@
 
 {% block content %}
 <div class="dashboard-container">
-    <h2>Welcome, {{ session['username'] }}!</h2>
-    <p>This is your personal dashboard for Cipher Esport.</p>
+    <div class="dashboard-header">
+        <h2>Welcome back, <span class="accent-text">{{ session['username'] }}</span>!</h2>
+        <p class="muted">Manage your competitive journey in Cipher Esport.</p>
+    </div>
     
     <div class="dashboard-sections">
-        <div class="section-card">
+        <div class="card section-card">
+            <div class="card-icon">👥</div>
             <h3>My Teams</h3>
-            <p>Manage your esports teams.</p>
+            <p class="muted">Create, manage, and view your esports teams.</p>
             <a href="/teams" class="btn-small">Manage Teams</a>
         </div>
-        <div class="section-card">
-            <h3>Registered Tournaments</h3>
-            <p>View upcoming matches.</p>
+        
+        <div class="card section-card">
+            <div class="card-icon">🎮</div>
+            <h3>New Tournament</h3>
+            <p class="muted">Register your team for upcoming events.</p>
+            <a href="/" class="btn-small">Find Events</a>
+        </div>
+
+        <div class="card section-card">
+            <div class="card-icon">📅</div>
+            <h3>My Schedule</h3>
+            <p class="muted">View your registered matches and scrims.</p>
             <a href="/my-tournaments" class="btn-small">View Schedule</a>
         </div>
     </div>
