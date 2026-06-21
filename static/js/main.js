@@ -1,9 +1,30 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Check if we are on the homepage (featured-tournaments element exists)
+    // 1. Homepage Dynamic Loader
     const tournamentContainer = document.querySelector('.featured-tournaments');
-    
     if (tournamentContainer) {
         fetchTournaments();
+    }
+
+    // 2. Tournament Search Bar Filter
+    const searchBar = document.querySelector('.search-bar');
+    const tournamentCards = document.querySelectorAll('.tournament-grid .tournament-card');
+
+    if (searchBar && tournamentCards.length > 0) {
+        searchBar.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase().trim();
+
+            tournamentCards.forEach(card => {
+                // Read title and game text content
+                const title = card.querySelector('h3').textContent.toLowerCase();
+                const gameInfo = card.querySelector('.card-body').textContent.toLowerCase();
+
+                if (title.includes(searchTerm) || gameInfo.includes(searchTerm)) {
+                    card.style.display = 'flex'; // Matches original grid styling layout
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
     }
 });
 
@@ -13,21 +34,27 @@ async function fetchTournaments() {
         const tournaments = await response.json();
         const container = document.querySelector('.featured-tournaments');
 
-        if (tournaments.length === 0) {
-            container.innerHTML += '<p>No tournaments scheduled yet.</p>';
+        if (!tournaments || tournaments.length === 0) {
+            container.innerHTML += '<p class="muted" style="text-align:center;">No tournaments scheduled yet.</p>';
             return;
         }
 
-        // Create HTML for each tournament
         let html = '<div class="tournament-list">';
-        tournaments.forEach(tour => {
+        // Taking the top 3 tournaments for the featured preview section
+        tournaments.slice(0, 3).forEach(tour => {
             html += `
-                <div class="tournament-card">
-                    <h3>${tour.title}</h3>
-                    <p><strong>Game:</strong> ${tour.game}</p>
-                    <p><strong>Fee:</strong> $${tour.entry_fee}</p>
-                    <p><strong>Status:</strong> ${tour.status}</p>
-                    <a href="/tournament/${tour.id}" class="btn-small">View Details</a>
+                <div class="card tournament-card">
+                    <div class="card-header">
+                        <h3>${tour.title}</h3>
+                        <span class="badge badge-${tour.status}">${tour.status}</span>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Game:</strong> ${tour.game}</p>
+                        <p><strong>Fee:</strong> $${tour.entry_fee}</p>
+                    </div>
+                    <div class="card-footer" style="margin-top:1rem;">
+                        <a href="/tournament/${tour.id}" class="btn-small">View Details</a>
+                    </div>
                 </div>
             `;
         });
