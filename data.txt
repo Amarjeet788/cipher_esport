@@ -1,0 +1,904 @@
+style.css:
+:root{
+    --bg: #0f1720;
+    --panel: #0f1724;
+    --muted: #9aa4b2;
+    --accent-1: #4facfe;
+    --accent-2: #00f2fe;
+    --glass: rgba(255,255,255,0.03);
+    --radius: 12px;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+    margin:0;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg,var(--bg) 0%, #071019 100%);
+    color:#e6eef6;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+}
+
+header{
+    background:linear-gradient(90deg, rgba(255,255,255,0.02), transparent);
+    padding:1rem 1.5rem;
+    border-bottom:1px solid rgba(255,255,255,0.04);
+}
+
+nav{
+    max-width:1200px;
+    margin:0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:1rem;
+}
+
+.logo{font-weight:700;color:var(--accent-1);letter-spacing:0.6px}
+
+.nav-actions{display:flex;align-items:center;gap:1rem}
+.nav-menu{display:flex;gap:1.25rem;align-items:center}
+.nav-menu a{color:var(--muted);text-decoration:none;font-weight:600;padding:8px 10px;border-radius:8px;transition:all .18s}
+.nav-menu a:hover{color:#fff;background:linear-gradient(90deg,var(--accent-1),var(--accent-2));transform:translateY(-2px)}
+
+.nav-toggle{display:none;background:transparent;border:0;color:var(--muted);font-size:1.25rem}
+
+main{flex:1;max-width:1200px;margin:2rem auto;padding:0 1rem;width:100%}
+
+.hero{padding:3rem 1.25rem;border-radius:var(--radius);background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);box-shadow:0 6px 24px rgba(2,6,23,0.6);display:flex;flex-direction:column;align-items:center;gap:1rem}
+.hero h1{font-size:clamp(1.6rem,3.5vw,2.8rem);margin:0;color:#f8fbff}
+.hero p{color:var(--muted);max-width:800px}
+
+.btn{display:inline-flex;align-items:center;gap:.6rem;padding:10px 18px;background:linear-gradient(90deg,var(--accent-1),var(--accent-2));color:#071019;border-radius:10px;font-weight:700;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,0.45);transition:transform .14s,box-shadow .14s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+
+.btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:8px 14px;border-radius:8px}
+
+.tournament-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:1.5rem}
+.card{background:var(--panel);padding:1.25rem;border-radius:12px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+.card h3{margin:0 0 .6rem 0}
+
+.btn-small{display:inline-block;padding:8px 12px;background:linear-gradient(90deg,var(--accent-1),var(--accent-2));color:#071019;border-radius:8px;text-decoration:none;font-weight:700}
+
+/* Forms */
+.form-container{max-width:520px;margin:2rem auto;padding:1.5rem;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent)}
+.form-container input,.form-container select{width:100%;padding:10px 12px;margin:8px 0;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit}
+
+footer{padding:1rem 0;text-align:center;color:var(--muted);border-top:1px solid rgba(255,255,255,0.02);margin-top:2rem}
+
+/* Dashboard / lists */
+.dashboard-container{max-width:1000px;margin:2rem auto}
+.dashboard-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+.section-card{background:var(--panel);padding:1rem;border-radius:10px}
+
+.teams-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+.team-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:1rem;border-radius:10px}
+
+.tournament-container{max-width:900px;margin:2rem auto;padding:1.5rem;border-radius:12px}
+.tournament-header{margin-bottom:1rem}
+.registered-teams li{background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;margin-bottom:8px}
+
+@media (max-width:800px){
+    .nav-menu{display:none;position:absolute;left:0;right:0;top:64px;background:var(--bg);padding:1rem;border-top:1px solid rgba(255,255,255,0.02)}
+    .nav-menu.open{display:flex;flex-direction:column;gap:.5rem}
+    .nav-toggle{display:inline-flex}
+    nav{position:relative}
+}
+
+/* small utilities */
+.muted{color:var(--muted)}
+.center{display:flex;justify-content:center;align-items:center}
+
+.accent-text {
+    background: linear-gradient(90deg,var(--accent-1),var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.hero-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.btn-secondary {
+    background: var(--panel);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #fff;
+}
+
+.section-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.section-header h2 {
+    font-size: 2rem;
+    margin: 0;
+}
+
+/* Form Enhancements */
+.form-container {
+    background: var(--panel); /* Use defined panel color */
+    border: 1px solid rgba(255,255,255,0.05); /* Subtle border */
+    padding: 2.5rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5); /* Deep shadow */
+}
+
+.form-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.form-header h2 {
+    margin: 0;
+    font-size: 1.8rem;
+    color: #fff;
+}
+
+.form-group {
+    margin-bottom: 1.2rem;
+}
+
+.form-container input {
+    background: rgba(0,0,0,0.2); /* Darker input background */
+    border: 1px solid rgba(255,255,255,0.1); /* Consistent border */
+    padding: 12px 15px;
+    transition: border-color 0.2s;
+}
+
+.form-container input:focus {
+    outline: none;
+    border-color: var(--accent-1); /* Highlight on focus */
+}
+
+.btn-full {
+    width: 100%;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.form-footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    color: var(--muted); /* Use muted color */
+    font-size: 0.9rem;
+}
+
+.form-footer a {
+    color: var(--accent-1);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.dashboard-header {
+    margin-bottom: 2rem;
+    text-align: center;
+}
+
+.dashboard-header h2 {
+    font-size: 2.2rem;
+    margin: 0;
+}
+
+.card-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+    background: linear-gradient(90deg,var(--accent-1),var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    display: inline-block;
+}
+
+.section-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition: transform 0.2s;
+    border: 1px solid rgba(255,255,255,0.05);
+}
+
+.section-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(79, 172, 254, 0.3);
+}
+
+.section-card h3 {
+    margin: 0 0 0.5rem 0;
+}
+
+.section-card p {
+    margin: 0 0 1.5rem 0;
+    font-size: 0.95rem;
+}
+
+.tournament-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
+
+.tournament-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s, border-color 0.2s;
+}
+
+.tournament-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--accent-1);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.card-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.badge {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+.badge-upcoming { background-color: #2e7d32; }
+.badge-active { background-color: #fbc02d; color: #000; }
+.badge-finished { background-color: #c62828; }
+
+.search-bar {
+    width: 100%;
+    padding: 10px;
+    background: var(--glass);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: var(--radius);
+    color: #fff;
+    margin-bottom: 1rem;
+}
+
+
+========================================
+
+main.js:
+document.addEventListener('DOMContentLoaded', () => {
+    // Check if we are on the homepage (featured-tournaments element exists)
+    const tournamentContainer = document.querySelector('.featured-tournaments');
+    
+    if (tournamentContainer) {
+        fetchTournaments();
+    }
+});
+
+async function fetchTournaments() {
+    try {
+        const response = await fetch('/api/tournaments');
+        const tournaments = await response.json();
+        const container = document.querySelector('.featured-tournaments');
+
+        if (tournaments.length === 0) {
+            container.innerHTML += '<p>No tournaments scheduled yet.</p>';
+            return;
+        }
+
+        // Create HTML for each tournament
+        let html = '<div class="tournament-list">';
+        tournaments.forEach(tour => {
+            html += `
+                <div class="tournament-card">
+                    <h3>${tour.title}</h3>
+                    <p><strong>Game:</strong> ${tour.game}</p>
+                    <p><strong>Fee:</strong> $${tour.entry_fee}</p>
+                    <p><strong>Status:</strong> ${tour.status}</p>
+                    <a href="/tournament/${tour.id}" class="btn-small">View Details</a>
+                </div>
+            `;
+        });
+        html += '</div>';
+        
+        container.innerHTML += html;
+    } catch (error) {
+        console.error('Error fetching tournaments:', error);
+    }
+}
+
+========================================
+
+register.html:
+{% extends "base.html" %}
+
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-header">
+        <h2>Join the Battle</h2>
+        <p class="muted">Create an account to register for tournaments</p>
+    </div>
+    <form action="/register" method="POST">
+        <div class="form-group">
+            <input type="text" name="username" placeholder="Username" required>
+        </div>
+        <div class="form-group">
+            <input type="email" name="email" placeholder="Email" required>
+        </div>
+        <div class="form-group">
+            <input type="password" name="password" placeholder="Password" required>
+        </div>
+        <button type="submit" class="btn btn-full">Sign Up</button>
+    </form>
+    <p class="form-footer">Already have an account? <a href="/login">Login here</a></p>
+</div>
+{% endblock %}
+
+========================================
+
+create_team.html:
+{% extends "base.html" %}
+
+{% block title %}Create Team{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Create Your Free Fire Team</h2>
+    <form action="/create-team" method="POST">
+        <input type="text" name="team_name" placeholder="Team Name" required>
+        <button type="submit" class="btn">Register Team</button>
+    </form>
+</div>
+{% endblock %}
+
+========================================
+
+index.html:
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <div class="hero-content">
+        <h1>Level Up Your Game with <span class="accent-text">Cipher Esport</span></h1>
+        <p>Register for premier tournaments and intense mini scrims for PUBG and Free Fire. Join the community and prove your dominance.</p>
+        
+        <div class="hero-actions">
+            {% if session.get('user_id') %}
+                <a href="/dashboard" class="btn">View Your Dashboard</a>
+                <a href="/teams" class="btn btn-secondary">Find Teams</a>
+            {% else %}
+                <a href="/register" class="btn">Register Now</a>
+                <a href="/login" class="btn btn-ghost">Login</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="featured-tournaments">
+    <div class="section-header">
+        <h2>🔥 Upcoming Tournaments</h2>
+        <p class="muted">Check out the latest battles scheduled</p>
+    </div>
+    </div>
+{% endblock %}
+
+========================================
+
+base.html:
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cipher Esport - {% block title %}Home{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Cipher Esport</div>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">☰</button>
+            <div class="nav-menu" id="navMenu">
+                <a href="/">Home</a>
+                <a href="/tournaments">Tournaments</a>
+                {% if session.get('user_id') %}
+                    <a href="/dashboard">Dashboard</a>
+                    <a href="/logout">Logout</a>
+                {% else %}
+                    <a href="/login">Login</a>
+                {% endif %}
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Cipher Esport. All rights reserved.</p>
+    </footer>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        (function(){
+            const toggle = document.getElementById('navToggle');
+            const menu = document.getElementById('navMenu');
+            if(toggle && menu){
+                toggle.addEventListener('click', ()=>{
+                    menu.classList.toggle('open');
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
+
+========================================
+
+tournaments.html:
+{% extends "base.html" %}
+
+{% block title %}Tournaments{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>All Tournaments</h1>
+        <p class="muted">Browse and register for upcoming competitions</p>
+    </div>
+
+    <div class="tournament-filters">
+        <input type="text" placeholder="Search tournaments..." class="search-bar">
+    </div>
+
+    <div class="tournament-grid">
+        {% for tournament in tournaments %}
+        <div class="card tournament-card">
+            <div class="card-header">
+                <h3>{{ tournament.title }}</h3>
+                <span class="badge badge-{{ tournament.status }}">{{ tournament.status }}</span>
+            </div>
+            <div class="card-body">
+                <p><strong>Game:</strong> {{ tournament.game }}</p>
+                <p><strong>Prize Pool:</strong> ${{ tournament.prize_pool }}</p>
+                <p><strong>Entry Fee:</strong> ${{ tournament.entry_fee }}</p>
+                <p><strong>Date:</strong> {{ tournament.start_date }}</p>
+            </div>
+            <div class="card-footer">
+                <a href="/tournament/{{ tournament.id }}" class="btn btn-full">View Details</a>
+            </div>
+        </div>
+        {% else %}
+        <div class="no-data">
+            <p>No tournaments scheduled yet. Check back soon!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+========================================
+
+teams.html:
+{% extends "base.html" %}
+
+{% block title %}Free Fire Teams{% endblock %}
+
+{% block content %}
+<div class="teams-container">
+    <h2>Registered Teams</h2>
+    
+    <div class="teams-list">
+        {% for team in teams %}
+            <div class="team-card">
+                <h3>{{ team.team_name }}</h3>
+                <p><strong>Captain:</strong> {{ team.username }}</p>
+                <p><strong>Game:</strong> {{ team.game_preference }}</p>
+            </div>
+        {% else %}
+            <p>No teams have registered yet.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+========================================
+
+tournament.html:
+{% extends "base.html" %}
+
+{% block title %}{{ tournament.title }}{% endblock %}
+
+{% block content %}
+<div class="tournament-container">
+    <div class="tournament-header">
+        <h1>{{ tournament.title }}</h1>
+        <p><strong>Game:</strong> {{ tournament.game }}</p>
+        <p><strong>Date:</strong> {{ tournament.start_date }}</p>
+        <p><strong>Entry Fee:</strong> ${{ tournament.entry_fee }}</p>
+        <p><strong>Status:</strong> {{ tournament.status }}</p>
+        
+        {% if session.get('user_id') %}
+            <a href="/register-team/{{ tournament.id }}" class="btn">Register Team</a>
+        {% else %}
+            <a href="/login" class="btn">Login to Register</a>
+        {% endif %}
+    </div>
+
+    <div class="registered-teams">
+        <h2>Registered Teams</h2>
+        <ul>
+            {% for team in registered_teams %}
+                <li>{{ team.team_name }}</li>
+            {% else %}
+                <li>No teams registered yet.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+========================================
+
+login.html:
+{% extends "base.html" %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-header">
+        <h2>Welcome Back</h2>
+        <p class="muted">Login to manage your teams and tournaments</p>
+    </div>
+    <form action="/login" method="POST">
+        <div class="form-group">
+            <input type="email" name="email" placeholder="Email" required>
+        </div>
+        <div class="form-group">
+            <input type="password" name="password" placeholder="Password" required>
+        </div>
+        <button type="submit" class="btn btn-full">Login</button>
+    </form>
+    <p class="form-footer">Don't have an account? <a href="/register">Sign up here</a></p>
+</div>
+{% endblock %}
+
+========================================
+
+register_team_form.html:
+{% extends "base.html" %}
+
+{% block title %}Register Team{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Register Team for Tournament</h2>
+    <form action="/register-team/{{ tournament_id }}" method="POST">
+        <label for="team_id">Select Team:</label>
+        <select name="team_id" id="team_id" required>
+            {% for team in teams %}
+                <option value="{{ team.id }}">{{ team.team_name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn">Confirm Registration</button>
+    </form>
+</div>
+{% endblock %}
+
+========================================
+
+dashboard.html:
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h2>Welcome back, <span class="accent-text">{{ session['username'] }}</span>!</h2>
+        <p class="muted">Manage your competitive journey in Cipher Esport.</p>
+    </div>
+    
+    <div class="dashboard-sections">
+        <div class="card section-card">
+            <div class="card-icon">👥</div>
+            <h3>My Teams</h3>
+            <p class="muted">Create, manage, and view your esports teams.</p>
+            <a href="/teams" class="btn-small">Manage Teams</a>
+        </div>
+        
+        <div class="card section-card">
+            <div class="card-icon">🎮</div>
+            <h3>New Tournament</h3>
+            <p class="muted">Register your team for upcoming events.</p>
+            <a href="/" class="btn-small">Find Events</a>
+        </div>
+
+        <div class="card section-card">
+            <div class="card-icon">📅</div>
+            <h3>My Schedule</h3>
+            <p class="muted">View your registered matches and scrims.</p>
+            <a href="/my-tournaments" class="btn-small">View Schedule</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+========================================
+
+app.py:
+from flask import Flask, render_template, request, jsonify, redirect, url_for, session
+import mysql.connector
+from mysql.connector import Error
+from functools import wraps
+from config import Config
+from werkzeug.security import generate_password_hash, check_password_hash
+
+app = Flask(__name__)
+app.config.from_object(Config)
+# REQUIRED for sessions to work!
+app.secret_key = app.config['SECRET_KEY']
+# --- Database Configuration ---
+
+
+def get_db_connection():
+    """Establishes a connection to the MySQL database."""
+    try:
+        connection = mysql.connector.connect(
+            host=app.config['DB_HOST'],
+            user=app.config['DB_USER'],
+            password=app.config['DB_PASSWORD'],
+            database=app.config['DB_NAME']
+        )
+        return connection
+    except Error as e:
+        print(f"Error connecting to MySQL: {e}")
+        return None
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    """Handles user registration."""
+    if request.method == 'POST':
+        username = request.form['username']
+        email = request.form['email']
+        # HASH THE PASSWORD
+        password = generate_password_hash(request.form['password']) 
+        
+        connection = get_db_connection()
+        if connection:
+            cursor = connection.cursor()
+            # Check if email exists
+            cursor.execute("SELECT id FROM users WHERE email = %s", (email,))
+            if cursor.fetchone():
+                return "Email already registered."
+            
+            try:
+                sql = "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)"
+                cursor.execute(sql, (username, email, password))
+                connection.commit()
+                connection.close()
+                return redirect(url_for('index'))
+            except Error as e:
+                print(f"Error: {e}")
+                return "Registration failed. Email might already exist."
+        
+    return render_template('register.html')
+# --- Routes ---
+@app.route('/')
+def index():
+    """Renders the homepage."""
+    return render_template('index.html')
+
+@app.route('/tournaments')
+def tournaments_page():
+    """Renders the tournaments page."""
+    return "Tournament Listing Page (Coming Soon)"
+
+@app.route('/api/tournaments', methods=['GET'])
+def get_tournaments():
+    """API endpoint to fetch all tournaments for the frontend."""
+    connection = get_db_connection()
+    if connection:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM tournaments")
+        tournaments = cursor.fetchall()
+        cursor.close()
+        connection.close()
+        return jsonify(tournaments)
+    else:
+        return jsonify({"error": "Database connection failed"}), 500
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    """Handles user login and sets the session."""
+    if request.method == 'POST':
+        email = request.form['email']
+        password = request.form['password'] # The raw password from form
+        
+        connection = get_db_connection()
+        if connection:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
+            user = cursor.fetchone()
+            cursor.close()
+            connection.close()
+            
+            # CHECK THE HASH
+            if user and check_password_hash(user['password_hash'], password):
+                session['user_id'] = user['id']
+                session['username'] = user['username']
+                return redirect(url_for('index'))
+            else:
+                return "Invalid email or password."
+     
+    return render_template('login.html')
+
+@app.route('/logout')
+def logout():
+    """Logs the user out by clearing the session."""
+    session.clear()
+    return redirect(url_for('index'))
+
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'user_id' not in session:
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    """Renders the user dashboard."""
+    return render_template('dashboard.html')
+
+# ... (existing imports)
+
+@app.route('/create-team', methods=['GET', 'POST'])
+@login_required
+def create_team():
+    """Handles creating a new Free Fire team."""
+    if request.method == 'POST':
+        team_name = request.form['team_name']
+        captain_id = session['user_id']
+        game = 'FreeFire' # Hardcoded to Free Fire for this update
+        
+        connection = get_db_connection()
+        if connection:
+            cursor = connection.cursor()
+            try:
+                sql = "INSERT INTO teams (team_name, captain_id, game_preference) VALUES (%s, %s, %s)"
+                cursor.execute(sql, (team_name, captain_id, game))
+                connection.commit()
+                cursor.close()
+                connection.close()
+                return redirect(url_for('dashboard'))
+            except Error as e:
+                print(f"Error: {e}")
+                return "Failed to create team. Team name might be taken."
+                
+    return render_template('create_team.html')
+
+@app.route('/teams')
+def teams_list():
+    """Lists all registered teams."""
+    connection = get_db_connection()
+    teams = []
+    if connection:
+        cursor = connection.cursor(dictionary=True)
+        # JOIN to get the username of the captain from the users table
+        query = """
+            SELECT t.team_name, t.game_preference, u.username 
+            FROM teams t
+            JOIN users u ON t.captain_id = u.id
+        """
+        cursor.execute(query)
+        teams = cursor.fetchall()
+        cursor.close()
+        connection.close()
+    
+    return render_template('teams.html', teams=teams)
+
+@app.route('/tournament/<int:tournament_id>')
+def tournament_details(tournament_id):
+    """Displays details for a specific tournament."""
+    connection = get_db_connection()
+    tournament = None
+    registered_teams = []
+    
+    if connection:
+        cursor = connection.cursor(dictionary=True)
+        
+        # Fetch tournament details
+        cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
+        tournament = cursor.fetchone()
+        
+        # Fetch registered teams (requires a bridge table in real app, 
+        # for now, placeholder)
+        if tournament:
+            cursor.execute("""
+                SELECT t.team_name FROM teams t
+                JOIN tournament_registrations tr ON t.id = tr.team_id
+                WHERE tr.tournament_id = %s
+            """, (tournament_id,))
+            registered_teams = cursor.fetchall()
+            
+        cursor.close()
+        connection.close()
+        
+    if not tournament:
+        return "Tournament not found", 404
+        
+    return render_template('tournament.html', tournament=tournament, registered_teams=registered_teams)
+
+@app.route('/register-team/<int:tournament_id>', methods=['GET', 'POST'])
+@login_required
+def register_team_for_tournament(tournament_id):
+    """Handles team registration for a tournament."""
+    user_id = session['user_id']
+    connection = get_db_connection()
+    
+    # 1. Fetch user's teams to show in a dropdown
+    cursor = connection.cursor(dictionary=True)
+    cursor.execute("SELECT id, team_name FROM teams WHERE captain_id = %s", (user_id,))
+    user_teams = cursor.fetchall()
+    
+    if request.method == 'POST':
+        team_id = request.form['team_id']
+        
+        try:
+            # 2. Register team
+            cursor.execute(
+                "INSERT INTO tournament_registrations (tournament_id, team_id) VALUES (%s, %s)",
+                (tournament_id, team_id)
+            )
+            connection.commit()
+            cursor.close()
+            connection.close()
+            return redirect(url_for('tournament_details', tournament_id=tournament_id))
+        except Error as e:
+            print(f"Error: {e}")
+            return "Registration failed. Team might already be registered."
+            
+    cursor.close()
+    connection.close()
+    return render_template('register_team_form.html', tournament_id=tournament_id, teams=user_teams)
+
+@app.route('/tournaments')
+def tournaments():
+    """Fetches all tournaments from the database and displays them."""
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    
+    # Select all tournaments, ordered by start date
+    cursor.execute("SELECT * FROM tournaments ORDER BY start_date ASC")
+    all_tournaments = cursor.fetchall()
+    
+    cursor.close()
+    connection.close()
+    
+    return render_template('tournaments.html', tournaments=all_tournaments)
+
+if __name__ == '__main__':
+    # Run the application 
+    app.run(host='0.0.0.0', port=5000, debug=True)
+
+========================================
+
