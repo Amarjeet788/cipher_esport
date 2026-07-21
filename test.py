@@ -63,14 +63,13 @@ def append_single_file(file_to_append, output_file="data.txt"):
     except Exception as e:
         print(f"Error appending {filename}: {e}")
 
-
 # --- Example Usage ---
 if __name__ == "__main__":
     # List the directories you want to scrape files from
     search_dirs = [
-        "./static/css",
-        "./static/js", 
-        "templates"
+        "./static/css/",
+        "./static/js/", 
+        "./templates/"
     ]
     
     record_all_files_in_directories(search_dirs)

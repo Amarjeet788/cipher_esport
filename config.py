@@ -6,6 +6,6 @@ class Config:
     
     # Database Configuration
     DB_HOST = 'localhost'
-    DB_USER = 'cipher_admin'
+    DB_USER = 'root'
     DB_PASSWORD = 'Amar@123' # <-- Put your actual password here
     DB_NAME = 'cipher_esport'

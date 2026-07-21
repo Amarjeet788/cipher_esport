@@ -11,16 +11,25 @@
         <nav>
             <div class="logo">Cipher Esport</div>
             <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">☰</button>
-            <div class="nav-menu" id="navMenu">
-                <a href="/">Home</a>
-                <a href="/tournaments">Tournaments</a>
-                {% if session.get('user_id') %}
-                    <a href="/dashboard">Dashboard</a>
-                    <a href="/logout">Logout</a>
-                {% else %}
-                    <a href="/login">Login</a>
-                {% endif %}
-            </div>
+                <div class="nav-menu" id="navMenu">
+                    {# Home Link #}
+                    <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home</a>
+                    
+                    {# Tournaments Link #}
+                    <a href="/tournaments" class="{% if request.path == '/tournaments' %}active{% endif %}">Tournaments</a>
+
+                    {% if session.get('user_id') %}
+                        {# Dashboard Link #}
+                        <a href="/dashboard" class="{% if request.path == '/dashboard' %}active{% endif %}">Dashboard</a>
+                        
+                        {# Logout Link #}
+                        <a href="/logout" class="{% if request.path == '/logout' %}active{% endif %}">Logout</a>
+                    {% else %}
+                        {# Login Link (Only active when not logged in) #}
+                        <a href="/login" class="{% if request.path == '/login' %}active{% endif %}">Login</a>
+                    {% endif %}
+                </div>
+
         </nav>
     </header>
 
