@@ -69,14 +69,19 @@ if __name__ == "__main__":
     search_dirs = [
     
         "./static/js/", 
-        "./templates/"
+        "./static/css/",
     ]
-    #     "./static/css/",
-    record_all_files_in_directories(search_dirs)
+    #     
+    record_all_files_in_directories(search_dirs, output_file="static.txt")
+    search_dirs = [
+        
+            "./templates/", 
+        ]
+    record_all_files_in_directories(search_dirs, output_file="templates.txt")
     print("Done! Check data.txt for the results.")
     # Assuming data.txt already has the directory contents...
     
     # Path to the extra file you want to append
-    extra_file = "./app.py"
+    '''extra_file = "./app.py"
     
-    append_single_file(extra_file)
+    append_single_file(extra_file)'''

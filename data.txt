@@ -15,18 +15,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const searchTerm = e.target.value.toLowerCase().trim();
 
             tournamentCards.forEach(card => {
-                // Read title and game text content
                 const title = card.querySelector('h3').textContent.toLowerCase();
                 const gameInfo = card.querySelector('.card-body').textContent.toLowerCase();
 
                 if (title.includes(searchTerm) || gameInfo.includes(searchTerm)) {
-                    card.style.display = 'flex'; // Matches original grid styling layout
+                    card.style.display = 'flex';
                 } else {
                     card.style.display = 'none';
                 }
             });
         });
     }
+
+    // 3. Tournament Room Countdown Timer
+    initRoomTimer();
 });
 
 async function fetchTournaments() {
@@ -41,7 +43,6 @@ async function fetchTournaments() {
         }
 
         let html = '<div class="tournament-list">';
-        // Taking the top 3 tournaments for the featured preview section
         tournaments.slice(0, 3).forEach(tour => {
             html += `
                 <div class="card tournament-card">
@@ -64,6 +65,46 @@ async function fetchTournaments() {
         container.innerHTML += html;
     } catch (error) {
         console.error('Error fetching tournaments:', error);
+    }
+}
+
+function initRoomTimer() {
+    const timerBox = document.getElementById('room-status-box');
+    if (!timerBox) return;
+
+    const startDateStr = timerBox.dataset.startDate;
+    const hasRoomDetails = timerBox.dataset.hasRoom === "true";
+
+    if (!hasRoomDetails && startDateStr) {
+        const tournamentTime = new Date(startDateStr).getTime();
+        const messageElem = document.getElementById("room-timer-message");
+        const timerElem = document.getElementById("room-countdown");
+
+        function updateRoomTimer() {
+            const now = new Date().getTime();
+            const timeDiff = tournamentTime - now; 
+            const tenMinutesInMs = 10 * 60 * 1000;
+
+            if (timeDiff <= tenMinutesInMs) {
+                // Less than 10 minutes remaining or match started
+                messageElem.textContent = "⚡ Room ID & Password can be live at any moment! Keep refreshing page.";
+                messageElem.style.color = "#ff4d4d";
+                timerElem.textContent = "";
+            } else {
+                // More than 10 minutes remaining: calculate time until 10-minute mark
+                const timeUntilTenMin = timeDiff - tenMinutesInMs;
+                
+                const hours = Math.floor((timeUntilTenMin % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((timeUntilTenMin % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((timeUntilTenMin % (1000 * 60)) / 1000);
+
+                messageElem.textContent = "🔒 Room ID & Password will be revealed 10 minutes before start.";
+                timerElem.textContent = `Revealing in: ${hours}h ${minutes}m ${seconds}s`;
+            }
+        }
+
+        updateRoomTimer();
+        setInterval(updateRoomTimer, 1000);
     }
 }
 
@@ -185,11 +226,11 @@ create_tournament.html:
         </div>
         
         <div class="form-group">
-            <input type="text" name="room_id" placeholder="Custom Room ID" required>
+            <input type="text" name="room_id" placeholder="Custom Room ID (Optional)">
         </div>
 
         <div class="form-group">
-            <input type="text" name="room_pass" placeholder="Custom Room Password" required>
+            <input type="text" name="room_pass" placeholder="Custom Room Password (Optional)">
         </div>
 
         <div class="form-group">
@@ -237,6 +278,78 @@ dashboard.html:
             <a href="/my-tournaments" class="btn-small">View Schedule</a>
         </div>
     </div>
+</div>
+{% endblock %}
+
+========================================
+
+edit_tournament.html:
+{% extends "base.html" %}
+
+{% block title %}Edit Tournament{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-header">
+        <h2>Edit Tournament</h2>
+        <p class="muted">Update details for {{ tournament.title }}</p>
+    </div>
+
+    <form action="/admin/edit-tournament/{{ tournament.id }}" method="POST">
+        <div class="form-group">
+            <label for="title" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Tournament Title</label>
+            <input type="text" id="title" name="title" value="{{ tournament.title }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="game" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Select Game</label>
+            <select name="game" id="game" required>
+                <option value="PUBG" {% if tournament.game == 'PUBG' %}selected{% endif %}>PUBG</option>
+                <option value="FreeFire" {% if tournament.game == 'FreeFire' %}selected{% endif %}>FreeFire</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="status" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Status</label>
+            <select name="status" id="status" required>
+                <option value="Upcoming" {% if tournament.status == 'Upcoming' %}selected{% endif %}>Upcoming</option>
+                <option value="Live" {% if tournament.status == 'Live' %}selected{% endif %}>Live</option>
+                <option value="Completed" {% if tournament.status == 'Completed' %}selected{% endif %}>Completed</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="entry_fee" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Entry Fee ($)</label>
+            <input type="number" step="0.01" id="entry_fee" name="entry_fee" value="{{ tournament.entry_fee }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="max_teams" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Max Teams Allowed</label>
+            <input type="number" id="max_teams" name="max_teams" value="{{ tournament.max_teams }}" min="2" max="100" required>
+        </div>
+
+        <div class="form-group">
+            <label for="start_date" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Start Date & Time</label>
+            <input type="datetime-local" id="start_date" name="start_date" value="{{ tournament.start_date }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="room_id" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Custom Room ID (Optional)</label>
+            <input type="text" id="room_id" name="room_id" value="{{ tournament.room_id or '' }}">
+        </div>
+
+        <div class="form-group">
+            <label for="room_pass" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Custom Room Password (Optional)</label>
+            <input type="text" id="room_pass" name="room_pass" value="{{ tournament.room_pass or '' }}">
+        </div>
+
+        <div class="form-group">
+            <label for="admin_key" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Admin Authorization</label>
+            <input type="password" id="admin_key" name="admin_key" placeholder="Admin Secret Key" required>
+        </div>
+
+        <button type="submit" class="btn btn-full">Save Changes</button>
+    </form>
 </div>
 {% endblock %}
 
@@ -391,7 +504,26 @@ tournament.html:
         <p><strong>Entry Fee:</strong> ${{ tournament.entry_fee }}</p>
         <p><strong>Max Teams Allowed:</strong> {{ tournament.max_teams }}</p>
         <p><strong>Status:</strong> {{ tournament.status }}</p>
-        
+
+        <div class="card room-details-card" style="margin: 1.5rem 0; padding: 1.25rem; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;">
+            <h3>🔑 Game Room Information</h3>
+            
+            {% if tournament.room_id and tournament.room_pass %}
+                <div class="room-credentials" style="margin-top: 0.5rem;">
+                    <p><strong>Room ID:</strong> <span class="accent-text">{{ tournament.room_id }}</span></p>
+                    <p><strong>Password:</strong> <span class="accent-text">{{ tournament.room_pass }}</span></p>
+                </div>
+            {% else %}
+                <div id="room-status-box" 
+                     data-start-date="{{ tournament.start_date }}" 
+                     data-has-room="{% if tournament.room_id and tournament.room_pass %}true{% else %}false{% endif %}"
+                     style="margin-top: 0.5rem;">
+                    <p id="room-timer-message" class="muted" style="font-weight: 600; color: #ffab00;"></p>
+                    <p id="room-countdown" style="font-size: 1.1rem; font-weight: bold; margin-top: 0.25rem;"></p>
+                </div>
+            {% endif %}
+        </div>
+
         {% if session.get('user_id') %}
             <a href="/register-team/{{ tournament.id }}" class="btn">Register Team</a>
         {% else %}
@@ -710,25 +842,23 @@ ADMIN_SECRET_KEY = os.getenv('ADMIN_KEY')
 def create_tournament():
     if request.method == 'POST':
         provided_key = request.form.get('admin_key')
-        
-        # Verify administrative access key
         if provided_key != ADMIN_SECRET_KEY:
             return "Unauthorized access: Invalid Admin Key", 403
 
-        # Form fields
         title = request.form.get('title')
         game = request.form.get('game')
         entry_fee = request.form.get('entry_fee')
-        max_teams = request.form.get('max_teams')        # Added
-        start_date = request.form.get('start_date')      # Added
-        room_id = request.form.get('room_id')            # Game Room ID
-        room_pass = request.form.get('room_pass')        # Game Room Password
+        max_teams = request.form.get('max_teams')
+        start_date = request.form.get('start_date')
+        
+        # Optional fields: Convert empty inputs to None
+        room_id = request.form.get('room_id').strip() or None
+        room_pass = request.form.get('room_pass').strip() or None
 
         connection = get_db_connection()
         if connection:
             try:
                 cursor = connection.cursor()
-                # Updated SQL query matching table schema
                 sql = """
                     INSERT INTO tournaments (title, game, entry_fee, max_teams, start_date, room_id, room_pass, status)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, 'Upcoming')
@@ -744,6 +874,66 @@ def create_tournament():
                 connection.close()
 
     return render_template('create_tournament.html')
+
+@app.route('/admin/edit-tournament/<int:tournament_id>', methods=['GET', 'POST'])
+def edit_tournament(tournament_id):
+    connection = get_db_connection()
+    if not connection:
+        return "Database Connection Error", 500
+
+    if request.method == 'POST':
+        provided_key = request.form.get('admin_key')
+        if provided_key != ADMIN_SECRET_KEY:
+            return "Unauthorized access: Invalid Admin Key", 403
+
+        title = request.form.get('title')
+        game = request.form.get('game')
+        entry_fee = request.form.get('entry_fee')
+        max_teams = request.form.get('max_teams')
+        start_date = request.form.get('start_date')
+        status = request.form.get('status')
+        
+        # Optional fields: Convert empty inputs to None
+        room_id = request.form.get('room_id').strip() or None
+        room_pass = request.form.get('room_pass').strip() or None
+
+        try:
+            cursor = connection.cursor()
+            sql = """
+                UPDATE tournaments 
+                SET title = %s, game = %s, entry_fee = %s, max_teams = %s, 
+                    start_date = %s, room_id = %s, room_pass = %s, status = %s
+                WHERE id = %s
+            """
+            cursor.execute(sql, (title, game, entry_fee, max_teams, start_date, room_id, room_pass, status, tournament_id))
+            connection.commit()
+            return redirect(url_for('tournament_details', tournament_id=tournament_id))
+        except Error as e:
+            print(f"Database Error: {e}")
+            return "Failed to update tournament.", 500
+        finally:
+            cursor.close()
+            connection.close()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
+        tournament = cursor.fetchone()
+
+        if not tournament:
+            return "Tournament not found", 404
+
+        if tournament.get('start_date') and not isinstance(tournament['start_date'], str):
+            tournament['start_date'] = tournament['start_date'].strftime('%Y-%m-%dT%H:%M')
+
+        return render_template('edit_tournament.html', tournament=tournament)
+    except Error as e:
+        print(f"Database Error: {e}")
+        return "Error loading tournament details", 500
+    finally:
+        cursor.close()
+        connection.close()
+        
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
 

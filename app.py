@@ -1,16 +1,18 @@
+import os
+from functools import wraps
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session
 import mysql.connector
 from mysql.connector import Error
-from functools import wraps
-from config import Config
 from werkzeug.security import generate_password_hash, check_password_hash
-from  dotenv import load_dotenv
-import os
+from dotenv import load_dotenv
+from config import Config
 
 app = Flask(__name__)
 app.config.from_object(Config)
 app.secret_key = app.config['SECRET_KEY']
+ADMIN_SECRET_KEY = os.getenv('ADMIN_KEY')
 load_dotenv()
+
 
 def get_db_connection():
     """Establishes a connection to the MySQL database."""
@@ -26,6 +28,7 @@ def get_db_connection():
         print(f"Error connecting to MySQL: {e}")
         return None
 
+
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -34,12 +37,14 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
+
 # --- Routes ---
 
 @app.route('/')
 def index():
     """Renders the homepage."""
     return render_template('index.html')
+
 
 @app.route('/tournaments')
 def tournaments():
@@ -48,6 +53,7 @@ def tournaments():
     if not connection:
         return "Database connection failure.", 500
     
+    cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM tournaments ORDER BY start_date ASC")
@@ -57,8 +63,10 @@ def tournaments():
         print(f"Error: {e}")
         return "Failed to load tournaments.", 500
     finally:
-        cursor.close()
+        if cursor:
+            cursor.close()
         connection.close()
+
 
 @app.route('/api/tournaments', methods=['GET'])
 def get_tournaments():
@@ -67,6 +75,7 @@ def get_tournaments():
     if not connection:
         return jsonify({"error": "Database connection failed"}), 500
     
+    cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM tournaments ORDER BY start_date ASC")
@@ -75,8 +84,10 @@ def get_tournaments():
     except Error as e:
         return jsonify({"error": str(e)}), 500
     finally:
-        cursor.close()
+        if cursor:
+            cursor.close()
         connection.close()
+
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -87,6 +98,7 @@ def register():
         
         connection = get_db_connection()
         if connection:
+            cursor = None
             try:
                 cursor = connection.cursor()
                 cursor.execute("SELECT id FROM users WHERE email = %s", (email,))
@@ -101,10 +113,12 @@ def register():
                 print(f"Error: {e}")
                 return "Registration failed."
             finally:
-                cursor.close()
+                if cursor:
+                    cursor.close()
                 connection.close()
         
     return render_template('register.html')
+
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -114,6 +128,7 @@ def login():
         
         connection = get_db_connection()
         if connection:
+            cursor = None
             try:
                 cursor = connection.cursor(dictionary=True)
                 cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
@@ -126,20 +141,24 @@ def login():
                 else:
                     return "Invalid email or password."
             finally:
-                cursor.close()
+                if cursor:
+                    cursor.close()
                 connection.close()
-     
+      
     return render_template('login.html')
+
 
 @app.route('/logout')
 def logout():
     session.clear()
     return redirect(url_for('index'))
 
+
 @app.route('/dashboard')
 @login_required
 def dashboard():
     return render_template('dashboard.html')
+
 
 @app.route('/create-team', methods=['GET', 'POST'])
 @login_required
@@ -151,6 +170,7 @@ def create_team():
         
         connection = get_db_connection()
         if connection:
+            cursor = None
             try:
                 cursor = connection.cursor()
                 sql = "INSERT INTO teams (team_name, captain_id, game_preference) VALUES (%s, %s, %s)"
@@ -161,16 +181,19 @@ def create_team():
                 print(f"Error: {e}")
                 return "Failed to create team. Team name might be taken."
             finally:
-                cursor.close()
+                if cursor:
+                    cursor.close()
                 connection.close()
                 
     return render_template('create_team.html')
+
 
 @app.route('/teams')
 def teams_list():
     connection = get_db_connection()
     teams = []
     if connection:
+        cursor = None
         try:
             cursor = connection.cursor(dictionary=True)
             query = """
@@ -181,9 +204,11 @@ def teams_list():
             cursor.execute(query)
             teams = cursor.fetchall()
         finally:
-            cursor.close()
+            if cursor:
+                cursor.close()
             connection.close()
     return render_template('teams.html', teams=teams)
+
 
 @app.route('/tournament/<int:tournament_id>')
 def tournament_details(tournament_id):
@@ -192,6 +217,7 @@ def tournament_details(tournament_id):
     registered_teams = []
     
     if connection:
+        cursor = None
         try:
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
@@ -205,13 +231,15 @@ def tournament_details(tournament_id):
                 """, (tournament_id,))
                 registered_teams = cursor.fetchall()
         finally:
-            cursor.close()
+            if cursor:
+                cursor.close()
             connection.close()
         
     if not tournament:
         return "Tournament not found", 404
         
     return render_template('tournament.html', tournament=tournament, registered_teams=registered_teams)
+
 
 @app.route('/register-team/<int:tournament_id>', methods=['GET', 'POST'])
 @login_required
@@ -221,13 +249,22 @@ def register_team_for_tournament(tournament_id):
     if not connection:
         return "Database Error", 500
         
+    cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT id, team_name FROM teams WHERE captain_id = %s", (user_id,))
         user_teams = cursor.fetchall()
         
+        # Extract valid team IDs owned by this user
+        user_team_ids = [str(team['id']) for team in user_teams]
+        
         if request.method == 'POST':
-            team_id = request.form['team_id']
+            team_id = request.form.get('team_id')
+            
+            # Suggestion D Fix: Verify team ownership before inserting
+            if team_id not in user_team_ids:
+                return "Unauthorized access: You do not own this team.", 403
+
             cursor.execute(
                 "INSERT INTO tournament_registrations (tournament_id, team_id) VALUES (%s, %s)",
                 (tournament_id, team_id)
@@ -238,12 +275,13 @@ def register_team_for_tournament(tournament_id):
         print(f"Error: {e}")
         return "Registration failed. Team might already be registered."
     finally:
-        cursor.close()
+        if cursor:
+            cursor.close()
         connection.close()
         
     return render_template('register_team_form.html', tournament_id=tournament_id, teams=user_teams)
 
-ADMIN_SECRET_KEY = os.getenv('ADMIN_KEY')
+
 
 @app.route('/admin/create-tournament', methods=['GET', 'POST'])
 def create_tournament():
@@ -264,6 +302,7 @@ def create_tournament():
 
         connection = get_db_connection()
         if connection:
+            cursor = None
             try:
                 cursor = connection.cursor()
                 sql = """
@@ -277,10 +316,12 @@ def create_tournament():
                 print(f"Database Error: {e}")
                 return "Failed to create tournament.", 500
             finally:
-                cursor.close()
+                if cursor:
+                    cursor.close()
                 connection.close()
 
     return render_template('create_tournament.html')
+
 
 @app.route('/admin/edit-tournament/<int:tournament_id>', methods=['GET', 'POST'])
 def edit_tournament(tournament_id):
@@ -304,6 +345,7 @@ def edit_tournament(tournament_id):
         room_id = request.form.get('room_id').strip() or None
         room_pass = request.form.get('room_pass').strip() or None
 
+        cursor = None
         try:
             cursor = connection.cursor()
             sql = """
@@ -319,9 +361,11 @@ def edit_tournament(tournament_id):
             print(f"Database Error: {e}")
             return "Failed to update tournament.", 500
         finally:
-            cursor.close()
+            if cursor:
+                cursor.close()
             connection.close()
 
+    cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
@@ -338,8 +382,10 @@ def edit_tournament(tournament_id):
         print(f"Database Error: {e}")
         return "Error loading tournament details", 500
     finally:
-        cursor.close()
+        if cursor:
+            cursor.close()
         connection.close()
-        
+
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
