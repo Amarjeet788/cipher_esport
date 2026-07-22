@@ -4,10 +4,13 @@ from mysql.connector import Error
 from functools import wraps
 from config import Config
 from werkzeug.security import generate_password_hash, check_password_hash
+from  dotenv import load_dotenv
+import os
 
 app = Flask(__name__)
 app.config.from_object(Config)
 app.secret_key = app.config['SECRET_KEY']
+load_dotenv()
 
 def get_db_connection():
     """Establishes a connection to the MySQL database."""
@@ -240,5 +243,45 @@ def register_team_for_tournament(tournament_id):
         
     return render_template('register_team_form.html', tournament_id=tournament_id, teams=user_teams)
 
+ADMIN_SECRET_KEY = os.getenv('ADMIN_KEY')
+
+@app.route('/admin/create-tournament', methods=['GET', 'POST'])
+def create_tournament():
+    if request.method == 'POST':
+        provided_key = request.form.get('admin_key')
+        
+        # Verify administrative access key
+        if provided_key != ADMIN_SECRET_KEY:
+            return "Unauthorized access: Invalid Admin Key", 403
+
+        # Form fields
+        title = request.form.get('title')
+        game = request.form.get('game')
+        entry_fee = request.form.get('entry_fee')
+        max_teams = request.form.get('max_teams')        # Added
+        start_date = request.form.get('start_date')      # Added
+        room_id = request.form.get('room_id')            # Game Room ID
+        room_pass = request.form.get('room_pass')        # Game Room Password
+
+        connection = get_db_connection()
+        if connection:
+            try:
+                cursor = connection.cursor()
+                # Updated SQL query matching table schema
+                sql = """
+                    INSERT INTO tournaments (title, game, entry_fee, max_teams, start_date, room_id, room_pass, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, 'Upcoming')
+                """
+                cursor.execute(sql, (title, game, entry_fee, max_teams, start_date, room_id, room_pass))
+                connection.commit()
+                return redirect(url_for('tournaments'))
+            except Error as e:
+                print(f"Database Error: {e}")
+                return "Failed to create tournament.", 500
+            finally:
+                cursor.close()
+                connection.close()
+
+    return render_template('create_tournament.html')
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

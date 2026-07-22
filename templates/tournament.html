@@ -9,6 +9,7 @@
         <p><strong>Game:</strong> {{ tournament.game }}</p>
         <p><strong>Date:</strong> {{ tournament.start_date }}</p>
         <p><strong>Entry Fee:</strong> ${{ tournament.entry_fee }}</p>
+        <p><strong>Max Teams Allowed:</strong> {{ tournament.max_teams }}</p>
         <p><strong>Status:</strong> {{ tournament.status }}</p>
         
         {% if session.get('user_id') %}
@@ -19,7 +20,7 @@
     </div>
 
     <div class="registered-teams">
-        <h2>Registered Teams</h2>
+        <h2>Registered Teams ({{ registered_teams|length }} / {{ tournament.max_teams }})</h2>
         <ul>
             {% for team in registered_teams %}
                 <li>{{ team.team_name }}</li>
