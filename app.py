@@ -249,25 +249,23 @@ ADMIN_SECRET_KEY = os.getenv('ADMIN_KEY')
 def create_tournament():
     if request.method == 'POST':
         provided_key = request.form.get('admin_key')
-        
-        # Verify administrative access key
         if provided_key != ADMIN_SECRET_KEY:
             return "Unauthorized access: Invalid Admin Key", 403
 
-        # Form fields
         title = request.form.get('title')
         game = request.form.get('game')
         entry_fee = request.form.get('entry_fee')
-        max_teams = request.form.get('max_teams')        # Added
-        start_date = request.form.get('start_date')      # Added
-        room_id = request.form.get('room_id')            # Game Room ID
-        room_pass = request.form.get('room_pass')        # Game Room Password
+        max_teams = request.form.get('max_teams')
+        start_date = request.form.get('start_date')
+        
+        # Optional fields: Convert empty inputs to None
+        room_id = request.form.get('room_id').strip() or None
+        room_pass = request.form.get('room_pass').strip() or None
 
         connection = get_db_connection()
         if connection:
             try:
                 cursor = connection.cursor()
-                # Updated SQL query matching table schema
                 sql = """
                     INSERT INTO tournaments (title, game, entry_fee, max_teams, start_date, room_id, room_pass, status)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, 'Upcoming')
@@ -283,5 +281,65 @@ def create_tournament():
                 connection.close()
 
     return render_template('create_tournament.html')
+
+@app.route('/admin/edit-tournament/<int:tournament_id>', methods=['GET', 'POST'])
+def edit_tournament(tournament_id):
+    connection = get_db_connection()
+    if not connection:
+        return "Database Connection Error", 500
+
+    if request.method == 'POST':
+        provided_key = request.form.get('admin_key')
+        if provided_key != ADMIN_SECRET_KEY:
+            return "Unauthorized access: Invalid Admin Key", 403
+
+        title = request.form.get('title')
+        game = request.form.get('game')
+        entry_fee = request.form.get('entry_fee')
+        max_teams = request.form.get('max_teams')
+        start_date = request.form.get('start_date')
+        status = request.form.get('status')
+        
+        # Optional fields: Convert empty inputs to None
+        room_id = request.form.get('room_id').strip() or None
+        room_pass = request.form.get('room_pass').strip() or None
+
+        try:
+            cursor = connection.cursor()
+            sql = """
+                UPDATE tournaments 
+                SET title = %s, game = %s, entry_fee = %s, max_teams = %s, 
+                    start_date = %s, room_id = %s, room_pass = %s, status = %s
+                WHERE id = %s
+            """
+            cursor.execute(sql, (title, game, entry_fee, max_teams, start_date, room_id, room_pass, status, tournament_id))
+            connection.commit()
+            return redirect(url_for('tournament_details', tournament_id=tournament_id))
+        except Error as e:
+            print(f"Database Error: {e}")
+            return "Failed to update tournament.", 500
+        finally:
+            cursor.close()
+            connection.close()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
+        tournament = cursor.fetchone()
+
+        if not tournament:
+            return "Tournament not found", 404
+
+        if tournament.get('start_date') and not isinstance(tournament['start_date'], str):
+            tournament['start_date'] = tournament['start_date'].strftime('%Y-%m-%dT%H:%M')
+
+        return render_template('edit_tournament.html', tournament=tournament)
+    except Error as e:
+        print(f"Database Error: {e}")
+        return "Error loading tournament details", 500
+    finally:
+        cursor.close()
+        connection.close()
+        
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

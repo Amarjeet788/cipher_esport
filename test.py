@@ -67,11 +67,11 @@ def append_single_file(file_to_append, output_file="data.txt"):
 if __name__ == "__main__":
     # List the directories you want to scrape files from
     search_dirs = [
-        "./static/css/",
+    
         "./static/js/", 
         "./templates/"
     ]
-    
+    #     "./static/css/",
     record_all_files_in_directories(search_dirs)
     print("Done! Check data.txt for the results.")
     # Assuming data.txt already has the directory contents...

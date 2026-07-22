@@ -11,7 +11,26 @@
         <p><strong>Entry Fee:</strong> ${{ tournament.entry_fee }}</p>
         <p><strong>Max Teams Allowed:</strong> {{ tournament.max_teams }}</p>
         <p><strong>Status:</strong> {{ tournament.status }}</p>
-        
+
+        <div class="card room-details-card" style="margin: 1.5rem 0; padding: 1.25rem; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;">
+            <h3>🔑 Game Room Information</h3>
+            
+            {% if tournament.room_id and tournament.room_pass %}
+                <div class="room-credentials" style="margin-top: 0.5rem;">
+                    <p><strong>Room ID:</strong> <span class="accent-text">{{ tournament.room_id }}</span></p>
+                    <p><strong>Password:</strong> <span class="accent-text">{{ tournament.room_pass }}</span></p>
+                </div>
+            {% else %}
+                <div id="room-status-box" 
+                     data-start-date="{{ tournament.start_date }}" 
+                     data-has-room="{% if tournament.room_id and tournament.room_pass %}true{% else %}false{% endif %}"
+                     style="margin-top: 0.5rem;">
+                    <p id="room-timer-message" class="muted" style="font-weight: 600; color: #ffab00;"></p>
+                    <p id="room-countdown" style="font-size: 1.1rem; font-weight: bold; margin-top: 0.25rem;"></p>
+                </div>
+            {% endif %}
+        </div>
+
         {% if session.get('user_id') %}
             <a href="/register-team/{{ tournament.id }}" class="btn">Register Team</a>
         {% else %}
