@@ -189,6 +189,7 @@ def create_team():
 
 
 @app.route('/teams')
+@login_required
 def teams_list():
     connection = get_db_connection()
     teams = []
@@ -211,6 +212,7 @@ def teams_list():
 
 
 @app.route('/tournament/<int:tournament_id>')
+@login_required
 def tournament_details(tournament_id):
     connection = get_db_connection()
     tournament = None
@@ -281,6 +283,159 @@ def register_team_for_tournament(tournament_id):
         
     return render_template('register_team_form.html', tournament_id=tournament_id, teams=user_teams)
 
+
+
+@app.route('/match')
+@login_required
+def matches():
+    """Fetches all matches from the database and displays them."""
+    connection = get_db_connection()
+    if not connection:
+        return "Database connection failure.", 500
+
+    cursor = None
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM matches ORDER BY start_date ASC")
+        all_matches = cursor.fetchall()
+        return render_template('matches.html', matches=all_matches)
+    except Error as e:
+        print(f"Error: {e}")
+        return "Failed to load matches.", 500
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+
+@app.route('/match/<int:match_id>', methods=['GET', 'POST'])
+@login_required
+def match_details(match_id):
+    connection = get_db_connection()
+    match = None
+    registered_entries = []
+
+    if not connection:
+        return "Database connection failure.", 500
+
+    cursor = None
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
+        match = cursor.fetchone()
+
+        if request.method == 'POST':
+            if not match:
+                return "Match not found", 404
+
+            mode = match['mode']
+            if mode == 'solo':
+                player_ign = request.form.get('player_ign', '').strip()
+                if not player_ign:
+                    return "IGN is required for solo registration.", 400
+                cursor.execute(
+                    "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot) VALUES (%s, %s, %s, %s, %s)",
+                    (match_id, mode, None, player_ign, 1)
+                )
+            else:
+                team_name = request.form.get('team_name', '').strip()
+                slot_count = 2 if mode == 'duo' else 4
+                player_igns = [request.form.get(f'player_ign_{i}', '').strip() for i in range(1, slot_count + 1)]
+                valid_players = [ign for ign in player_igns if ign]
+
+                if not team_name or len(valid_players) < slot_count:
+                    return f"Please enter all {slot_count} player IGNs for this {mode} team.", 400
+
+                for index, player_ign in enumerate(valid_players[:slot_count], start=1):
+                    cursor.execute(
+                        "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot) VALUES (%s, %s, %s, %s, %s)",
+                        (match_id, mode, team_name, player_ign, index)
+                    )
+
+            connection.commit()
+            return redirect(url_for('match_details', match_id=match_id))
+
+        if match:
+            cursor.execute(
+                """
+                SELECT team_name, player_ign, player_slot
+                FROM match_registrations
+                WHERE match_id = %s
+                ORDER BY COALESCE(team_name, player_ign), player_slot
+                """,
+                (match_id,)
+            )
+            registrations = cursor.fetchall()
+            if match['mode'] == 'solo':
+                registered_entries = [
+                    {
+                        'group_label': registration['player_ign'],
+                        'players': [registration['player_ign']]
+                    }
+                    for registration in registrations
+                ]
+            else:
+                grouped = {}
+                for registration in registrations:
+                    group_key = registration['team_name'] or registration['player_ign']
+                    grouped.setdefault(group_key, []).append(registration)
+                registered_entries = [
+                    {
+                        'group_label': group_key,
+                        'players': [entry['player_ign'] for entry in entries]
+                    }
+                    for group_key, entries in grouped.items()
+                ]
+    except Error as e:
+        print(f"Error: {e}")
+        return "Failed to load match details.", 500
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+    if not match:
+        return "Match not found", 404
+
+    return render_template('match.html', match=match, registered_entries=registered_entries)
+
+
+@app.route('/admin/create-match', methods=['GET', 'POST'])
+def create_match():
+    if request.method == 'POST':
+        provided_key = request.form.get('admin_key')
+        if provided_key != ADMIN_SECRET_KEY:
+            return "Unauthorized access: Invalid Admin Key", 403
+
+        title = request.form.get('title')
+        game = request.form.get('game')
+        mode = request.form.get('mode')
+        entry_fee = request.form.get('entry_fee')
+        max_participants = request.form.get('max_participants')
+        start_date = request.form.get('start_date')
+        status = request.form.get('status', 'Upcoming')
+
+        connection = get_db_connection()
+        if connection:
+            cursor = None
+            try:
+                cursor = connection.cursor()
+                sql = """
+                    INSERT INTO matches (title, game, mode, entry_fee, max_participants, start_date, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                """
+                cursor.execute(sql, (title, game, mode, entry_fee, max_participants, start_date, status))
+                connection.commit()
+                return redirect(url_for('matches'))
+            except Error as e:
+                print(f"Database Error: {e}")
+                return "Failed to create match.", 500
+            finally:
+                if cursor:
+                    cursor.close()
+                connection.close()
+
+    return render_template('create_match.html')
 
 
 @app.route('/admin/create-tournament', methods=['GET', 'POST'])

@@ -18,6 +18,9 @@
                     {# Tournaments Link #}
                     <a href="/tournaments" class="{% if request.path == '/tournaments' %}active{% endif %}">Tournaments</a>
 
+                    {# Matches Link #}
+                    <a href="/match" class="{% if request.path.startswith('/match') %}active{% endif %}">Matches</a>
+
                     {% if session.get('user_id') %}
                         {# Dashboard Link #}
                         <a href="/dashboard" class="{% if request.path == '/dashboard' %}active{% endif %}">Dashboard</a>

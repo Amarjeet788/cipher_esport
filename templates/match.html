@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}{{ match.title }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>{{ match.title }}</h1>
+        <p class="muted">{{ match.mode|title }} match • {{ match.game }}</p>
+    </div>
+
+    <div class="card tournament-card">
+        <div class="card-body">
+            <p><strong>Game:</strong> {{ match.game }}</p>
+            <p><strong>Mode:</strong> {{ match.mode|title }}</p>
+            <p><strong>Entry Fee:</strong> ${{ match.entry_fee }}</p>
+            <p><strong>Max Participants:</strong> {{ match.max_participants }}</p>
+            <p><strong>Start Date:</strong> {{ match.start_date }}</p>
+            <p><strong>Status:</strong> {{ match.status }}</p>
+        </div>
+    </div>
+
+    <div class="card tournament-card">
+        <div class="card-header">
+            <h3>Register for this match</h3>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                {% if match.mode == 'solo' %}
+                <label for="player_ign">Your IGN</label>
+                <input type="text" id="player_ign" name="player_ign" required>
+                {% else %}
+                <label for="team_name">Team Name</label>
+                <input type="text" id="team_name" name="team_name" required>
+                {% endif %}
+
+                {% if match.mode == 'duo' %}
+                <label for="player_ign_1">Player 1 IGN</label>
+                <input type="text" id="player_ign_1" name="player_ign_1" required>
+                <label for="player_ign_2">Player 2 IGN</label>
+                <input type="text" id="player_ign_2" name="player_ign_2" required>
+                {% elif match.mode == 'squad' %}
+                <label for="player_ign_1">Player 1 IGN</label>
+                <input type="text" id="player_ign_1" name="player_ign_1" required>
+                <label for="player_ign_2">Player 2 IGN</label>
+                <input type="text" id="player_ign_2" name="player_ign_2" required>
+                <label for="player_ign_3">Player 3 IGN</label>
+                <input type="text" id="player_ign_3" name="player_ign_3" required>
+                <label for="player_ign_4">Player 4 IGN</label>
+                <input type="text" id="player_ign_4" name="player_ign_4" required>
+                {% endif %}
+
+                <button type="submit" class="btn">Register</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card tournament-card">
+        <div class="card-header">
+            <h3>Registered Players</h3>
+        </div>
+        <div class="card-body">
+            {% if registered_entries %}
+                {% for entry in registered_entries %}
+                <div class="registered-item">
+                    <strong>{{ entry.group_label }}</strong>
+                    <ul>
+                        {% for player in entry.players %}
+                        <li>{{ player }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p>No registrations yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

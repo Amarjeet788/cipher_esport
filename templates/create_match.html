@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Create Match{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Create Match</h2>
+    <form method="POST">
+        <label for="admin_key">Admin Key</label>
+        <input type="password" id="admin_key" name="admin_key" required>
+
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" required>
+
+        <label for="game">Game</label>
+        <select id="game" name="game" required>
+            <option value="FreeFire">FreeFire</option>
+            <option value="PUBG">PUBG</option>
+        </select>
+
+        <label for="mode">Mode</label>
+        <select id="mode" name="mode" required>
+            <option value="solo">Solo</option>
+            <option value="duo">Duo</option>
+            <option value="squad">Squad</option>
+        </select>
+
+        <label for="entry_fee">Entry Fee</label>
+        <input type="number" step="0.01" id="entry_fee" name="entry_fee" required>
+
+        <label for="max_participants">Max Participants</label>
+        <input type="number" id="max_participants" name="max_participants" required>
+
+        <label for="start_date">Start Date</label>
+        <input type="datetime-local" id="start_date" name="start_date" required>
+
+        <label for="status">Status</label>
+        <select id="status" name="status">
+            <option value="Upcoming">Upcoming</option>
+            <option value="Ongoing">Ongoing</option>
+            <option value="Finished">Finished</option>
+        </select>
+
+        <button type="submit" class="btn">Create Match</button>
+    </form>
+</div>
+{% endblock %}

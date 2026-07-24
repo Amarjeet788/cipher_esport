@@ -45,3 +45,27 @@ CREATE TABLE IF NOT EXISTS tournament_registrations (
     FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
     CONSTRAINT unique_tournament_team UNIQUE(tournament_id, team_id)
 );
+
+-- Matches Table
+CREATE TABLE IF NOT EXISTS matches (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(100) NOT NULL,
+    game ENUM('PUBG', 'FreeFire') NOT NULL,
+    mode ENUM('solo', 'duo', 'squad') NOT NULL,
+    entry_fee DECIMAL(10, 2) DEFAULT 0.00,
+    max_participants INT NOT NULL,
+    start_date DATETIME NOT NULL,
+    status ENUM('Upcoming', 'Ongoing', 'Finished') DEFAULT 'Upcoming'
+);
+
+-- Match Registrations Table
+CREATE TABLE IF NOT EXISTS match_registrations (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    match_id INT NOT NULL,
+    mode ENUM('solo', 'duo', 'squad') NOT NULL,
+    team_name VARCHAR(100) DEFAULT NULL,
+    player_ign VARCHAR(100) NOT NULL,
+    player_slot INT NOT NULL DEFAULT 1,
+    registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE
+);
