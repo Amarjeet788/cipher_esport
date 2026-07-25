@@ -38,6 +38,27 @@ def login_required(f):
     return decorated_function
 
 
+def ensure_registration_user_column(connection, table_name):
+    """Add a user_id column to registration tables when missing."""
+    if not connection or not hasattr(connection, 'cursor'):
+        return
+
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute(f"SHOW COLUMNS FROM `{table_name}` LIKE 'user_id'")
+        if cursor.fetchone():
+            return
+        cursor.execute(f"ALTER TABLE `{table_name}` ADD COLUMN user_id INT NULL")
+        if hasattr(connection, 'commit'):
+            connection.commit()
+    except Error as e:
+        print(f"Error ensuring user_id column for {table_name}: {e}")
+    finally:
+        if cursor:
+            cursor.close()
+
+
 # --- Routes ---
 
 @app.route('/')
@@ -157,7 +178,23 @@ def logout():
 @app.route('/dashboard')
 @login_required
 def dashboard():
-    return render_template('dashboard.html')
+    connection = get_db_connection()
+    matches = []
+
+    if connection:
+        cursor = None
+        try:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute(
+                "SELECT id, title, game, mode, start_date, status FROM matches WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 6"
+            )
+            matches = cursor.fetchall()
+        finally:
+            if cursor:
+                cursor.close()
+            connection.close()
+
+    return render_template('dashboard.html', matches=matches)
 
 
 @app.route('/create-team', methods=['GET', 'POST'])
@@ -217,6 +254,7 @@ def tournament_details(tournament_id):
     connection = get_db_connection()
     tournament = None
     registered_teams = []
+    user_registered = False
     
     if connection:
         cursor = None
@@ -232,6 +270,13 @@ def tournament_details(tournament_id):
                     WHERE tr.tournament_id = %s
                 """, (tournament_id,))
                 registered_teams = cursor.fetchall()
+
+                if session.get('user_id'):
+                    cursor.execute(
+                        "SELECT id FROM tournament_registrations WHERE tournament_id = %s AND user_id = %s LIMIT 1",
+                        (tournament_id, session['user_id'])
+                    )
+                    user_registered = cursor.fetchone() is not None
         finally:
             if cursor:
                 cursor.close()
@@ -240,7 +285,7 @@ def tournament_details(tournament_id):
     if not tournament:
         return "Tournament not found", 404
         
-    return render_template('tournament.html', tournament=tournament, registered_teams=registered_teams)
+    return render_template('tournament.html', tournament=tournament, registered_teams=registered_teams, user_registered=user_registered)
 
 
 @app.route('/register-team/<int:tournament_id>', methods=['GET', 'POST'])
@@ -253,6 +298,7 @@ def register_team_for_tournament(tournament_id):
         
     cursor = None
     try:
+        ensure_registration_user_column(connection, 'tournament_registrations')
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT id, team_name FROM teams WHERE captain_id = %s", (user_id,))
         user_teams = cursor.fetchall()
@@ -268,10 +314,18 @@ def register_team_for_tournament(tournament_id):
                 return "Unauthorized access: You do not own this team.", 403
 
             cursor.execute(
-                "INSERT INTO tournament_registrations (tournament_id, team_id) VALUES (%s, %s)",
-                (tournament_id, team_id)
+                "SELECT id FROM tournament_registrations WHERE tournament_id = %s AND user_id = %s LIMIT 1",
+                (tournament_id, user_id)
             )
-            connection.commit()
+            if cursor.fetchone():
+                return "You have already registered for this tournament.", 400
+
+            cursor.execute(
+                "INSERT INTO tournament_registrations (tournament_id, team_id, user_id) VALUES (%s, %s, %s)",
+                (tournament_id, team_id, user_id)
+            )
+            if hasattr(connection, 'commit'):
+                connection.commit()
             return redirect(url_for('tournament_details', tournament_id=tournament_id))
     except Error as e:
         print(f"Error: {e}")
@@ -314,12 +368,14 @@ def match_details(match_id):
     connection = get_db_connection()
     match = None
     registered_entries = []
+    user_registered = False
 
     if not connection:
         return "Database connection failure.", 500
 
     cursor = None
     try:
+        ensure_registration_user_column(connection, 'match_registrations')
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
         match = cursor.fetchone()
@@ -328,14 +384,22 @@ def match_details(match_id):
             if not match:
                 return "Match not found", 404
 
+            user_id = session['user_id']
+            cursor.execute(
+                "SELECT id FROM match_registrations WHERE match_id = %s AND user_id = %s LIMIT 1",
+                (match_id, user_id)
+            )
+            if cursor.fetchone():
+                return "You have already registered for this match.", 400
+
             mode = match['mode']
             if mode == 'solo':
                 player_ign = request.form.get('player_ign', '').strip()
                 if not player_ign:
                     return "IGN is required for solo registration.", 400
                 cursor.execute(
-                    "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot) VALUES (%s, %s, %s, %s, %s)",
-                    (match_id, mode, None, player_ign, 1)
+                    "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot, user_id) VALUES (%s, %s, %s, %s, %s, %s)",
+                    (match_id, mode, None, player_ign, 1, user_id)
                 )
             else:
                 team_name = request.form.get('team_name', '').strip()
@@ -348,14 +412,22 @@ def match_details(match_id):
 
                 for index, player_ign in enumerate(valid_players[:slot_count], start=1):
                     cursor.execute(
-                        "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot) VALUES (%s, %s, %s, %s, %s)",
-                        (match_id, mode, team_name, player_ign, index)
+                        "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot, user_id) VALUES (%s, %s, %s, %s, %s, %s)",
+                        (match_id, mode, team_name, player_ign, index, user_id)
                     )
 
-            connection.commit()
+            if hasattr(connection, 'commit'):
+                connection.commit()
             return redirect(url_for('match_details', match_id=match_id))
 
         if match:
+            if session.get('user_id'):
+                cursor.execute(
+                    "SELECT id FROM match_registrations WHERE match_id = %s AND user_id = %s LIMIT 1",
+                    (match_id, session['user_id'])
+                )
+                user_registered = cursor.fetchone() is not None
+
             cursor.execute(
                 """
                 SELECT team_name, player_ign, player_slot
@@ -397,7 +469,7 @@ def match_details(match_id):
     if not match:
         return "Match not found", 404
 
-    return render_template('match.html', match=match, registered_entries=registered_entries)
+    return render_template('match.html', match=match, registered_entries=registered_entries, user_registered=user_registered)
 
 
 @app.route('/admin/create-match', methods=['GET', 'POST'])

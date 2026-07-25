@@ -21,14 +21,37 @@
             <div class="card-icon">🎮</div>
             <h3>New Tournament</h3>
             <p class="muted">Register your team for upcoming events.</p>
-            <a href="/" class="btn-small">Find Events</a>
+            <a href="/tournaments" class="btn-small">Find Events</a>
         </div>
 
         <div class="card section-card">
             <div class="card-icon">📅</div>
-            <h3>My Schedule</h3>
-            <p class="muted">View your registered matches and scrims.</p>
-            <a href="/my-tournaments" class="btn-small">View Schedule</a>
+            <h3>Upcoming Matches</h3>
+            <p class="muted">See the latest scrims and public registrations.</p>
+            <a href="/match" class="btn-small">View Matches</a>
+        </div>
+    </div>
+
+    <div class="card dashboard-list-card">
+        <div class="card-header">
+            <h3>Upcoming Matches</h3>
+        </div>
+        <div class="card-body">
+            {% if matches %}
+                <div class="dashboard-list">
+                    {% for match in matches %}
+                        <a class="dashboard-list-item" href="/match/{{ match.id }}">
+                            <div>
+                                <strong>{{ match.title }}</strong>
+                                <p class="muted">{{ match.game }} • {{ match.mode|title }}</p>
+                            </div>
+                            <span class="badge badge-live">{{ match.status }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="muted">No upcoming matches are available right now.</p>
+            {% endif %}
         </div>
     </div>
 </div>

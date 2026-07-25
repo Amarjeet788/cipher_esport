@@ -14,63 +14,99 @@
             <p><strong>Game:</strong> {{ match.game }}</p>
             <p><strong>Mode:</strong> {{ match.mode|title }}</p>
             <p><strong>Entry Fee:</strong> ${{ match.entry_fee }}</p>
-            <p><strong>Max Participants:</strong> {{ match.max_participants }}</p>
+            <p><strong>Register Players / Max Players Allowed:</strong> {{ match.max_participants }}</p>
             <p><strong>Start Date:</strong> {{ match.start_date }}</p>
             <p><strong>Status:</strong> {{ match.status }}</p>
         </div>
     </div>
 
-    <div class="card tournament-card">
+    {% if not user_registered %}
+    <div class="card tournament-card match-register-card">
         <div class="card-header">
             <h3>Register for this match</h3>
+            <p class="muted">{% if match.mode == 'solo' %}Enter your IGN to join this solo match.{% else %}Create a team entry and list every player for this {{ match.mode }} match.{% endif %}</p>
         </div>
         <div class="card-body">
-            <form method="POST">
+            <form method="POST" class="match-registration-form">
                 {% if match.mode == 'solo' %}
                 <label for="player_ign">Your IGN</label>
-                <input type="text" id="player_ign" name="player_ign" required>
+                <input type="text" id="player_ign" name="player_ign" placeholder="Enter your in-game name" required>
                 {% else %}
                 <label for="team_name">Team Name</label>
-                <input type="text" id="team_name" name="team_name" required>
+                <input type="text" id="team_name" name="team_name" placeholder="Enter your team name" required>
                 {% endif %}
 
                 {% if match.mode == 'duo' %}
-                <label for="player_ign_1">Player 1 IGN</label>
-                <input type="text" id="player_ign_1" name="player_ign_1" required>
-                <label for="player_ign_2">Player 2 IGN</label>
-                <input type="text" id="player_ign_2" name="player_ign_2" required>
+                <div class="player-input-grid">
+                    <div>
+                        <label for="player_ign_1">Player 1 IGN</label>
+                        <input type="text" id="player_ign_1" name="player_ign_1" placeholder="Player 1" required>
+                    </div>
+                    <div>
+                        <label for="player_ign_2">Player 2 IGN</label>
+                        <input type="text" id="player_ign_2" name="player_ign_2" placeholder="Player 2" required>
+                    </div>
+                </div>
                 {% elif match.mode == 'squad' %}
-                <label for="player_ign_1">Player 1 IGN</label>
-                <input type="text" id="player_ign_1" name="player_ign_1" required>
-                <label for="player_ign_2">Player 2 IGN</label>
-                <input type="text" id="player_ign_2" name="player_ign_2" required>
-                <label for="player_ign_3">Player 3 IGN</label>
-                <input type="text" id="player_ign_3" name="player_ign_3" required>
-                <label for="player_ign_4">Player 4 IGN</label>
-                <input type="text" id="player_ign_4" name="player_ign_4" required>
+                <div class="player-input-grid">
+                    <div>
+                        <label for="player_ign_1">Player 1 IGN</label>
+                        <input type="text" id="player_ign_1" name="player_ign_1" placeholder="Player 1" required>
+                    </div>
+                    <div>
+                        <label for="player_ign_2">Player 2 IGN</label>
+                        <input type="text" id="player_ign_2" name="player_ign_2" placeholder="Player 2" required>
+                    </div>
+                    <div>
+                        <label for="player_ign_3">Player 3 IGN</label>
+                        <input type="text" id="player_ign_3" name="player_ign_3" placeholder="Player 3" required>
+                    </div>
+                    <div>
+                        <label for="player_ign_4">Player 4 IGN</label>
+                        <input type="text" id="player_ign_4" name="player_ign_4" placeholder="Player 4" required>
+                    </div>
+                </div>
                 {% endif %}
 
-                <button type="submit" class="btn">Register</button>
+                <button type="submit" class="btn btn-full">Register</button>
             </form>
         </div>
     </div>
+    {% else %}
+    <div class="card tournament-card">
+        <div class="card-header">
+            <h3>Registration Status</h3>
+        </div>
+        <div class="card-body">
+            <p class="muted">You are already registered for this match.</p>
+        </div>
+    </div>
+    {% endif %}
 
     <div class="card tournament-card">
         <div class="card-header">
-            <h3>Registered Players</h3>
+            <h3>Registered Entries</h3>
         </div>
         <div class="card-body">
             {% if registered_entries %}
-                {% for entry in registered_entries %}
-                <div class="registered-item">
-                    <strong>{{ entry.group_label }}</strong>
-                    <ul>
-                        {% for player in entry.players %}
-                        <li>{{ player }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-                {% endfor %}
+            <table class="registered-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Group</th>
+                        <th>Players</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in registered_entries %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ entry.group_label }}</td>
+                        <td>{{ entry.players|join(', ') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
             {% else %}
                 <p>No registrations yet.</p>
             {% endif %}

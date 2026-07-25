@@ -7,9 +7,10 @@
     <div class="tournament-header">
         <h1>{{ tournament.title }}</h1>
         <p><strong>Game:</strong> {{ tournament.game }}</p>
+        <p><strong>Mode:</strong> {{ tournament.mode|default('solo')|title }}</p>
         <p><strong>Date:</strong> {{ tournament.start_date }}</p>
         <p><strong>Entry Fee:</strong> ${{ tournament.entry_fee }}</p>
-        <p><strong>Max Teams Allowed:</strong> {{ tournament.max_teams }}</p>
+        <p><strong>Registered Teams:</strong> {{ registered_teams|length }} / {{ tournament.max_teams }}</p>
         <p><strong>Status:</strong> {{ tournament.status }}</p>
 
         <div class="card room-details-card" style="margin: 1.5rem 0; padding: 1.25rem; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;">
@@ -32,21 +33,38 @@
         </div>
 
         {% if session.get('user_id') %}
-            <a href="/register-team/{{ tournament.id }}" class="btn">Register Team</a>
+            {% if user_registered %}
+                <p class="muted">You are already registered for this tournament.</p>
+            {% else %}
+                <a href="/register-team/{{ tournament.id }}" class="btn">Register Team</a>
+            {% endif %}
         {% else %}
             <a href="/login" class="btn">Login to Register</a>
         {% endif %}
     </div>
 
     <div class="registered-teams">
-        <h2>Registered Teams ({{ registered_teams|length }} / {{ tournament.max_teams }})</h2>
-        <ul>
-            {% for team in registered_teams %}
-                <li>{{ team.team_name }}</li>
-            {% else %}
-                <li>No teams registered yet.</li>
-            {% endfor %}
-        </ul>
+        <h2>Registered Teams</h2>
+        {% if registered_teams %}
+        <table class="registered-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Team Name</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for team in registered_teams %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ team.team_name }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p>No teams registered yet.</p>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

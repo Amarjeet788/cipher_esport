@@ -2,17 +2,21 @@
    1. VARIABLES & CORE STYLES
    ========================================================================== */
 :root {
-    --bg: #0f1720;
-    --panel: #0f1724;
-    --muted: #9aa4b2;
+    /* Contrast Enhancements */
+    --bg: #06090e;         /* Darker base for high contrast */
+    --panel: #111824;      /* Elevated panel color */
+    --muted: #aeb9c9;      /* Brighter muted text for readability */
+    --text-main: #f8fbff;  /* Crisp primary text */
+    
     --accent-1: #4facfe;
     --accent-2: #00f2fe;
-    --glass: rgba(255, 255, 255, 0.03);
+    --glass: rgba(255, 255, 255, 0.05); /* Slightly higher opacity for visibility */
     --radius: 12px;
 }
 
 * {
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent; /* Removes default tap flash on mobile */
 }
 
 html, body {
@@ -22,8 +26,8 @@ html, body {
 body {
     margin: 0;
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background: linear-gradient(180deg, var(--bg) 0%, #071019 100%);
-    color: #e6eef6;
+    background: var(--bg);
+    color: var(--text-main);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     display: flex;
@@ -35,25 +39,29 @@ main {
     flex: 1;
     max-width: 1200px;
     margin: 2rem auto;
-    padding: 0 1rem;
+    padding: 0 1.25rem; /* Slightly larger padding for mobile breathing room */
     width: 100%;
 }
 
 footer {
-    padding: 1rem 0;
+    padding: 1.5rem 1rem;
     text-align: center;
     color: var(--muted);
-    border-top: 1px solid rgba(255, 255, 255, 0.02);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
     margin-top: 2rem;
+    font-size: 0.9rem;
 }
 
 /* ==========================================================================
    2. NAVIGATION BAR
    ========================================================================== */
 header {
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.02), transparent);
+    background: var(--panel);
     padding: 1rem 1.5rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    position: sticky; /* Keeps nav visible on mobile scroll */
+    top: 0;
+    z-index: 1000;
 }
 
 nav {
@@ -63,25 +71,71 @@ nav {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    position: relative;
+}
+
+.registered-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 0.75rem;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.registered-table th,
+.registered-table td {
+    padding: 0.85rem 0.95rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.registered-table th {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-main);
+    font-weight: 700;
+}
+
+.registered-table tr:last-child td {
+    border-bottom: none;
+}
+
+.registered-table tbody tr:hover {
+    background: rgba(79, 172, 254, 0.08);
+}
+
+/* Global Link Reset */
+a {
+    color: var(--accent-1);
+    text-decoration: none;
+    transition: color 0.2s ease, text-shadow 0.2s ease;
+    font-weight: 500;
+}
+
+a:hover {
+    color: var(--accent-2);
+    text-shadow: 0 0 8px rgba(0, 242, 254, 0.4); /* Adds a subtle neon glow on hover */
+    text-decoration: none;
+}
+
+/* Optional: Ensure links inside plain text paragraphs stand out slightly more */
+p a {
+    border-bottom: 1px solid rgba(79, 172, 254, 0.3); /* Softer alternative to standard underline */
+}
+
+p a:hover {
+    border-bottom-color: var(--accent-2);
 }
 
 .logo {
-    font-weight: 700;
+    font-weight: 800;
     color: var(--accent-1);
-    letter-spacing: 0.6px;
-    font-size: 1.25rem;
-}
-
-.nav-actions {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
+    letter-spacing: 0.8px;
+    font-size: 1.35rem;
+    text-decoration: none;
 }
 
 .nav-menu {
     display: flex;
-    gap: 1.25rem;
+    gap: 0.5rem;
     align-items: center;
 }
 
@@ -89,175 +143,145 @@ nav {
     color: var(--muted);
     text-decoration: none;
     font-weight: 600;
-    padding: 8px 12px;
+    padding: 10px 16px;
     border-radius: 8px;
-    transition: all 0.18s ease-in-out;
+    transition: all 0.2s ease;
 }
 
 .nav-menu a.active {
-    color: #071019;
+    color: #000;
     background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
     font-weight: 700;
 }
 
 .nav-menu a:hover:not(.active) {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.05);
-    transform: translateY(-2px);
+    color: var(--text-main);
+    background: var(--glass);
 }
 
 .nav-toggle {
     display: none;
     background: transparent;
     border: 0;
-    color: var(--muted);
-    font-size: 1.5rem;
+    color: var(--text-main);
+    font-size: 1.75rem;
     cursor: pointer;
-    padding: 0.25rem 0.5rem;
+    padding: 0.5rem;
 }
 
 /* ==========================================================================
    3. HERO SECTION & HEADERS
    ========================================================================== */
 .hero {
-    padding: 3rem 1.25rem;
+    padding: clamp(2rem, 5vw, 4rem) 1.25rem;
     border-radius: var(--radius);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
-    box-shadow: 0 6px 24px rgba(2, 6, 23, 0.6);
+    background: linear-gradient(180deg, var(--panel), transparent);
+    border: 1px solid rgba(255, 255, 255, 0.04);
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: 1rem;
+    gap: 1.25rem;
 }
 
 .hero h1 {
-    font-size: clamp(1.6rem, 3.5vw, 2.8rem);
+    font-size: clamp(2rem, 5vw, 3.5rem); /* Scales perfectly for mobile to PC */
     margin: 0;
-    color: #f8fbff;
+    color: var(--text-main);
+    line-height: 1.1;
+    font-weight: 800;
 }
 
 .hero p {
     color: var(--muted);
-    max-width: 800px;
-    line-height: 1.5;
+    max-width: 700px;
+    line-height: 1.6;
+    font-size: clamp(1rem, 2vw, 1.15rem);
 }
 
 .hero-actions {
     display: flex;
     gap: 1rem;
-    margin-top: 1.5rem;
+    margin-top: 1rem;
     flex-wrap: wrap;
     justify-content: center;
-}
-
-.section-header {
-    text-align: center;
-    margin-bottom: 2rem;
-}
-
-.section-header h2 {
-    font-size: 2rem;
-    margin: 0;
+    width: 100%;
 }
 
 /* ==========================================================================
-   4. BUTTONS & UI COMPONENTS
+   4. BUTTONS & UI COMPONENTS (Mobile Touch Optimized)
    ========================================================================== */
-.btn {
+.btn, .btn-secondary, .btn-ghost {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.6rem;
-    padding: 10px 18px;
-    background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
-    color: #071019;
+    padding: 0 20px;
+    min-height: 44px; /* Mobile touch target minimum */
     border-radius: 10px;
     font-weight: 700;
     text-decoration: none;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-    transition: transform 0.14s, box-shadow 0.14s;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.2s;
     border: none;
     cursor: pointer;
+    font-size: 1rem;
+}
+
+.btn {
+    background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+    color: #000;
+    box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3);
 }
 
 .btn:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
 }
 
 .btn-ghost {
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--muted);
-    padding: 8px 14px;
-    border-radius: 8px;
-    text-decoration: none;
-    font-weight: 600;
-    transition: background 0.2s, color 0.2s;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: var(--text-main);
 }
 
 .btn-ghost:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: #fff;
-}
-
-.btn-secondary {
-    background: var(--panel);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #fff;
-    text-decoration: none;
-    padding: 10px 18px;
-    border-radius: 10px;
-    font-weight: 700;
-}
-
-.btn-small {
-    display: inline-block;
-    padding: 8px 12px;
-    background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
-    color: #071019;
-    border-radius: 8px;
-    text-decoration: none;
-    font-weight: 700;
-    text-align: center;
+    background: var(--glass);
+    border-color: rgba(255, 255, 255, 0.3);
 }
 
 .btn-full {
     width: 100%;
-    justify-content: center;
-    margin-top: 1rem;
 }
 
 .badge {
-    padding: 4px 8px;
-    border-radius: 4px;
+    padding: 6px 10px;
+    border-radius: 6px;
     font-size: 0.75rem;
     text-transform: uppercase;
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: 0.5px;
 }
-
-.badge-upcoming { background-color: #2e7d32; color: #fff; }
-.badge-live, .badge-active { background-color: #fbc02d; color: #000; }
-.badge-completed, .badge-finished { background-color: #c62828; color: #fff; }
+.badge-live { background-color: #f59e0b; color: #000; }
+.badge-completed { background-color: #ef4444; color: #fff; }
 
 /* ==========================================================================
-   5. CARDS & GRIDS (TOURNAMENTS, TEAMS, DASHBOARD)
+   5. CARDS & GRIDS
    ========================================================================== */
-.tournament-grid, .tournament-list {
+.tournament-grid, .teams-list, .dashboard-sections {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    /* Drops to 1 column gracefully on small phones */
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); 
     gap: 1.5rem;
-    margin-top: 2rem;
+    margin-top: 1.5rem;
     width: 100%;
 }
 
-.card, .tournament-card {
+.card, .tournament-card, .section-card {
     background: var(--panel);
-    padding: 1.25rem;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.03);
-    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.6);
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -265,232 +289,154 @@ nav {
 }
 
 .card:hover, .tournament-card:hover {
-    transform: translateY(-5px);
+    transform: translateY(-4px);
     border-color: var(--accent-1);
 }
 
-.card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1rem;
-}
-
-.card-header h3, .card h3 {
-    margin: 0;
-    font-size: 1.25rem;
-}
-
-.card-icon {
-    font-size: 2rem;
-    margin-bottom: 1rem;
-    background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    display: inline-block;
-}
-
-/* Dashboard Specific Layouts */
-.dashboard-container {
-    max-width: 1000px;
-    margin: 2rem auto;
-}
-
-.dashboard-header {
-    margin-bottom: 2rem;
-    text-align: center;
-}
-
-.dashboard-header h2 {
-    font-size: 2.2rem;
-    margin: 0;
-}
-
-.dashboard-sections {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 1rem;
-}
-
-.section-card {
-    background: var(--panel);
-    padding: 1.5rem;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    transition: transform 0.2s, border-color 0.2s;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.section-card:hover {
-    transform: translateY(-5px);
-    border-color: rgba(79, 172, 254, 0.3);
-}
-
-.section-card p {
-    margin: 0 0 1.5rem 0;
-    font-size: 0.95rem;
-}
-
-/* Teams Layouts */
-.teams-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 1rem;
-}
-
-.team-card {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
-    padding: 1.25rem;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.03);
-}
-
-/* Specific Tournament View Layout */
-.tournament-container {
-    max-width: 900px;
-    margin: 2rem auto;
-    padding: 1.5rem;
-    border-radius: 12px;
-    background: var(--panel);
-    border: 1px solid rgba(255,255,255,0.03);
-}
-
-.tournament-header {
-    margin-bottom: 2rem;
-}
-
-.registered-teams ul {
-    list-style: none;
-    padding: 0;
-}
-
-.registered-teams li {
-    background: rgba(255, 255, 255, 0.02);
-    padding: 12px;
-    border-radius: 8px;
-    margin-bottom: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.03);
+.card-header h3 {
+    margin: 0 0 1rem 0;
+    font-size: 1.35rem;
+    color: var(--text-main);
 }
 
 /* ==========================================================================
-   6. FORMS & INPUTS
+   6. FORMS & INPUTS (Mobile Optimized)
    ========================================================================== */
 .form-container {
     max-width: 520px;
     margin: 2rem auto;
-    padding: 2.5rem;
-    border-radius: 10px;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border-radius: var(--radius);
     background: var(--panel);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
-.form-header {
-    text-align: center;
-    margin-bottom: 2rem;
-}
-
-.form-header h2 {
-    margin: 0;
-    font-size: 1.8rem;
-    color: #fff;
-}
-
-.form-group {
-    margin-bottom: 1.2rem;
-}
-
-.form-container input, .form-container select {
+.form-container input, .form-container select, .search-bar, .match-registration-form input {
     width: 100%;
-    padding: 12px 15px;
-    margin: 8px 0;
+    padding: 0 16px;
+    min-height: 48px; /* High accessibility touch target */
+    margin: 8px 0 16px;
     border-radius: 8px;
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #fff;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: var(--text-main);
     font-family: inherit;
-    transition: border-color 0.2s;
+    font-size: 1rem; /* Prevents iOS Safari zoom on focus */
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-/* Ensure select option dropdowns remain legible across native OS themes */
+.form-container input:focus, .form-container select:focus, .search-bar:focus, .match-registration-form input:focus {
+    outline: none;
+    border-color: var(--accent-1);
+    box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.15);
+}
+
 .form-container select option {
     background-color: var(--panel);
-    color: #fff;
+    color: var(--text-main);
 }
 
-.form-container input:focus, .form-container select:focus {
-    outline: none;
-    border-color: var(--accent-1);
+.match-registration-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
 }
 
-.form-footer {
-    text-align: center;
-    margin-top: 1.5rem;
-    color: var(--muted);
-    font-size: 0.9rem;
-}
-
-.form-footer a {
-    color: var(--accent-1);
-    text-decoration: none;
+.match-registration-form label {
     font-weight: 600;
+    color: var(--muted);
 }
 
-.search-bar {
-    width: 100%;
-    padding: 12px;
-    background: var(--glass);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: var(--radius);
-    color: #fff;
-    margin-bottom: 1.5rem;
-    font-family: inherit;
+.player-input-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
 }
 
-.search-bar:focus {
-    outline: none;
-    border-color: var(--accent-1);
+.dashboard-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.dashboard-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.1rem;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.dashboard-list-item:hover {
+    background: rgba(79, 172, 254, 0.12);
+}
+
+.dashboard-list-item p {
+    margin: 0.25rem 0 0;
+}
+
+.dashboard-list-card {
+    margin-top: 1.5rem;
 }
 
 /* ==========================================================================
-   7. UTILITY CLASSES & MEDIA QUERIES
+   7. MEDIA QUERIES (Mobile App View)
    ========================================================================== */
-.muted { color: var(--muted); }
-.center { display: flex; justify-content: center; align-items: center; }
-.no-data { text-align: center; padding: 2rem; color: var(--muted); }
+@media (max-width: 768px) {
+    nav {
+        justify-content: flex-start;
+        position: relative;
+    }
 
-.accent-text {
-    background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
+    .logo {
+        margin-left: 0.5rem;
+    }
 
-@media (max-width: 800px) {
+    /* Mobile Menu Logic */
     .nav-menu {
         display: none;
         position: absolute;
+        top: 100%;
         left: 0;
         right: 0;
-        top: 64px;
-        background: var(--bg);
+        background: var(--panel);
         padding: 1rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.02);
-        box-shadow: 0 10px 20px rgba(0,0,0,0.4);
-        z-index: 100;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.5);
     }
     
     .nav-menu.open {
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
+        gap: 0.75rem;
+    }
+
+    .nav-menu a {
+        width: 100%;
+        text-align: center;
+        min-height: 44px; /* Touch target */
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
     
     .nav-toggle {
-        display: inline-flex;
+        display: block;
+        margin-right: 0.75rem;
+    }
+
+    /* Stack hero buttons on mobile */
+    .hero-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .hero-actions .btn, 
+    .hero-actions .btn-ghost {
+        width: 100%;
     }
 }
