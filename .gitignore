@@ -2,3 +2,9 @@
 __pycache__/
 .env
 config.py
+data.txt
+static.txt
+templates.txt
+test.py
+problems.txt
+.pytest_cache/
