@@ -1,4 +1,10 @@
+admin.html:
+
+
+========================================
+
 base.html:
+<!-- base.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,24 +16,27 @@ base.html:
 <body>
     <header>
         <nav>
-            <div class="logo">Cipher Esport</div>
-            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">☰</button>
+        <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">☰</button>
+            <div class="logo">Cipher Esport 🏆</div>
                 <div class="nav-menu" id="navMenu">
-                    {# Home Link #}
-                    <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home</a>
+                    <!-- Home Link -->
+                    <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home 🏠</a>
                     
-                    {# Tournaments Link #}
-                    <a href="/tournaments" class="{% if request.path == '/tournaments' %}active{% endif %}">Tournaments</a>
+                    <!-- Tournaments Link -->
+                    <a href="/tournaments" class="{% if request.path == '/tournaments' %}active{% endif %}">Tournaments ⚔️</a>
 
                     {% if session.get('user_id') %}
-                        {# Dashboard Link #}
-                        <a href="/dashboard" class="{% if request.path == '/dashboard' %}active{% endif %}">Dashboard</a>
+                        <!-- Dashboard Link -->
+                        <a href="/dashboard" class="{% if request.path == '/dashboard' %}active{% endif %}">Dashboard 📊</a>
                         
-                        {# Logout Link #}
-                        <a href="/logout" class="{% if request.path == '/logout' %}active{% endif %}">Logout</a>
+                        <!-- Logout Link -->
+                        <a href="/logout" class="{% if request.path == '/logout' %}active{% endif %}">Logout 🚪</a>
+                        
+                        <!-- Support Link (Problem 7) -->
+                        <a href="/support" class="{% if request.path == '/support' %}active{% endif %}">Support 🆘</a>
                     {% else %}
-                        {# Login Link (Only active when not logged in) #}
-                        <a href="/login" class="{% if request.path == '/login' %}active{% endif %}">Login</a>
+                        <!-- Login Link -->
+                        <a href="/login" class="{% if request.path == '/login' %}active{% endif %}">Login 🔑</a>
                     {% endif %}
                 </div>
 
@@ -39,7 +48,7 @@ base.html:
     </main>
 
     <footer>
-        <p>&copy; 2026 Cipher Esport. All rights reserved.</p>
+        <p>&copy; 2026 Cipher Esport. All rights reserved. ✨</p>
     </footer>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script>
@@ -55,6 +64,59 @@ base.html:
     </script>
 </body>
 </html>
+
+
+========================================
+
+create_match.html:
+{% extends "base.html" %}
+
+{% block title %}Create Match{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Create Match</h2>
+    <form method="POST">
+        <label for="admin_key">Admin Key</label>
+        <input type="password" id="admin_key" name="admin_key" required>
+
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" required>
+
+        <label for="game">Game</label>
+        <select id="game" name="game" required>
+            <option value="FreeFire">FreeFire</option>
+            <option value="PUBG">PUBG</option>
+        </select>
+
+        <label for="mode">Mode</label>
+        <select id="mode" name="mode" required>
+            <option value="solo">Solo</option>
+            <option value="duo">Duo</option>
+            <option value="squad">Squad</option>
+        </select>
+
+        <label for="entry_fee">Entry Fee</label>
+        <input type="number" step="0.01" id="entry_fee" name="entry_fee" required>
+
+        <label for="max_participants">Max Participants</label>
+        <input type="number" id="max_participants" name="max_participants" required>
+
+        <label for="start_date">Start Date</label>
+        <input type="datetime-local" id="start_date" name="start_date" required>
+
+        <label for="status">Status</label>
+        <select id="status" name="status">
+            <option value="Upcoming">Upcoming</option>
+            <option value="Ongoing">Ongoing</option>
+            <option value="Finished">Finished</option>
+        </select>
+
+        <button type="submit" class="btn">Create Match</button>
+    </form>
+</div>
+{% endblock %}
+
 
 ========================================
 
@@ -156,14 +218,37 @@ dashboard.html:
             <div class="card-icon">🎮</div>
             <h3>New Tournament</h3>
             <p class="muted">Register your team for upcoming events.</p>
-            <a href="/" class="btn-small">Find Events</a>
+            <a href="/tournaments" class="btn-small">Find Events</a>
         </div>
 
         <div class="card section-card">
             <div class="card-icon">📅</div>
-            <h3>My Schedule</h3>
-            <p class="muted">View your registered matches and scrims.</p>
-            <a href="/my-tournaments" class="btn-small">View Schedule</a>
+            <h3>Upcoming Matches</h3>
+            <p class="muted">See the latest scrims and public registrations.</p>
+            <a href="/match" class="btn-small">View Matches</a>
+        </div>
+    </div>
+
+    <div class="card dashboard-list-card">
+        <div class="card-header">
+            <h3>Upcoming Matches</h3>
+        </div>
+        <div class="card-body">
+            {% if matches %}
+                <div class="dashboard-list">
+                    {% for match in matches %}
+                        <a class="dashboard-list-item" href="/match/{{ match.id }}">
+                            <div>
+                                <strong>{{ match.title }}</strong>
+                                <p class="muted">{{ match.game }} • {{ match.mode|title }}</p>
+                            </div>
+                            <span class="badge badge-live">{{ match.status }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="muted">No upcoming matches are available right now.</p>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -271,7 +356,7 @@ index.html:
         <h2>🔥 Upcoming Tournaments</h2>
         <p class="muted">Check out the latest battles scheduled</p>
     </div>
-    </div>
+</div>
 {% endblock %}
 
 ========================================
@@ -299,6 +384,169 @@ login.html:
     <p class="form-footer">Don't have an account? <a href="/register">Sign up here</a></p>
 </div>
 {% endblock %}
+
+========================================
+
+match.html:
+{% extends "base.html" %}
+
+{% block title %}{{ match.title }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>{{ match.title }}</h1>
+        <p class="muted">{{ match.mode|title }} match • {{ match.game }}</p>
+    </div>
+
+    <div class="card tournament-card">
+        <div class="card-body">
+            <p><strong>Game:</strong> {{ match.game }}</p>
+            <p><strong>Mode:</strong> {{ match.mode|title }}</p>
+            <p><strong>Entry Fee:</strong> ${{ match.entry_fee }}</p>
+            <p><strong>Register Players / Max Players Allowed:</strong> {{ match.max_participants }}</p>
+            <p><strong>Start Date:</strong> {{ match.start_date }}</p>
+            <p><strong>Status:</strong> {{ match.status }}</p>
+        </div>
+    </div>
+
+    {% if not user_registered %}
+    <div class="card tournament-card match-register-card">
+        <div class="card-header">
+            <h3>Register for this match</h3>
+            <p class="muted">{% if match.mode == 'solo' %}Enter your IGN to join this solo match.{% else %}Create a team entry and list every player for this {{ match.mode }} match.{% endif %}</p>
+        </div>
+        <div class="card-body">
+            <form method="POST" class="match-registration-form">
+                {% if match.mode == 'solo' %}
+                <label for="player_ign">Your IGN</label>
+                <input type="text" id="player_ign" name="player_ign" placeholder="Enter your in-game name" required>
+                {% else %}
+                <label for="team_name">Team Name</label>
+                <input type="text" id="team_name" name="team_name" placeholder="Enter your team name" required>
+                {% endif %}
+
+                {% if match.mode == 'duo' %}
+                <div class="player-input-grid">
+                    <div>
+                        <label for="player_ign_1">Player 1 IGN</label>
+                        <input type="text" id="player_ign_1" name="player_ign_1" placeholder="Player 1" required>
+                    </div>
+                    <div>
+                        <label for="player_ign_2">Player 2 IGN</label>
+                        <input type="text" id="player_ign_2" name="player_ign_2" placeholder="Player 2" required>
+                    </div>
+                </div>
+                {% elif match.mode == 'squad' %}
+                <div class="player-input-grid">
+                    <div>
+                        <label for="player_ign_1">Player 1 IGN</label>
+                        <input type="text" id="player_ign_1" name="player_ign_1" placeholder="Player 1" required>
+                    </div>
+                    <div>
+                        <label for="player_ign_2">Player 2 IGN</label>
+                        <input type="text" id="player_ign_2" name="player_ign_2" placeholder="Player 2" required>
+                    </div>
+                    <div>
+                        <label for="player_ign_3">Player 3 IGN</label>
+                        <input type="text" id="player_ign_3" name="player_ign_3" placeholder="Player 3" required>
+                    </div>
+                    <div>
+                        <label for="player_ign_4">Player 4 IGN</label>
+                        <input type="text" id="player_ign_4" name="player_ign_4" placeholder="Player 4" required>
+                    </div>
+                </div>
+                {% endif %}
+
+                <button type="submit" class="btn btn-full">Register</button>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <div class="card tournament-card">
+        <div class="card-header">
+            <h3>Registration Status</h3>
+        </div>
+        <div class="card-body">
+            <p class="muted">You are already registered for this match.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card tournament-card">
+        <div class="card-header">
+            <h3>Registered Entries</h3>
+        </div>
+        <div class="card-body">
+            {% if registered_entries %}
+            <table class="registered-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Group</th>
+                        <th>Players</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in registered_entries %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ entry.group_label }}</td>
+                        <td>{{ entry.players|join(', ') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <p>No registrations yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+========================================
+
+matches.html:
+{% extends "base.html" %}
+
+{% block title %}Matches{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>All Matches</h1>
+        <p class="muted">Browse live and upcoming match events by mode</p>
+    </div>
+
+    <div class="tournament-grid">
+        {% for match in matches %}
+        <div class="card tournament-card">
+            <div class="card-header">
+                <h3>{{ match.title }}</h3>
+                <span class="badge badge-{{ match.status }}">{{ match.status }}</span>
+            </div>
+            <div class="card-body">
+                <p><strong>Game:</strong> {{ match.game }}</p>
+                <p><strong>Mode:</strong> {{ match.mode|title }}</p>
+                <p><strong>Entry Fee:</strong> ${{ match.entry_fee }}</p>
+                <p><strong>Register Players / Max Players Allowed:</strong> {{ match.max_participants }}</p>
+                <p><strong>Date:</strong> {{ match.start_date }}</p>
+            </div>
+            <div class="card-footer">
+                <a href="/match/{{ match.id }}" class="btn btn-full">View Details</a>
+            </div>
+        </div>
+        {% else %}
+        <div class="no-data">
+            <p>No matches scheduled yet. Check back soon!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
 
 ========================================
 
@@ -348,8 +596,40 @@ register_team_form.html:
         </select>
         <button type="submit" class="btn">Confirm Registration</button>
     </form>
+    <p class="muted">Need a team first? <a href="/create-team">Create Team</a></p>
 </div>
 {% endblock %}
+
+========================================
+
+support.html:
+<!-- support.html -->
+{% extends "base.html" %}
+
+{% block title %}Support Center{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-header">
+        <h2>Support & Help Center 🆘</h2>
+        <p class="muted">Find answers to your questions or report issues.</p>
+    </div>
+    <div class="support-content">
+        <p>For tournament registration issues, please check the rules. For technical problems, contact our team via email (support@cipheresport.com).</p>
+        
+        <!-- Placeholder for future ticket system -->
+        <div class="card">
+            <h3>Common Questions</h3>
+            <ul>
+                <li>How to create a tournament?</li>
+                <li>How to register a team?</li>
+                <li>Trouble with room IDs?</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
 
 ========================================
 
@@ -379,6 +659,7 @@ teams.html:
 ========================================
 
 tournament.html:
+<!-- tournament.html -->
 {% extends "base.html" %}
 
 {% block title %}{{ tournament.title }}{% endblock %}
@@ -386,13 +667,14 @@ tournament.html:
 {% block content %}
 <div class="tournament-container">
     <div class="tournament-header">
-        <h1>{{ tournament.title }}</h1>
+        <h1>{{ tournament.title }} 🔥</h1>
         <p><strong>Game:</strong> {{ tournament.game }}</p>
         <p><strong>Date:</strong> {{ tournament.start_date }}</p>
         <p><strong>Entry Fee:</strong> ${{ tournament.entry_fee }}</p>
         <p><strong>Max Teams Allowed:</strong> {{ tournament.max_teams }}</p>
         <p><strong>Status:</strong> {{ tournament.status }}</p>
 
+        <!-- Room Details Section -->
         <div class="card room-details-card" style="margin: 1.5rem 0; padding: 1.25rem; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;">
             <h3>🔑 Game Room Information</h3>
             
@@ -402,6 +684,7 @@ tournament.html:
                     <p><strong>Password:</strong> <span class="accent-text">{{ tournament.room_pass }}</span></p>
                 </div>
             {% else %}
+                <!-- Data attributes are crucial for the JS timer -->
                 <div id="room-status-box" 
                      data-start-date="{{ tournament.start_date }}" 
                      data-has-room="{% if tournament.room_id and tournament.room_pass %}true{% else %}false{% endif %}"
@@ -432,6 +715,7 @@ tournament.html:
 </div>
 {% endblock %}
 
+
 ========================================
 
 tournaments.html:
@@ -459,8 +743,9 @@ tournaments.html:
             </div>
             <div class="card-body">
                 <p><strong>Game:</strong> {{ tournament.game }}</p>
+                <p><strong>Mode:</strong> {{ tournament.mode|default('solo')|title }}</p>
                 <p><strong>Entry Fee:</strong> ${{ tournament.entry_fee }}</p>
-                <p><strong>Max Teams:</strong> {{ tournament.max_teams }}</p>
+                <p><strong>Registered Teams:</strong> {{ tournament.registered_count|default(0) }} / {{ tournament.max_teams }}</p>
                 <p><strong>Date:</strong> {{ tournament.start_date }}</p>
             </div>
             <div class="card-footer">

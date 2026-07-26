@@ -119,7 +119,7 @@ def create_tournament():
         max_teams = request.form.get('max_teams')
         start_date = request.form.get('start_date')
         
-        # Optional fields: Convert empty inputs to None
+        # Room details handled here (Problem 2 logic integrated)
         room_id = request.form.get('room_id').strip() or None
         room_pass = request.form.get('room_pass').strip() or None
 
@@ -151,6 +151,7 @@ def edit_tournament(tournament_id):
     if not connection:
         return "Database Connection Error", 500
 
+    # POST logic (Update)
     if request.method == 'POST':
         provided_key = request.form.get('admin_key')
         if provided_key != ADMIN_SECRET_KEY:
@@ -163,11 +164,10 @@ def edit_tournament(tournament_id):
         start_date = request.form.get('start_date')
         status = request.form.get('status')
         
-        # Optional fields: Convert empty inputs to None
+        # Room details
         room_id = request.form.get('room_id').strip() or None
         room_pass = request.form.get('room_pass').strip() or None
 
-        cursor = None
         try:
             cursor = connection.cursor()
             sql = """
@@ -183,11 +183,10 @@ def edit_tournament(tournament_id):
             print(f"Database Error: {e}")
             return "Failed to update tournament.", 500
         finally:
-            if cursor:
-                cursor.close()
+            cursor.close()
             connection.close()
 
-    cursor = None
+    # GET logic (Read)
     try:
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
@@ -196,16 +195,20 @@ def edit_tournament(tournament_id):
         if not tournament:
             return "Tournament not found", 404
 
+        # Ensure date format is correct for frontend JS
         if tournament.get('start_date') and not isinstance(tournament['start_date'], str):
-            tournament['start_date'] = tournament['start_date'].strftime('%Y-%m-%dT%H:%M')
+            # Assuming start_date comes as a datetime object or string from DB
+            try:
+                tournament['start_date'] = tournament['start_date'].strftime('%Y-%m-%dT%H:%M')
+            except AttributeError:
+                pass # Handle case where it might be already a string
 
         return render_template('edit_tournament.html', tournament=tournament)
     except Error as e:
         print(f"Database Error: {e}")
         return "Error loading tournament details", 500
     finally:
-        if cursor:
-            cursor.close()
+        cursor.close()
         connection.close()
 
 @app.route('/api/tournaments', methods=['GET'])
@@ -517,6 +520,11 @@ def register_team_for_tournament(tournament_id):
         connection.close()
         
     return render_template('register_team_form.html', tournament_id=tournament_id, teams=user_teams)
+
+@app.route('/support')
+def support():
+    """Displays the support page (Problem 6 solved)."""
+    return render_template('support.html')
 
 @app.route('/teams')
 @login_required

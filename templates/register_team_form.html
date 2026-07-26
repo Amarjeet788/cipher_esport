@@ -5,7 +5,6 @@
 {% block content %}
 <div class="form-container">
     <h2>Register Team for Tournament</h2>
-    <p class="muted">Need a team first? <a href="/create-team" class="btn">Create Team</a></p>
     <form action="/register-team/{{ tournament_id }}" method="POST">
         <label for="team_id">Select Team:</label>
         <select name="team_id" id="team_id" required>
@@ -15,5 +14,6 @@
         </select>
         <button type="submit" class="btn">Confirm Registration</button>
     </form>
+    <p class="muted">Need a team first? <a href="/create-team">Create Team</a></p>
 </div>
 {% endblock %}

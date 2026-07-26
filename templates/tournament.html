@@ -1,3 +1,4 @@
+<!-- tournament.html -->
 {% extends "base.html" %}
 
 {% block title %}{{ tournament.title }}{% endblock %}
@@ -5,14 +6,14 @@
 {% block content %}
 <div class="tournament-container">
     <div class="tournament-header">
-        <h1>{{ tournament.title }}</h1>
+        <h1>{{ tournament.title }} 🔥</h1>
         <p><strong>Game:</strong> {{ tournament.game }}</p>
-        <p><strong>Mode:</strong> {{ tournament.mode|default('solo')|title }}</p>
         <p><strong>Date:</strong> {{ tournament.start_date }}</p>
         <p><strong>Entry Fee:</strong> ${{ tournament.entry_fee }}</p>
-        <p><strong>Registered Teams:</strong> {{ registered_teams|length }} / {{ tournament.max_teams }}</p>
+        <p><strong>Max Teams Allowed:</strong> {{ tournament.max_teams }}</p>
         <p><strong>Status:</strong> {{ tournament.status }}</p>
 
+        <!-- Room Details Section -->
         <div class="card room-details-card" style="margin: 1.5rem 0; padding: 1.25rem; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;">
             <h3>🔑 Game Room Information</h3>
             
@@ -22,6 +23,7 @@
                     <p><strong>Password:</strong> <span class="accent-text">{{ tournament.room_pass }}</span></p>
                 </div>
             {% else %}
+                <!-- Data attributes are crucial for the JS timer -->
                 <div id="room-status-box" 
                      data-start-date="{{ tournament.start_date }}" 
                      data-has-room="{% if tournament.room_id and tournament.room_pass %}true{% else %}false{% endif %}"
@@ -33,38 +35,21 @@
         </div>
 
         {% if session.get('user_id') %}
-            {% if user_registered %}
-                <p class="muted">You are already registered for this tournament.</p>
-            {% else %}
-                <a href="/register-team/{{ tournament.id }}" class="btn">Register Team</a>
-            {% endif %}
+            <a href="/register-team/{{ tournament.id }}" class="btn">Register Team</a>
         {% else %}
             <a href="/login" class="btn">Login to Register</a>
         {% endif %}
     </div>
 
     <div class="registered-teams">
-        <h2>Registered Teams</h2>
-        {% if registered_teams %}
-        <table class="registered-table">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Team Name</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for team in registered_teams %}
-                <tr>
-                    <td>{{ loop.index }}</td>
-                    <td>{{ team.team_name }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <p>No teams registered yet.</p>
-        {% endif %}
+        <h2>Registered Teams ({{ registered_teams|length }} / {{ tournament.max_teams }})</h2>
+        <ul>
+            {% for team in registered_teams %}
+                <li>{{ team.team_name }}</li>
+            {% else %}
+                <li>No teams registered yet.</li>
+            {% endfor %}
+        </ul>
     </div>
 </div>
 {% endblock %}
