@@ -24,6 +24,9 @@
                     {% if session.get('user_id') %}
                         <!-- Dashboard Link -->
                         <a href="/dashboard" class="{% if request.path == '/dashboard' %}active{% endif %}">Dashboard 📊</a>
+
+                        <!-- Profile Link -->
+                        <a href="/profile" class="{% if request.path == '/profile' %}active{% endif %}">Profile 👤</a>
                         
                         <!-- Support Link (Problem 7) -->
                         <a href="/support" class="{% if request.path == '/support' %}active{% endif %}">Support 🆘</a>

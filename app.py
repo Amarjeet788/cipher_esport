@@ -696,6 +696,9 @@ def profile():
     if connection:
         cursor = None
         try:
+            ensure_registration_user_column(connection, 'tournament_registrations')
+            ensure_registration_user_column(connection, 'match_registrations')
+
             cursor = connection.cursor(dictionary=True)
 
             cursor.execute("SELECT id, username, email, created_at FROM users WHERE id = %s", (user_id,))
