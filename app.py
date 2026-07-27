@@ -11,8 +11,6 @@ app = Flask(__name__)
 app.config.from_object(Config)
 app.secret_key = app.config['SECRET_KEY']
 load_dotenv()
-ADMIN_SECRET_KEY = os.getenv('ADMIN_KEY', '').strip()
-ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD', os.getenv('ADMIN_PASS', '')).strip()
 
 
 def get_db_connection():
@@ -37,24 +35,67 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
-
 def admin_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if 'user_id' not in session:
             return redirect(url_for('login'))
-
-        if session.get('is_admin') or request.method == 'GET':
+        # If session already marks user as admin, allow access
+        if session.get('is_admin'):
             return f(*args, **kwargs)
 
-        provided_key = request.form.get('admin_key', '').strip()
-        provided_password = request.form.get('admin_password', '').strip()
-        if provided_key == ADMIN_SECRET_KEY and provided_password == ADMIN_PASSWORD:
-            session['is_admin'] = True
-            return f(*args, **kwargs)
+        # Otherwise, verify against the users table
+        user_id = session.get('user_id')
+        connection = get_db_connection()
+        if not connection:
+            return "Database connection failed", 500
 
-        return "Unauthorized access: Invalid admin credentials", 403
+        cursor = None
+        try:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT is_admin FROM users WHERE id = %s LIMIT 1", (user_id,))
+            user_row = cursor.fetchone()
+            if user_row and user_row.get('is_admin'):
+                session['is_admin'] = True
+                return f(*args, **kwargs)
+        except Error as e:
+            print(f"DB error checking admin: {e}")
+            return "Database error", 500
+        finally:
+            if cursor:
+                cursor.close()
+            connection.close()
+
+        # Not an admin — redirect to admin login page
+        return redirect(url_for('admin_login', next=request.path))
     return decorated_function
+
+@app.route('/admin/login', methods=['GET'])
+@login_required
+def admin_login():
+    """Checks whether the logged-in user has admin privileges and sets session accordingly."""
+    user_id = session.get('user_id')
+    connection = get_db_connection()
+    if not connection:
+        return "Database connection failed", 500
+
+    cursor = None
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("SELECT is_admin FROM users WHERE id = %s LIMIT 1", (user_id,))
+        user_row = cursor.fetchone()
+        if user_row and user_row.get('is_admin'):
+            session['is_admin'] = True
+            next_url = request.args.get('next') or url_for('admin')
+            return redirect(next_url)
+        return "Unauthorized: you are not an admin.", 403
+    except Error as e:
+        print(f"DB error during admin_login: {e}")
+        return "Database error", 500
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
 
 def ensure_registration_user_column(connection, table_name):
     """Add a user_id column to registration tables when missing."""
@@ -83,8 +124,6 @@ def ensure_registration_user_column(connection, table_name):
 def index():
     """Renders the homepage."""
     return render_template('index.html')
-
-# ... (existing imports and functions up to here) ...
 
 @app.route('/admin', methods=['GET'])
 @login_required
@@ -410,6 +449,8 @@ def login():
                 if user and check_password_hash(user['password_hash'], password):
                     session['user_id'] = user['id']
                     session['username'] = user['username']
+                    # Propagate admin flag into session for fast checks
+                    session['is_admin'] = bool(user.get('is_admin'))
                     return redirect(url_for('dashboard'))
                 else:
                     return "Invalid email or password."
