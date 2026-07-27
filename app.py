@@ -10,8 +10,9 @@ from config import Config
 app = Flask(__name__)
 app.config.from_object(Config)
 app.secret_key = app.config['SECRET_KEY']
-ADMIN_SECRET_KEY = os.getenv('ADMIN_KEY')
 load_dotenv()
+ADMIN_SECRET_KEY = os.getenv('ADMIN_KEY', '').strip()
+ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD', os.getenv('ADMIN_PASS', '')).strip()
 
 
 def get_db_connection():
@@ -34,6 +35,25 @@ def login_required(f):
         if 'user_id' not in session:
             return redirect(url_for('login'))
         return f(*args, **kwargs)
+    return decorated_function
+
+
+def admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'user_id' not in session:
+            return redirect(url_for('login'))
+
+        if session.get('is_admin') or request.method == 'GET':
+            return f(*args, **kwargs)
+
+        provided_key = request.form.get('admin_key', '').strip()
+        provided_password = request.form.get('admin_password', '').strip()
+        if provided_key == ADMIN_SECRET_KEY and provided_password == ADMIN_PASSWORD:
+            session['is_admin'] = True
+            return f(*args, **kwargs)
+
+        return "Unauthorized access: Invalid admin credentials", 403
     return decorated_function
 
 def ensure_registration_user_column(connection, table_name):
@@ -68,6 +88,7 @@ def index():
 
 @app.route('/admin', methods=['GET'])
 @login_required
+@admin_required
 def admin():
     """Renders the admin dashboard, fetching tournaments and matches."""
     connection = get_db_connection()
@@ -100,12 +121,10 @@ def admin():
     return render_template('admin.html', tournaments=tournaments, matches=matches)
 
 @app.route('/admin/create-match', methods=['GET', 'POST'])
+@login_required
+@admin_required
 def create_match():
     if request.method == 'POST':
-        provided_key = request.form.get('admin_key')
-        if provided_key != ADMIN_SECRET_KEY:
-            return "Unauthorized access: Invalid Admin Key", 403
-
         title = request.form.get('title')
         game = request.form.get('game')
         mode = request.form.get('mode')
@@ -137,12 +156,10 @@ def create_match():
     return render_template('create_match.html')
 
 @app.route('/admin/create-tournament', methods=['GET', 'POST'])
+@login_required
+@admin_required
 def create_tournament():
     if request.method == 'POST':
-        provided_key = request.form.get('admin_key')
-        if provided_key != ADMIN_SECRET_KEY:
-            return "Unauthorized access: Invalid Admin Key", 403
-
         title = request.form.get('title')
         game = request.form.get('game')
         entry_fee = request.form.get('entry_fee')
@@ -176,6 +193,8 @@ def create_tournament():
     return render_template('create_tournament.html')
 
 @app.route('/admin/edit-tournament/<int:tournament_id>', methods=['GET', 'POST'])
+@login_required
+@admin_required
 def edit_tournament(tournament_id):
     connection = get_db_connection()
     if not connection:
@@ -183,10 +202,6 @@ def edit_tournament(tournament_id):
 
     # POST logic (Update)
     if request.method == 'POST':
-        provided_key = request.form.get('admin_key')
-        if provided_key != ADMIN_SECRET_KEY:
-            return "Unauthorized access: Invalid Admin Key", 403
-
         title = request.form.get('title')
         game = request.form.get('game')
         entry_fee = request.form.get('entry_fee')
@@ -242,6 +257,8 @@ def edit_tournament(tournament_id):
         connection.close()
 
 @app.route('/admin/edit-match/<int:match_id>', methods=['GET', 'POST'])
+@login_required
+@admin_required
 def edit_match(match_id):
     """Handles editing a specific match record."""
     connection = get_db_connection()
@@ -277,10 +294,6 @@ def edit_match(match_id):
 
     # POST request: Update the match details
     if request.method == 'POST':
-        provided_key = request.form.get('admin_key')
-        if provided_key != ADMIN_SECRET_KEY:
-            return "Unauthorized access: Invalid Admin Key", 403
-
         title = request.form.get('title')
         game = request.form.get('game')
         mode = request.form.get('mode')
@@ -629,10 +642,92 @@ def register_team_for_tournament(tournament_id):
         
     return render_template('register_team_form.html', tournament_id=tournament_id, teams=user_teams)
 
+@app.route('/profile')
+@login_required
+def profile():
+    user_id = session['user_id']
+    connection = get_db_connection()
+    user = None
+    teams = []
+    tournament_registrations = []
+    match_registrations = []
+
+    if connection:
+        cursor = None
+        try:
+            cursor = connection.cursor(dictionary=True)
+
+            cursor.execute("SELECT id, username, email, created_at FROM users WHERE id = %s", (user_id,))
+            user = cursor.fetchone()
+
+            cursor.execute("SELECT id, team_name, game_preference FROM teams WHERE captain_id = %s ORDER BY created_at DESC", (user_id,))
+            teams = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT t.title, t.status, tm.team_name
+                FROM tournament_registrations tr
+                JOIN tournaments t ON tr.tournament_id = t.id
+                LEFT JOIN teams tm ON tr.team_id = tm.id
+                WHERE tr.user_id = %s
+                ORDER BY t.start_date DESC
+            """, (user_id,))
+            tournament_registrations = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT m.title, m.status, mr.player_ign
+                FROM match_registrations mr
+                JOIN matches m ON mr.match_id = m.id
+                WHERE mr.user_id = %s
+                ORDER BY m.start_date DESC
+            """, (user_id,))
+            match_registrations = cursor.fetchall()
+        finally:
+            if cursor:
+                cursor.close()
+            connection.close()
+
+    if not user:
+        return "User not found", 404
+
+    return render_template(
+        'profile.html',
+        user=user,
+        teams=teams,
+        tournament_registrations=tournament_registrations,
+        match_registrations=match_registrations
+    )
+
+
 @app.route('/support')
 def support():
     """Displays the support page (Problem 6 solved)."""
-    return render_template('support.html')
+    return render_template('support.html', is_authenticated='user_id' in session)
+
+
+@app.route('/admin/support')
+@login_required
+@admin_required
+def admin_support():
+    connection = get_db_connection()
+    tickets = []
+
+    if connection:
+        cursor = None
+        try:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("""
+                SELECT st.id, st.subject, st.status, st.reported_at, u.username
+                FROM support_tickets st
+                JOIN users u ON st.user_id = u.id
+                ORDER BY st.reported_at DESC
+            """)
+            tickets = cursor.fetchall()
+        finally:
+            if cursor:
+                cursor.close()
+            connection.close()
+
+    return render_template('admin_support.html', tickets=tickets)
 
 @app.route('/submit-ticket', methods=['POST'])
 @login_required

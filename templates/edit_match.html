@@ -51,9 +51,8 @@
         <label for="room_pass" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Custom Room Password (Optional)</label>
         <input type="text" id="room_pass" name="room_pass" value="{{ match.room_pass or '' }}">
 
-        <!-- Admin Authorization -->
-        <label for="admin_key" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Admin Authorization</label>
-        <input type="password" id="admin_key" name="admin_key" placeholder="Admin Secret Key" required>
+        <label for="admin_password" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Admin Password</label>
+        <input type="password" id="admin_password" name="admin_password" placeholder="Admin Password" required>
 
         <button type="submit" class="btn btn-full">Save Changes</button>
     </form>
