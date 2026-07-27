@@ -31,6 +31,30 @@
                         <td>{{ ticket.status }}</td>
                         <td>{{ ticket.reported_at }}</td>
                     </tr>
+                    <tr>
+                        <td colspan="5">
+                            <div style="padding: 0.75rem 0;">
+                                <p><strong>Issue:</strong> {{ ticket.description }}</p>
+                                {% if ticket.replies %}
+                                <div style="margin-top: 0.75rem;">
+                                    <h5 style="margin-bottom: 0.5rem;">Replies</h5>
+                                    {% for reply in ticket.replies %}
+                                    <div style="margin-bottom: 0.5rem; padding: 0.6rem; border-left: 3px solid var(--accent-2); background: rgba(255,255,255,0.04);">
+                                        <p style="margin: 0;">{{ reply.message }}</p>
+                                        <p class="muted" style="margin: 0.25rem 0 0; font-size: 0.9rem;">{{ reply.username }} • {{ reply.created_at }}</p>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <p class="muted">No replies yet.</p>
+                                {% endif %}
+                                <form action="/admin/support/{{ ticket.id }}/reply" method="POST" style="margin-top: 1rem;">
+                                    <textarea name="message" rows="3" placeholder="Write a reply to this ticket..." required style="width: 100%;"></textarea>
+                                    <button type="submit" class="btn" style="margin-top: 0.5rem;">Send Reply</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
                     {% endfor %}
                 </tbody>
             </table>

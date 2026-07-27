@@ -30,6 +30,36 @@
     </div>
 
 
+    {% if tickets %}
+    <div class="support-section" style="margin-bottom: 3rem;">
+        <h3 style="color: var(--accent-2);">Your Tickets</h3>
+        {% for ticket in tickets %}
+        <div class="card" style="margin-bottom: 1rem;">
+            <div class="card-header">
+                <h4>{{ ticket.subject }}</h4>
+            </div>
+            <div class="card-body">
+                <p><strong>Status:</strong> {{ ticket.status }}</p>
+                <p>{{ ticket.description }}</p>
+                {% if ticket.replies %}
+                <div style="margin-top: 1rem;">
+                    <h5>Replies</h5>
+                    {% for reply in ticket.replies %}
+                    <div style="margin-bottom: 0.75rem; padding: 0.75rem; border-left: 3px solid var(--accent-1); background: rgba(255,255,255,0.04);">
+                        <p style="margin: 0;">{{ reply.message }}</p>
+                        <p class="muted" style="margin: 0.25rem 0 0; font-size: 0.9rem;">{{ reply.username }} • {{ reply.created_at }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="muted">No replies yet.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     <!-- Support Content / FAQs -->
     <div class="support-content">
         <h3 style="color: var(--accent-2);">Common Questions & Resources</h3>

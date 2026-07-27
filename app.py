@@ -743,9 +743,40 @@ def profile():
 
 
 @app.route('/support')
+@login_required
 def support():
-    """Displays the support page (Problem 6 solved)."""
-    return render_template('support.html', is_authenticated='user_id' in session)
+    """Displays the support page and any admin replies for the current user."""
+    user_id = session['user_id']
+    connection = get_db_connection()
+    tickets = []
+
+    if connection:
+        cursor = None
+        try:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("""
+                SELECT st.id, st.subject, st.description, st.status, st.reported_at
+                FROM support_tickets st
+                WHERE st.user_id = %s
+                ORDER BY st.reported_at DESC
+            """, (user_id,))
+            tickets = cursor.fetchall()
+
+            for ticket in tickets:
+                cursor.execute("""
+                    SELECT r.id, r.message, r.created_at, u.username
+                    FROM support_ticket_replies r
+                    JOIN users u ON r.user_id = u.id
+                    WHERE r.ticket_id = %s
+                    ORDER BY r.created_at ASC
+                """, (ticket['id'],))
+                ticket['replies'] = cursor.fetchall()
+        finally:
+            if cursor:
+                cursor.close()
+            connection.close()
+
+    return render_template('support.html', is_authenticated=True, tickets=tickets)
 
 
 @app.route('/admin/support')
@@ -760,18 +791,64 @@ def admin_support():
         try:
             cursor = connection.cursor(dictionary=True)
             cursor.execute("""
-                SELECT st.id, st.subject, st.status, st.reported_at, u.username
+                SELECT st.id, st.subject, st.status, st.reported_at, u.username, st.description
                 FROM support_tickets st
                 JOIN users u ON st.user_id = u.id
                 ORDER BY st.reported_at DESC
             """)
             tickets = cursor.fetchall()
+
+            for ticket in tickets:
+                cursor.execute("""
+                    SELECT r.id, r.message, r.created_at, u.username
+                    FROM support_ticket_replies r
+                    JOIN users u ON r.user_id = u.id
+                    WHERE r.ticket_id = %s
+                    ORDER BY r.created_at ASC
+                """, (ticket['id'],))
+                ticket['replies'] = cursor.fetchall()
         finally:
             if cursor:
                 cursor.close()
             connection.close()
 
     return render_template('admin_support.html', tickets=tickets)
+
+
+@app.route('/admin/support/<int:ticket_id>/reply', methods=['POST'])
+@login_required
+@admin_required
+def reply_to_support_ticket(ticket_id):
+    message = request.form.get('message', '').strip()
+    if not message:
+        return "Reply message is required.", 400
+
+    connection = get_db_connection()
+    if not connection:
+        return "Database connection failed.", 500
+
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute("""
+            INSERT INTO support_ticket_replies (ticket_id, user_id, message)
+            VALUES (%s, %s, %s)
+        """, (ticket_id, session['user_id'], message))
+        cursor.execute("""
+            UPDATE support_tickets
+            SET status = 'In Progress'
+            WHERE id = %s
+        """, (ticket_id,))
+        connection.commit()
+        return redirect(url_for('admin_support'))
+    except Error as e:
+        print(f"Error replying to ticket: {e}")
+        return "Failed to save reply.", 500
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
 
 @app.route('/submit-ticket', methods=['POST'])
 @login_required
