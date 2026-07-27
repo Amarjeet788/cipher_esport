@@ -66,17 +66,31 @@ def append_single_file(file_to_append, output_file="data.txt"):
 # --- Example Usage ---
 if __name__ == "__main__":
     # List the directories you want to scrape files from
-    search_dirs = [
-    
-        "./static/js/", 
-        "./static/css/",
-    ]
-    #     
-    record_all_files_in_directories(search_dirs, output_file="static.txt")
-    search_dirs = [
+    save_seperatly = False
+
+    if save_seperatly:
+            
+        search_dirs = [
         
+            "./static/js/", 
+            "./static/css/",
+        ]
+        #     
+        record_all_files_in_directories(search_dirs, output_file="static.txt")
+        search_dirs = [
+            
+                "./templates/", 
+            ]
+        record_all_files_in_directories(search_dirs, output_file="templates.txt")
+        print("Done! Check data.txt for the results.")
+        # Assuming data.txt already has the directory contents...
+    else:
+        search_dirs = [
+        
+            "./static/js/", 
+            "./static/css/",
             "./templates/", 
         ]
-    record_all_files_in_directories(search_dirs, output_file="templates.txt")
-    print("Done! Check data.txt for the results.")
-    # Assuming data.txt already has the directory contents...
+        #     
+        record_all_files_in_directories(search_dirs, output_file="content.txt")
+        append_single_file("app.py", output_file="content.txt")

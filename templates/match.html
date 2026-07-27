@@ -14,7 +14,7 @@
             <p><strong>Game:</strong> {{ match.game }}</p>
             <p><strong>Mode:</strong> {{ match.mode|title }}</p>
             <p><strong>Entry Fee:</strong> ${{ match.entry_fee }}</p>
-            <p><strong>Register Players / Max Players Allowed:</strong> {{ match.max_participants }}</p>
+            <p><strong>Registered Entries:</strong> {{ registered_count|default(0) }} / {{ match.max_participants }}</p>
             <p><strong>Start Date:</strong> {{ match.start_date }}</p>
             <p><strong>Status:</strong> {{ match.status }}</p>
         </div>

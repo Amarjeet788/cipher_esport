@@ -1,26 +1,56 @@
 <!-- support.html -->
 {% extends "base.html" %}
 
+
 {% block title %}Support Center{% endblock %}
 
+
 {% block content %}
-<div class="form-container">
+<div class="page-container">
     <div class="form-header">
         <h2>Support & Help Center 🆘</h2>
-        <p class="muted">Find answers to your questions or report issues.</p>
+        <p class="muted">Find answers to your questions or report an issue.</p>
     </div>
+
+
+    <!-- Ticket Submission Form -->
+    <div class="support-section" style="margin-bottom: 3rem;">
+        <h3 style="color: var(--accent-1);">Submit a New Ticket</h3>
+        <form action="/submit-ticket" method="POST">
+            <div class="form-group">
+                <label for="subject" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Subject</label>
+                <input type="text" id="subject" name="subject" placeholder="Brief summary of your issue (e.g., Tournament registration problem)" required>
+            </div>
+            <div class="form-group">
+                <label for="description" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Description</label>
+                <textarea id="description" name="description" rows="6" placeholder="Provide detailed information about the issue..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-full">Submit Ticket</button>
+        </form>
+    </div>
+
+
+    <!-- Support Content / FAQs -->
     <div class="support-content">
-        <p>For tournament registration issues, please check the rules. For technical problems, contact our team via email (support@cipheresport.com).</p>
+        <h3 style="color: var(--accent-2);">Common Questions & Resources</h3>
         
-        <!-- Placeholder for future ticket system -->
-        <div class="card">
-            <h3>Common Questions</h3>
-            <ul>
-                <li>How to create a tournament?</li>
-                <li>How to register a team?</li>
-                <li>Trouble with room IDs?</li>
+        <!-- Card for General Advice (FAQ Style) -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h4 style="color: var(--text-main);">Tournament Registration Help</h4>
+            <ul style="list-style-type: disc; padding-left: 20px;">
+                <li>How to create a tournament? (Check the Admin panel)</li>
+                <li>Trouble with room IDs or passwords? (Contact admins directly)</li>
+                <li>What if I don't have a team? (Visit /create-team)</li>
             </ul>
         </div>
+
+
+        <!-- Card for General Contact Info -->
+        <div class="card">
+            <h4 style="color: var(--text-main);">Contact Information</h4>
+            <p>For technical support and urgent issues, please email our team at <a href="mailto:support@cipheresport.com" style="color: var(--accent-1); text-decoration: none;">support@cipheresport.com</a>.</p>
+        </div>
+
     </div>
 </div>
 {% endblock %}

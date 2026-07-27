@@ -1,0 +1,146 @@
+<!-- admin.html -->
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h2>Admin Panel ⚙️</h2>
+        <p class="muted">Manage all tournament and match data.</p>
+    </div>
+
+
+    <!-- Tournament Management Section -->
+    <div class="card section-card" style="margin-bottom: 2rem;">
+        <div class="card-header">
+            <h3 class="accent-text">Tournaments</h3>
+        </div>
+        
+        <!-- Create Tournament Button -->
+        <div style="margin-bottom: 1.5rem;">
+            <a href="/admin/create-tournament" class="btn btn-full">Create New Tournament</a>
+        </div>
+
+        <!-- Tournament List Table -->
+        <div class="card-body">
+            {% if tournaments %}
+                <table class="registered-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Game</th>
+                            <th>Status</th>
+                            <th>Start Date</th>
+                            <th class="actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tournament in tournaments %}
+                        <tr>
+                            <td>{{ tournament.id }}</td>
+                            <td>{{ tournament.title }}</td>
+                            <td>{{ tournament.game }}</td>
+                            <td><span class="badge badge-{{ tournament.status }}">{{ tournament.status }}</span></td>
+                            <td>{{ tournament.start_date }}</td>
+                            <td class="actions">
+                                <a href="/admin/edit-tournament/{{ tournament.id }}" class="btn btn-ghost">Edit</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="muted">No tournaments found.</p>
+            {% endif %}
+        </div>
+    </div>
+
+
+    <!-- Match Management Section -->
+    <div class="card section-card" style="margin-bottom: 2rem;">
+        <div class="card-header">
+            <h3 class="accent-text">Matches</h3>
+        </div>
+        
+        <!-- Create Match Button -->
+        <div style="margin-bottom: 1.5rem;">
+            <a href="/admin/create-match" class="btn btn-full">Create New Match</a>
+        </div>
+
+        <!-- Match List Table -->
+        <div class="card-body">
+            {% if matches %}
+                <table class="registered-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Game/Mode</th>
+                            <th>Status</th>
+                            <th>Start Date</th>
+                            <th class="actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for match in matches %}
+                        <tr>
+                            <td>{{ match.id }}</td>
+                            <td>{{ match.title }}</td>
+                            <td>{{ match.game }} / {{ match.mode|title }}</td>
+                            <td><span class="badge badge-{{ match.status }}">{{ match.status }}</span></td>
+                            <td>{{ match.start_date }}</td>
+                            <td class="actions">
+                                <a href="/admin/edit-match/{{ match.id }}" class="btn btn-ghost">Edit</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="muted">No matches found.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- User & Team Management Section -->
+    <div class="card section-card">
+        <div class="card-header">
+            <h3 class="accent-text">User & Teams</h3>
+        </div>
+        
+        <!-- Team Management Link -->
+        <div style="margin-bottom: 1.5rem;">
+             <a href="/teams" class="btn btn-full">Manage Teams</a>
+        </div>
+
+        <!-- User List (Optional, for admin reference) -->
+         <div class="card-body">
+            {% if teams %}
+                <table class="registered-table">
+                    <thead>
+                        <tr>
+                            <th>Team Name</th>
+                            <th>Captain</th>
+                            <th>Game Pref.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for team in teams %}
+                        <tr>
+                            <td>{{ team.team_name }}</td>
+                            <td>{{ team.username }}</td>
+                            <td>{{ team.game_preference }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="muted">No teams found.</p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

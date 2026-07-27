@@ -64,10 +64,40 @@ def index():
     """Renders the homepage."""
     return render_template('index.html')
 
+# ... (existing imports and functions up to here) ...
+
 @app.route('/admin', methods=['GET'])
 @login_required
 def admin():
-    return render_template('admin.html')
+    """Renders the admin dashboard, fetching tournaments and matches."""
+    connection = get_db_connection()
+    tournaments = []
+    matches = []
+
+    if connection:
+        cursor = None
+        try:
+            cursor = connection.cursor(dictionary=True)
+            
+            # 1. Fetch Tournaments for Admin List
+            cursor.execute("SELECT * FROM tournaments ORDER BY start_date ASC")
+            tournaments = cursor.fetchall()
+
+            # 2. Fetch Matches for Admin List
+            cursor.execute("SELECT * FROM matches ORDER BY start_date ASC")
+            matches = cursor.fetchall()
+
+        finally:
+            if cursor:
+                cursor.close()
+            connection.close()
+    else:
+        # Handle database connection failure gracefully
+        tournaments = []
+        matches = []
+
+    # Pass the fetched data to admin.html
+    return render_template('admin.html', tournaments=tournaments, matches=matches)
 
 @app.route('/admin/create-match', methods=['GET', 'POST'])
 def create_match():
@@ -211,6 +241,77 @@ def edit_tournament(tournament_id):
         cursor.close()
         connection.close()
 
+@app.route('/admin/edit-match/<int:match_id>', methods=['GET', 'POST'])
+def edit_match(match_id):
+    """Handles editing a specific match record."""
+    connection = get_db_connection()
+    if not connection:
+        return "Database Connection Error", 500
+
+    # GET request: Fetch the existing match details
+    if request.method == 'GET':
+        cursor = None
+        try:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
+            match = cursor.fetchone()
+
+            if not match:
+                return "Match not found", 404
+
+            # Format date for datetime-local input fields
+            if match.get('start_date'):
+                 # Assuming start_date is stored in a format that needs conversion for datetime-local (e.g., YYYY-MM-DDTHH:MM)
+                match['start_date'] = match['start_date'].split('T')[0] + 'T' + match['start_date'].split('T')[1]
+
+
+            return render_template('edit_match.html', match=match)
+
+        except Error as e:
+            print(f"Database Error during GET: {e}")
+            return "Error loading match details", 500
+        finally:
+            if cursor:
+                cursor.close()
+            connection.close()
+
+    # POST request: Update the match details
+    if request.method == 'POST':
+        provided_key = request.form.get('admin_key')
+        if provided_key != ADMIN_SECRET_KEY:
+            return "Unauthorized access: Invalid Admin Key", 403
+
+        title = request.form.get('title')
+        game = request.form.get('game')
+        mode = request.form.get('mode')
+        entry_fee = request.form.get('entry_fee')
+        max_participants = request.form.get('max_participants')
+        start_date = request.form.get('start_date')
+        status = request.form.get('status', 'Upcoming')
+
+        connection = get_db_connection()
+        if connection:
+            cursor = None
+            try:
+                sql = """
+                    UPDATE matches 
+                    SET title = %s, game = %s, mode = %s, entry_fee = %s, max_participants = %s, 
+                        start_date = %s, status = %s
+                    WHERE id = %s
+                """
+                cursor.execute(sql, (title, game, mode, entry_fee, max_participants, start_date, status, match_id))
+                connection.commit()
+                return redirect(url_for('matches'))
+            except Error as e:
+                print(f"Database Error during POST: {e}")
+                return "Failed to update match.", 500
+            finally:
+                if cursor:
+                    cursor.close()
+                connection.close()
+
+    return "Error processing request", 500
+
 @app.route('/api/tournaments', methods=['GET'])
 def get_tournaments():
     """API endpoint to fetch all tournaments for the asynchronous homepage component."""
@@ -349,7 +450,7 @@ def match_details(match_id):
         ensure_registration_user_column(connection, 'match_registrations')
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
-        match = cursor.fetchone()
+        match = cursor.fetchone() or {}
 
         if request.method == 'POST':
             if not match:
@@ -363,7 +464,7 @@ def match_details(match_id):
             if cursor.fetchone():
                 return "You have already registered for this match.", 400
 
-            mode = match['mode']
+            mode = match.get('mode', 'solo')
             if mode == 'solo':
                 player_ign = request.form.get('player_ign', '').strip()
                 if not player_ign:
@@ -409,7 +510,8 @@ def match_details(match_id):
                 (match_id,)
             )
             registrations = cursor.fetchall()
-            if match['mode'] == 'solo':
+            mode = match.get('mode', 'solo')
+            if mode == 'solo':
                 registered_entries = [
                     {
                         'group_label': registration['player_ign'],
@@ -440,7 +542,13 @@ def match_details(match_id):
     if not match:
         return "Match not found", 404
 
-    return render_template('match.html', match=match, registered_entries=registered_entries, user_registered=user_registered)
+    return render_template(
+        'match.html',
+        match=match,
+        registered_entries=registered_entries,
+        user_registered=user_registered,
+        registered_count=len(registered_entries)
+    )
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -526,6 +634,35 @@ def support():
     """Displays the support page (Problem 6 solved)."""
     return render_template('support.html')
 
+@app.route('/submit-ticket', methods=['POST'])
+@login_required
+def submit_ticket():
+    user_id = session['user_id']
+    subject = request.form.get('subject')
+    description = request.form.get('description')
+
+    if not subject or not description:
+        return "Subject and Description are required.", 400
+
+    connection = get_db_connection()
+    if not connection:
+        return "Database connection failed.", 500
+    
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        sql = "INSERT INTO support_tickets (user_id, subject, description) VALUES (%s, %s, %s)"
+        cursor.execute(sql, (user_id, subject, description))
+        connection.commit()
+        return redirect(url_for('support'))
+    except Exception as e:
+        print(f"Error submitting ticket: {e}")
+        return "Failed to submit ticket due to a database error.", 500
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
 @app.route('/teams')
 @login_required
 def teams_list():
@@ -585,7 +722,13 @@ def tournament_details(tournament_id):
     if not tournament:
         return "Tournament not found", 404
         
-    return render_template('tournament.html', tournament=tournament, registered_teams=registered_teams, user_registered=user_registered)
+    return render_template(
+        'tournament.html',
+        tournament=tournament,
+        registered_teams=registered_teams,
+        user_registered=user_registered,
+        registered_count=len(registered_teams)
+    )
 
 @app.route('/tournaments')
 def tournaments():

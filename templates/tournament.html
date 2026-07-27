@@ -34,8 +34,10 @@
             {% endif %}
         </div>
 
-        {% if session.get('user_id') %}
+        {% if session.get('user_id') and not user_registered %}
             <a href="/register-team/{{ tournament.id }}" class="btn">Register Team</a>
+        {% elif session.get('user_id') %}
+            <p class="muted">You are already registered for this tournament.</p>
         {% else %}
             <a href="/login" class="btn">Login to Register</a>
         {% endif %}

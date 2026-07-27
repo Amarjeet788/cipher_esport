@@ -19,15 +19,18 @@
                     <!-- Tournaments Link -->
                     <a href="/tournaments" class="{% if request.path == '/tournaments' %}active{% endif %}">Tournaments ⚔️</a>
 
+                    <a href="/match" class="{% if request.path == '/match' %}active{% endif %}">Matches ⚔️</a>
+
                     {% if session.get('user_id') %}
                         <!-- Dashboard Link -->
                         <a href="/dashboard" class="{% if request.path == '/dashboard' %}active{% endif %}">Dashboard 📊</a>
                         
+                        <!-- Support Link (Problem 7) -->
+                        <a href="/support" class="{% if request.path == '/support' %}active{% endif %}">Support 🆘</a>
+                        
                         <!-- Logout Link -->
                         <a href="/logout" class="{% if request.path == '/logout' %}active{% endif %}">Logout 🚪</a>
                         
-                        <!-- Support Link (Problem 7) -->
-                        <a href="/support" class="{% if request.path == '/support' %}active{% endif %}">Support 🆘</a>
                     {% else %}
                         <!-- Login Link -->
                         <a href="/login" class="{% if request.path == '/login' %}active{% endif %}">Login 🔑</a>

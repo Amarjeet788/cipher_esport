@@ -1,0 +1,61 @@
+<!-- edit_match.html -->
+{% extends "base.html" %}
+
+{% block title %}Edit Match{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-header">
+        <h2>Edit Match Details</h2>
+        <p class="muted">Update the information for match ID: {{ match.id }}</p>
+    </div>
+
+    <!-- Form uses POST method to send updates -->
+    <form action="/admin/edit-match/{{ match.id }}" method="POST">
+        <label for="title" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Match Title</label>
+        <input type="text" id="title" name="title" value="{{ match.title }}" required>
+
+        <label for="game" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Game</label>
+        <select name="game" id="game" required>
+            <option value="PUBG" {% if match.game == 'PUBG' %}selected{% endif %}>PUBG</option>
+            <option value="FreeFire" {% if match.game == 'FreeFire' %}selected{% endif %}>FreeFire</option>
+        </select>
+
+        <label for="mode" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Mode</label>
+        <select name="mode" id="mode" required>
+            <option value="solo" {% if match.mode == 'solo' %}selected{% endif %}>Solo</option>
+            <option value="duo" {% if match.mode == 'duo' %}selected{% endif %}>Duo</option>
+            <option value="squad" {% if match.mode == 'squad' %}selected{% endif %}>Squad</option>
+        </select>
+
+        <label for="entry_fee" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Entry Fee ($)</label>
+        <input type="number" step="0.01" id="entry_fee" name="entry_fee" value="{{ match.entry_fee }}" required>
+
+        <label for="max_participants" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Max Participants</label>
+        <input type="number" id="max_participants" name="max_participants" value="{{ match.max_participants }}" min="2" max="100" required>
+
+        <label for="start_date" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Start Date & Time</label>
+        <input type="datetime-local" id="start_date" name="start_date" value="{{ match.start_date }}" required>
+
+        <label for="status" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Status</label>
+        <select name="status" id="status" required>
+            <option value="Upcoming" {% if match.status == 'Upcoming' %}selected{% endif %}>Upcoming</option>
+            <option value="Ongoing" {% if match.status == 'Ongoing' %}selected{% endif %}>Ongoing</option>
+            <option value="Finished" {% if match.status == 'Finished' %}selected{% endif %}>Finished</option>
+        </select>
+
+        <!-- Room Details (Optional) -->
+        <label for="room_id" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Custom Room ID (Optional)</label>
+        <input type="text" id="room_id" name="room_id" value="{{ match.room_id or '' }}">
+
+        <label for="room_pass" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Custom Room Password (Optional)</label>
+        <input type="text" id="room_pass" name="room_pass" value="{{ match.room_pass or '' }}">
+
+        <!-- Admin Authorization -->
+        <label for="admin_key" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Admin Authorization</label>
+        <input type="password" id="admin_key" name="admin_key" placeholder="Admin Secret Key" required>
+
+        <button type="submit" class="btn btn-full">Save Changes</button>
+    </form>
+</div>
+{% endblock %}

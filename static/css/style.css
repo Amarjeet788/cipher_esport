@@ -1,12 +1,12 @@
 /* ==========================================================================
    1. VARIABLES & CORE STYLES
-   ========================================================================== */
+========================================================================== */
 :root {
     /* Contrast Enhancements */
-    --bg: #06090e;         /* Darker base for high contrast */
-    --panel: #111824;      /* Elevated panel color */
-    --muted: #aeb9c9;      /* Brighter muted text for readability */
-    --text-main: #f8fbff;  /* Crisp primary text */
+    --bg: #06090e;          /* Darker base for high contrast */
+    --panel: #111824;       /* Elevated panel color */
+    --muted: #aeb9c9;       /* Brighter muted text for readability */
+    --text-main: #f8fbff;   /* Crisp primary text */
     
     --accent-1: #4facfe;
     --accent-2: #00f2fe;
@@ -14,14 +14,17 @@
     --radius: 12px;
 }
 
+
 * {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent; /* Removes default tap flash on mobile */
 }
 
+
 html, body {
     height: 100%;
 }
+
 
 body {
     margin: 0;
@@ -35,6 +38,7 @@ body {
     min-height: 100vh;
 }
 
+
 main {
     flex: 1;
     max-width: 1200px;
@@ -42,6 +46,7 @@ main {
     padding: 0 1.25rem; /* Slightly larger padding for mobile breathing room */
     width: 100%;
 }
+
 
 footer {
     padding: 1.5rem 1rem;
@@ -52,9 +57,10 @@ footer {
     font-size: 0.9rem;
 }
 
+
 /* ==========================================================================
    2. NAVIGATION BAR
-   ========================================================================== */
+========================================================================== */
 header {
     background: var(--panel);
     padding: 1rem 1.5rem;
@@ -63,6 +69,7 @@ header {
     top: 0;
     z-index: 1000;
 }
+
 
 nav {
     max-width: 1200px;
@@ -73,6 +80,7 @@ nav {
     gap: 1rem;
 }
 
+
 .registered-table {
     width: 100%;
     border-collapse: collapse;
@@ -81,6 +89,7 @@ nav {
     border-radius: 10px;
 }
 
+
 .registered-table th,
 .registered-table td {
     padding: 0.85rem 0.95rem;
@@ -88,19 +97,23 @@ nav {
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+
 .registered-table th {
     background: rgba(255, 255, 255, 0.06);
     color: var(--text-main);
     font-weight: 700;
 }
 
+
 .registered-table tr:last-child td {
     border-bottom: none;
 }
 
+
 .registered-table tbody tr:hover {
     background: rgba(79, 172, 254, 0.08);
 }
+
 
 /* Global Link Reset */
 a {
@@ -110,11 +123,13 @@ a {
     font-weight: 500;
 }
 
+
 a:hover {
     color: var(--accent-2);
     text-shadow: 0 0 8px rgba(0, 242, 254, 0.4); /* Adds a subtle neon glow on hover */
     text-decoration: none;
 }
+
 
 /* Optional: Ensure links inside plain text paragraphs stand out slightly more */
 p a {
@@ -125,6 +140,7 @@ p a:hover {
     border-bottom-color: var(--accent-2);
 }
 
+
 .logo {
     font-weight: 800;
     color: var(--accent-1);
@@ -133,11 +149,13 @@ p a:hover {
     text-decoration: none;
 }
 
+
 .nav-menu {
     display: flex;
     gap: 0.5rem;
     align-items: center;
 }
+
 
 .nav-menu a {
     color: var(--muted);
@@ -148,16 +166,19 @@ p a:hover {
     transition: all 0.2s ease;
 }
 
+
 .nav-menu a.active {
     color: #000;
     background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
     font-weight: 700;
 }
 
+
 .nav-menu a:hover:not(.active) {
     color: var(--text-main);
     background: var(--glass);
 }
+
 
 .nav-toggle {
     display: none;
@@ -169,9 +190,10 @@ p a:hover {
     padding: 0.5rem;
 }
 
+
 /* ==========================================================================
-   3. HERO SECTION & HEADERS
-   ========================================================================== */
+   3. HERO SECTION & HEADERS (Not directly used, but kept for context)
+========================================================================== */
 .hero {
     padding: clamp(2rem, 5vw, 4rem) 1.25rem;
     border-radius: var(--radius);
@@ -184,6 +206,7 @@ p a:hover {
     gap: 1.25rem;
 }
 
+
 .hero h1 {
     font-size: clamp(2rem, 5vw, 3.5rem); /* Scales perfectly for mobile to PC */
     margin: 0;
@@ -192,12 +215,14 @@ p a:hover {
     font-weight: 800;
 }
 
+
 .hero p {
     color: var(--muted);
     max-width: 700px;
     line-height: 1.6;
     font-size: clamp(1rem, 2vw, 1.15rem);
 }
+
 
 .hero-actions {
     display: flex;
@@ -208,9 +233,10 @@ p a:hover {
     width: 100%;
 }
 
+
 /* ==========================================================================
    4. BUTTONS & UI COMPONENTS (Mobile Touch Optimized)
-   ========================================================================== */
+========================================================================== */
 .btn, .btn-secondary, .btn-ghost {
     display: inline-flex;
     align-items: center;
@@ -227,16 +253,19 @@ p a:hover {
     font-size: 1rem;
 }
 
+
 .btn {
     background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
     color: #000;
     box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3);
 }
 
+
 .btn:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
 }
+
 
 .btn-ghost {
     background: transparent;
@@ -244,14 +273,17 @@ p a:hover {
     color: var(--text-main);
 }
 
+
 .btn-ghost:hover {
     background: var(--glass);
     border-color: rgba(255, 255, 255, 0.3);
 }
 
+
 .btn-full {
     width: 100%;
 }
+
 
 .badge {
     padding: 6px 10px;
@@ -264,9 +296,10 @@ p a:hover {
 .badge-live { background-color: #f59e0b; color: #000; }
 .badge-completed { background-color: #ef4444; color: #fff; }
 
+
 /* ==========================================================================
-   5. CARDS & GRIDS
-   ========================================================================== */
+   5. CARDS & GRIDS (Support Content Focus)
+========================================================================== */
 .tournament-grid, .teams-list, .dashboard-sections {
     display: grid;
     /* Drops to 1 column gracefully on small phones */
@@ -276,9 +309,10 @@ p a:hover {
     width: 100%;
 }
 
+
 .card, .tournament-card, .section-card {
     background: var(--panel);
-    padding: 1.5rem;
+    padding: 1.75rem; /* Increased padding for better card spacing */
     border-radius: var(--radius);
     border: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
@@ -288,20 +322,26 @@ p a:hover {
     transition: transform 0.2s, border-color 0.2s;
 }
 
+
 .card:hover, .tournament-card:hover {
     transform: translateY(-4px);
     border-color: var(--accent-1);
 }
 
+
 .card-header h3 {
     margin: 0 0 1rem 0;
-    font-size: 1.35rem;
+    font-size: 1.45rem; /* Slightly larger header */
     color: var(--text-main);
+    /* Added subtle separation for FAQ titles */
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding-bottom: 0.75rem;
 }
+
 
 /* ==========================================================================
    6. FORMS & INPUTS (Mobile Optimized)
-   ========================================================================== */
+========================================================================== */
 .form-container {
     max-width: 520px;
     margin: 2rem auto;
@@ -312,19 +352,21 @@ p a:hover {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
+/* Input Styling Refinement */
 .form-container input, .form-container select, .search-bar, .match-registration-form input {
     width: 100%;
-    padding: 0 16px;
-    min-height: 48px; /* High accessibility touch target */
-    margin: 8px 0 16px;
+    padding: 0 16px; 
+    min-height: 48px; 
+    margin: 8px 0 16px; 
     border-radius: 8px;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(0, 0, 0, 0.4); /* Dark background */
+    border: 1px solid rgba(255, 255, 255, 0.15); /* Light border */
     color: var(--text-main);
     font-family: inherit;
-    font-size: 1rem; /* Prevents iOS Safari zoom on focus */
+    font-size: 1rem;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
+
 
 .form-container input:focus, .form-container select:focus, .search-bar:focus, .match-registration-form input:focus {
     outline: none;
@@ -332,69 +374,46 @@ p a:hover {
     box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.15);
 }
 
-.form-container select option {
-    background-color: var(--panel);
+
+.form-container textarea {
+    width: 100%;
+    padding: 16px; /* Increased vertical padding */
+    min-height: 150px; /* Ensure the box is tall enough to be useful */
+    margin: 8px 0 16px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.15);
     color: var(--text-main);
+    font-family: inherit;
+    font-size: 1rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.match-registration-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
+
+.form-group {
+    margin-bottom: 1.25rem; /* Slightly more space for visual separation */
 }
 
-.match-registration-form label {
-    font-weight: 600;
-    color: var(--muted);
+/* Specific adjustment for support cards (already good, maintained) */
+.support-content .card {
+    margin-bottom: 1.5rem; 
 }
 
-.player-input-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-}
-
-.dashboard-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-.dashboard-list-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    padding: 1rem 1.1rem;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.dashboard-list-item:hover {
-    background: rgba(79, 172, 254, 0.12);
-}
-
-.dashboard-list-item p {
-    margin: 0.25rem 0 0;
-}
-
-.dashboard-list-card {
-    margin-top: 1.5rem;
-}
 
 /* ==========================================================================
    7. MEDIA QUERIES (Mobile App View)
-   ========================================================================== */
+========================================================================== */
 @media (max-width: 768px) {
     nav {
         justify-content: flex-start;
         position: relative;
     }
 
+
     .logo {
         margin-left: 0.5rem;
     }
+
 
     /* Mobile Menu Logic */
     .nav-menu {
@@ -415,6 +434,7 @@ p a:hover {
         gap: 0.75rem;
     }
 
+
     .nav-menu a {
         width: 100%;
         text-align: center;
@@ -429,14 +449,10 @@ p a:hover {
         margin-right: 0.75rem;
     }
 
+
     /* Stack hero buttons on mobile */
     .hero-actions {
         flex-direction: column;
-        width: 100%;
-    }
-    
-    .hero-actions .btn, 
-    .hero-actions .btn-ghost {
         width: 100%;
     }
 }
