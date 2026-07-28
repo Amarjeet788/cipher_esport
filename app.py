@@ -472,21 +472,67 @@ def create_team():
 def dashboard():
     connection = get_db_connection()
     matches = []
+    tournaments = []
+    user = None
+    stats = {
+        "teams": 0,
+        "tournaments": 0,
+        "matches": 0,
+    }
 
     if connection:
         cursor = None
         try:
             cursor = connection.cursor(dictionary=True)
             cursor.execute(
+                "SELECT id, username, freefire_ign, pubg_ign FROM users WHERE id = %s",
+                (session['user_id'],),
+            )
+            user = cursor.fetchone()
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM teams WHERE captain_id = %s",
+                (session['user_id'],),
+            )
+            team_row = cursor.fetchone()
+            if team_row:
+                stats["teams"] = int(team_row.get("total") or 0)
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM tournaments WHERE status != 'Finished'"
+            )
+            tournament_row = cursor.fetchone()
+            if tournament_row:
+                stats["tournaments"] = int(tournament_row.get("total") or 0)
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM matches WHERE status != 'Finished'"
+            )
+            match_row = cursor.fetchone()
+            if match_row:
+                stats["matches"] = int(match_row.get("total") or 0)
+
+            cursor.execute(
                 "SELECT id, title, game, mode, start_date, status FROM matches WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 6"
             )
             matches = cursor.fetchall()
+
+            cursor.execute(
+                "SELECT id, title, game, mode, start_date, status FROM tournaments WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 4"
+            )
+            tournaments = cursor.fetchall()
         finally:
             if cursor:
                 cursor.close()
             connection.close()
 
-    return render_template('dashboard.html', matches=matches)
+    return render_template(
+        'dashboard.html',
+        matches=matches,
+        tournaments=tournaments,
+        user=user,
+        stats=stats,
+    )
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():

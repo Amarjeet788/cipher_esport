@@ -75,6 +75,43 @@ def test_admin_page_contains_admin_support_link(monkeypatch):
     assert b'href="/admin/support"' in response.data
 
 
+def test_dashboard_shows_quick_start_section(monkeypatch):
+    class FakeCursor:
+        def __init__(self):
+            self.executed_sql = []
+
+        def execute(self, sql, params=None):
+            self.executed_sql.append((sql, params))
+
+        def fetchall(self):
+            return []
+
+        def fetchone(self):
+            return {"id": 1, "username": "tester", "freefire_ign": "Tester", "pubg_ign": None}
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def cursor(self, dictionary=True):
+            return FakeCursor()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: FakeConnection())
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+            session["username"] = "tester"
+        response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    assert b"Quick Start" in response.data
+
+
 def test_admin_support_page_loads_for_authenticated_user(monkeypatch):
     class FakeCursor:
         def __init__(self):
