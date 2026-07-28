@@ -8,6 +8,11 @@
         <h2>Welcome Back</h2>
         <p class="muted">Login to manage your teams and tournaments</p>
     </div>
+    {% if error_message %}
+    <div class="card" style="margin-bottom: 1rem; border-left: 4px solid var(--accent-1);">
+        <p style="margin: 0; color: var(--accent-1);">{{ error_message }}</p>
+    </div>
+    {% endif %}
     <form action="/login" method="POST">
         <div class="form-group">
             <input type="email" name="email" placeholder="Email" required>

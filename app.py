@@ -434,10 +434,12 @@ def dashboard():
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    error_message = None
+
     if request.method == 'POST':
         email = request.form['email']
         password = request.form['password']
-        
+
         connection = get_db_connection()
         if connection:
             cursor = None
@@ -445,21 +447,20 @@ def login():
                 cursor = connection.cursor(dictionary=True)
                 cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
                 user = cursor.fetchone()
-                
+
                 if user and check_password_hash(user['password_hash'], password):
                     session['user_id'] = user['id']
                     session['username'] = user['username']
-                    # Propagate admin flag into session for fast checks
                     session['is_admin'] = bool(user.get('is_admin'))
                     return redirect(url_for('dashboard'))
                 else:
-                    return "Invalid email or password."
+                    error_message = "Invalid email or password."
             finally:
                 if cursor:
                     cursor.close()
                 connection.close()
-      
-    return render_template('login.html')
+
+    return render_template('login.html', error_message=error_message)
 
 @app.route('/logout')
 def logout():
@@ -606,11 +607,13 @@ def match_details(match_id):
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
+    error_message = None
+
     if request.method == 'POST':
         username = request.form['username']
         email = request.form['email']
-        password = generate_password_hash(request.form['password']) 
-        
+        password = generate_password_hash(request.form['password'])
+
         connection = get_db_connection()
         if connection:
             cursor = None
@@ -618,21 +621,21 @@ def register():
                 cursor = connection.cursor()
                 cursor.execute("SELECT id FROM users WHERE email = %s", (email,))
                 if cursor.fetchone():
-                    return "Email already registered."
-                
-                sql = "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)"
-                cursor.execute(sql, (username, email, password))
-                connection.commit()
-                return redirect(url_for('login'))
+                    error_message = "Email already registered."
+                else:
+                    sql = "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)"
+                    cursor.execute(sql, (username, email, password))
+                    connection.commit()
+                    return redirect(url_for('login'))
             except Error as e:
                 print(f"Error: {e}")
-                return "Registration failed."
+                error_message = "Registration failed."
             finally:
                 if cursor:
                     cursor.close()
                 connection.close()
-        
-    return render_template('register.html')
+
+    return render_template('register.html', error_message=error_message)
 
 @app.route('/register-team/<int:tournament_id>', methods=['GET', 'POST'])
 @login_required

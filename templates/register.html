@@ -8,6 +8,11 @@
         <h2>Join the Battle</h2>
         <p class="muted">Create an account to register for tournaments</p>
     </div>
+    {% if error_message %}
+    <div class="card" style="margin-bottom: 1rem; border-left: 4px solid var(--accent-1);">
+        <p style="margin: 0; color: var(--accent-1);">{{ error_message }}</p>
+    </div>
+    {% endif %}
     <form action="/register" method="POST">
         <div class="form-group">
             <input type="text" name="username" placeholder="Username" required>
