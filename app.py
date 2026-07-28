@@ -1,4 +1,5 @@
 import os
+import datetime
 from functools import wraps
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session
 import mysql.connector
@@ -27,6 +28,41 @@ def get_db_connection():
         print(f"Error connecting to MySQL: {e}")
         return None
 
+
+def safe_fetchone(cursor, default=None):
+    """Return the next row from a cursor, or a default if the cursor lacks fetchone."""
+    fetchone = getattr(cursor, 'fetchone', None)
+    if callable(fetchone):
+        return fetchone()
+    return default
+
+
+def safe_fetchall(cursor, default=None):
+    """Return all rows from a cursor, or a default if the cursor lacks fetchall."""
+    fetchall = getattr(cursor, 'fetchall', None)
+    if callable(fetchall):
+        return fetchall()
+    return default if default is not None else []
+
+
+def format_datetime_for_input(value):
+    """Normalize a DB datetime/date/string for datetime-local form inputs."""
+    if not value:
+        return ''
+    if isinstance(value, datetime.datetime):
+        return value.strftime('%Y-%m-%dT%H:%M')
+    if isinstance(value, datetime.date):
+        return value.strftime('%Y-%m-%dT00:00')
+    normalized = str(value).strip()
+    if 'T' in normalized:
+        date_part, time_part = normalized.split('T', 1)
+        return f"{date_part}T{time_part[:5]}"
+    if ' ' in normalized:
+        date_part, time_part = normalized.split(' ', 1)
+        return f"{date_part}T{time_part[:5]}"
+    return normalized
+
+
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -54,7 +90,7 @@ def admin_required(f):
         try:
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT is_admin FROM users WHERE id = %s LIMIT 1", (user_id,))
-            user_row = cursor.fetchone()
+            user_row = safe_fetchone(cursor)
             if user_row and user_row.get('is_admin'):
                 session['is_admin'] = True
                 return f(*args, **kwargs)
@@ -83,7 +119,7 @@ def admin_login():
     try:
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT is_admin FROM users WHERE id = %s LIMIT 1", (user_id,))
-        user_row = cursor.fetchone()
+        user_row = safe_fetchone(cursor)
         if user_row and user_row.get('is_admin'):
             session['is_admin'] = True
             next_url = request.args.get('next') or url_for('admin')
@@ -106,7 +142,7 @@ def ensure_registration_user_column(connection, table_name):
     try:
         cursor = connection.cursor()
         cursor.execute(f"SHOW COLUMNS FROM `{table_name}` LIKE 'user_id'")
-        if cursor.fetchone():
+        if safe_fetchone(cursor):
             return
         cursor.execute(f"ALTER TABLE `{table_name}` ADD COLUMN user_id INT NULL")
         if hasattr(connection, 'commit'):
@@ -127,7 +163,7 @@ def ensure_column(connection, table_name, column_name, column_definition):
     try:
         cursor = connection.cursor()
         cursor.execute(f"SHOW COLUMNS FROM `{table_name}` LIKE '{column_name}'")
-        if cursor.fetchone():
+        if safe_fetchone(cursor):
             return
         cursor.execute(f"ALTER TABLE `{table_name}` ADD COLUMN {column_definition}")
         if hasattr(connection, 'commit'):
@@ -167,9 +203,75 @@ def update_user_ign(connection, user_id, game, ign_value):
 # --- Routes ---
 
 @app.route('/')
-def index():
-    """Renders the homepage."""
-    return render_template('index.html')
+def home():
+    """Renders the main Home experience for the app."""
+    if 'user_id' not in session:
+        return render_template('home.html', matches=[], tournaments=[], user={'username': 'Guest'}, stats={'teams': 0, 'tournaments': 0, 'matches': 0}, guest=True)
+
+    connection = get_db_connection()
+    matches = []
+    tournaments = []
+    user = None
+    stats = {
+        "teams": 0,
+        "tournaments": 0,
+        "matches": 0,
+    }
+
+    if connection:
+        cursor = None
+        try:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute(
+                "SELECT id, username, freefire_ign, pubg_ign FROM users WHERE id = %s",
+                (session['user_id'],),
+            )
+            user = safe_fetchone(cursor)
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM teams WHERE captain_id = %s",
+                (session['user_id'],),
+            )
+            team_row = safe_fetchone(cursor)
+            if team_row:
+                stats["teams"] = int(team_row.get("total") or 0)
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM tournaments WHERE status != 'Finished'"
+            )
+            tournament_row = safe_fetchone(cursor)
+            if tournament_row:
+                stats["tournaments"] = int(tournament_row.get("total") or 0)
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM matches WHERE status != 'Finished'"
+            )
+            match_row = safe_fetchone(cursor)
+            if match_row:
+                stats["matches"] = int(match_row.get("total") or 0)
+
+            cursor.execute(
+                "SELECT id, title, game, mode, start_date, status FROM matches WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 6"
+            )
+            matches = safe_fetchall(cursor)
+
+            cursor.execute(
+                "SELECT id, title, game, mode, start_date, status FROM tournaments WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 4"
+            )
+            tournaments = safe_fetchall(cursor)
+        finally:
+            if cursor:
+                cursor.close()
+            connection.close()
+
+    return render_template(
+        'home.html',
+        matches=matches,
+        tournaments=tournaments,
+        user=user or {'username': session.get('username', 'Guest')},
+        stats=stats,
+        guest=False,
+    )
 
 @app.route('/admin', methods=['GET'])
 @login_required
@@ -187,11 +289,11 @@ def admin():
             
             # 1. Fetch Tournaments for Admin List
             cursor.execute("SELECT * FROM tournaments ORDER BY start_date ASC")
-            tournaments = cursor.fetchall()
+            tournaments = safe_fetchall(cursor)
 
             # 2. Fetch Matches for Admin List
             cursor.execute("SELECT * FROM matches ORDER BY start_date ASC")
-            matches = cursor.fetchall()
+            matches = safe_fetchall(cursor)
 
         finally:
             if cursor:
@@ -252,7 +354,6 @@ def create_tournament():
         title = request.form.get('title')
         game = request.form.get('game')
         mode = request.form.get('mode', 'solo').strip() or 'solo'
-        entry_fee = request.form.get('entry_fee') or 0
         max_teams = request.form.get('max_teams') or 0
         start_date = request.form.get('start_date')
         
@@ -266,10 +367,10 @@ def create_tournament():
                 ensure_column(connection, 'tournaments', 'mode', "mode ENUM('solo','duo','squad') NOT NULL DEFAULT 'solo'")
                 cursor = connection.cursor()
                 sql = """
-                    INSERT INTO tournaments (title, game, mode, entry_fee, max_teams, start_date, room_id, room_pass, status)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'Upcoming')
+                    INSERT INTO tournaments (title, game, mode, max_teams, start_date, room_id, room_pass, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, 'Upcoming')
                 """
-                cursor.execute(sql, (title, game, mode, entry_fee, max_teams, start_date, room_id, room_pass))
+                cursor.execute(sql, (title, game, mode, max_teams, start_date, room_id, room_pass))
                 connection.commit()
                 return redirect(url_for('tournaments'))
             except Error as e:
@@ -295,7 +396,6 @@ def edit_tournament(tournament_id):
         title = request.form.get('title')
         game = request.form.get('game')
         mode = request.form.get('mode', 'solo').strip() or 'solo'
-        entry_fee = request.form.get('entry_fee') or 0
         max_teams = request.form.get('max_teams') or 0
         start_date = request.form.get('start_date')
         status = request.form.get('status')
@@ -308,11 +408,11 @@ def edit_tournament(tournament_id):
             cursor = connection.cursor()
             sql = """
                 UPDATE tournaments 
-                SET title = %s, game = %s, mode = %s, entry_fee = %s, max_teams = %s, 
+                SET title = %s, game = %s, mode = %s, max_teams = %s, 
                     start_date = %s, room_id = %s, room_pass = %s, status = %s
                 WHERE id = %s
             """
-            cursor.execute(sql, (title, game, mode, entry_fee, max_teams, start_date, room_id, room_pass, status, tournament_id))
+            cursor.execute(sql, (title, game, mode, max_teams, start_date, room_id, room_pass, status, tournament_id))
             connection.commit()
             return redirect(url_for('tournament_details', tournament_id=tournament_id))
         except Error as e:
@@ -326,18 +426,13 @@ def edit_tournament(tournament_id):
     try:
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
-        tournament = cursor.fetchone()
+        tournament = safe_fetchone(cursor)
 
         if not tournament:
             return "Tournament not found", 404
 
-        # Ensure date format is correct for frontend JS
-        if tournament.get('start_date') and not isinstance(tournament['start_date'], str):
-            # Assuming start_date comes as a datetime object or string from DB
-            try:
-                tournament['start_date'] = tournament['start_date'].strftime('%Y-%m-%dT%H:%M')
-            except AttributeError:
-                pass # Handle case where it might be already a string
+        if tournament.get('start_date'):
+            tournament['start_date'] = format_datetime_for_input(tournament['start_date'])
 
         return render_template('edit_tournament.html', tournament=tournament)
     except Error as e:
@@ -362,16 +457,13 @@ def edit_match(match_id):
         try:
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
-            match = cursor.fetchone()
+            match = safe_fetchone(cursor)
 
             if not match:
                 return "Match not found", 404
 
-            # Format date for datetime-local input fields
             if match.get('start_date'):
-                 # Assuming start_date is stored in a format that needs conversion for datetime-local (e.g., YYYY-MM-DDTHH:MM)
-                match['start_date'] = match['start_date'].split('T')[0] + 'T' + match['start_date'].split('T')[1]
-
+                match['start_date'] = format_datetime_for_input(match['start_date'])
 
             return render_template('edit_match.html', match=match)
 
@@ -456,7 +548,7 @@ def create_team():
                 sql = "INSERT INTO teams (team_name, captain_id, game_preference) VALUES (%s, %s, %s)"
                 cursor.execute(sql, (team_name, captain_id, game))
                 connection.commit()
-                return redirect(url_for('dashboard'))
+                return redirect(url_for('home'))
             except Error as e:
                 print(f"Error: {e}")
                 return "Failed to create team. Team name might be taken."
@@ -466,73 +558,6 @@ def create_team():
                 connection.close()
                 
     return render_template('create_team.html')
-
-@app.route('/dashboard')
-@login_required
-def dashboard():
-    connection = get_db_connection()
-    matches = []
-    tournaments = []
-    user = None
-    stats = {
-        "teams": 0,
-        "tournaments": 0,
-        "matches": 0,
-    }
-
-    if connection:
-        cursor = None
-        try:
-            cursor = connection.cursor(dictionary=True)
-            cursor.execute(
-                "SELECT id, username, freefire_ign, pubg_ign FROM users WHERE id = %s",
-                (session['user_id'],),
-            )
-            user = cursor.fetchone()
-
-            cursor.execute(
-                "SELECT COUNT(*) AS total FROM teams WHERE captain_id = %s",
-                (session['user_id'],),
-            )
-            team_row = cursor.fetchone()
-            if team_row:
-                stats["teams"] = int(team_row.get("total") or 0)
-
-            cursor.execute(
-                "SELECT COUNT(*) AS total FROM tournaments WHERE status != 'Finished'"
-            )
-            tournament_row = cursor.fetchone()
-            if tournament_row:
-                stats["tournaments"] = int(tournament_row.get("total") or 0)
-
-            cursor.execute(
-                "SELECT COUNT(*) AS total FROM matches WHERE status != 'Finished'"
-            )
-            match_row = cursor.fetchone()
-            if match_row:
-                stats["matches"] = int(match_row.get("total") or 0)
-
-            cursor.execute(
-                "SELECT id, title, game, mode, start_date, status FROM matches WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 6"
-            )
-            matches = cursor.fetchall()
-
-            cursor.execute(
-                "SELECT id, title, game, mode, start_date, status FROM tournaments WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 4"
-            )
-            tournaments = cursor.fetchall()
-        finally:
-            if cursor:
-                cursor.close()
-            connection.close()
-
-    return render_template(
-        'dashboard.html',
-        matches=matches,
-        tournaments=tournaments,
-        user=user,
-        stats=stats,
-    )
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -548,13 +573,13 @@ def login():
             try:
                 cursor = connection.cursor(dictionary=True)
                 cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
-                user = cursor.fetchone()
+                user = safe_fetchone(cursor)
 
                 if user and check_password_hash(user['password_hash'], password):
                     session['user_id'] = user['id']
                     session['username'] = user['username']
                     session['is_admin'] = bool(user.get('is_admin'))
-                    return redirect(url_for('dashboard'))
+                    return redirect(url_for('home'))
                 else:
                     error_message = "Invalid email or password."
             finally:
@@ -567,7 +592,7 @@ def login():
 @app.route('/logout')
 def logout():
     session.clear()
-    return redirect(url_for('index'))
+    return redirect(url_for('home'))
 
 @app.route('/match')
 @login_required
@@ -581,14 +606,14 @@ def matches():
     try:
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM matches ORDER BY start_date ASC")
-        all_matches = cursor.fetchall()
+        all_matches = safe_fetchall(cursor)
 
         for match in all_matches:
             cursor.execute(
                 "SELECT COUNT(*) AS registered_count FROM match_registrations WHERE match_id = %s",
                 (match['id'],)
             )
-            count_row = cursor.fetchone() or {}
+            count_row = safe_fetchone(cursor) or {}
             match['registered_count'] = int(count_row.get('registered_count') or 0)
 
         return render_template('matches.html', matches=all_matches)
@@ -617,7 +642,7 @@ def match_details(match_id):
         ensure_user_ign_columns(connection)
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
-        match = cursor.fetchone() or {}
+        match = safe_fetchone(cursor) or {}
 
         if request.method == 'POST':
             if not match:
@@ -628,7 +653,7 @@ def match_details(match_id):
                 "SELECT id FROM match_registrations WHERE match_id = %s AND user_id = %s LIMIT 1",
                 (match_id, user_id)
             )
-            if cursor.fetchone():
+            if safe_fetchone(cursor):
                 return "You have already registered for this match.", 400
 
             mode = match.get('mode', 'solo')
@@ -666,7 +691,7 @@ def match_details(match_id):
                     "SELECT id FROM match_registrations WHERE match_id = %s AND user_id = %s LIMIT 1",
                     (match_id, session['user_id'])
                 )
-                user_registered = cursor.fetchone() is not None
+                user_registered = safe_fetchone(cursor) is not None
 
             cursor.execute(
                 """
@@ -677,12 +702,12 @@ def match_details(match_id):
                 """,
                 (match_id,)
             )
-            registrations = cursor.fetchall()
+            registrations = safe_fetchall(cursor)
 
             saved_ign = None
             if session.get('user_id'):
                 cursor.execute("SELECT freefire_ign, pubg_ign FROM users WHERE id = %s", (session['user_id'],))
-                user_ign_row = cursor.fetchone() or {}
+                user_ign_row = safe_fetchone(cursor) or {}
                 saved_ign = user_ign_row.get('freefire_ign') if match.get('game') == 'FreeFire' else user_ign_row.get('pubg_ign')
             mode = match.get('mode', 'solo')
             if mode == 'solo':
@@ -740,7 +765,7 @@ def register():
             try:
                 cursor = connection.cursor()
                 cursor.execute("SELECT id FROM users WHERE email = %s", (email,))
-                if cursor.fetchone():
+                if safe_fetchone(cursor):
                     error_message = "Email already registered."
                 else:
                     sql = "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)"
@@ -770,7 +795,7 @@ def register_team_for_tournament(tournament_id):
         ensure_registration_user_column(connection, 'tournament_registrations')
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT id, team_name FROM teams WHERE captain_id = %s", (user_id,))
-        user_teams = cursor.fetchall()
+        user_teams = safe_fetchall(cursor)
         
         # Extract valid team IDs owned by this user
         user_team_ids = [str(team['id']) for team in user_teams]
@@ -786,7 +811,7 @@ def register_team_for_tournament(tournament_id):
                 "SELECT id FROM tournament_registrations WHERE tournament_id = %s AND user_id = %s LIMIT 1",
                 (tournament_id, user_id)
             )
-            if cursor.fetchone():
+            if safe_fetchone(cursor):
                 return "You have already registered for this tournament.", 400
 
             cursor.execute(
@@ -837,7 +862,7 @@ def profile():
                 return redirect(url_for('profile'))
 
             cursor.execute("SELECT id, username, email, created_at, freefire_ign, pubg_ign FROM users WHERE id = %s", (user_id,))
-            user = cursor.fetchone()
+            user = safe_fetchone(cursor)
 
             cursor.execute("SELECT id, team_name, game_preference FROM teams WHERE captain_id = %s ORDER BY created_at DESC", (user_id,))
             teams = cursor.fetchall()
@@ -850,7 +875,7 @@ def profile():
                 WHERE tr.user_id = %s
                 ORDER BY t.start_date DESC
             """, (user_id,))
-            tournament_registrations = cursor.fetchall()
+            tournament_registrations = safe_fetchall(cursor)
 
             cursor.execute("""
                 SELECT m.title, m.status, mr.player_ign
@@ -859,7 +884,7 @@ def profile():
                 WHERE mr.user_id = %s
                 ORDER BY m.start_date DESC
             """, (user_id,))
-            match_registrations = cursor.fetchall()
+            match_registrations = safe_fetchall(cursor)
         finally:
             if cursor:
                 cursor.close()
@@ -1049,7 +1074,7 @@ def tournament_details(tournament_id):
         try:
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
-            tournament = cursor.fetchone()
+            tournament = safe_fetchone(cursor)
             
             if tournament:
                 cursor.execute("""
@@ -1057,14 +1082,14 @@ def tournament_details(tournament_id):
                     JOIN tournament_registrations tr ON t.id = tr.team_id
                     WHERE tr.tournament_id = %s
                 """, (tournament_id,))
-                registered_teams = cursor.fetchall()
+                registered_teams = safe_fetchall(cursor)
 
                 if session.get('user_id'):
                     cursor.execute(
                         "SELECT id FROM tournament_registrations WHERE tournament_id = %s AND user_id = %s LIMIT 1",
                         (tournament_id, session['user_id'])
                     )
-                    user_registered = cursor.fetchone() is not None
+                    user_registered = safe_fetchone(cursor) is not None
         finally:
             if cursor:
                 cursor.close()
@@ -1091,8 +1116,16 @@ def tournaments():
     cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT * FROM tournaments ORDER BY start_date ASC")
-        all_tournaments = cursor.fetchall()
+        cursor.execute(
+            """
+            SELECT t.*, COUNT(tr.id) AS registered_count
+            FROM tournaments t
+            LEFT JOIN tournament_registrations tr ON t.id = tr.tournament_id
+            GROUP BY t.id
+            ORDER BY t.start_date ASC
+            """
+        )
+        all_tournaments = safe_fetchall(cursor)
         return render_template('tournaments.html', tournaments=all_tournaments)
     except Error as e:
         print(f"Error: {e}")

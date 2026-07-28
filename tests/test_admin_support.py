@@ -32,7 +32,7 @@ def test_profile_link_is_available_in_main_nav_for_authenticated_user(monkeypatc
         with client.session_transaction() as session:
             session["user_id"] = 1
             session["username"] = "tester"
-        response = client.get("/dashboard")
+        response = client.get("/")
 
     assert response.status_code == 200
     assert b'href="/profile"' in response.data
@@ -75,7 +75,7 @@ def test_admin_page_contains_admin_support_link(monkeypatch):
     assert b'href="/admin/support"' in response.data
 
 
-def test_dashboard_shows_quick_start_section(monkeypatch):
+def test_home_shows_quick_start_section(monkeypatch):
     class FakeCursor:
         def __init__(self):
             self.executed_sql = []
@@ -106,7 +106,7 @@ def test_dashboard_shows_quick_start_section(monkeypatch):
         with client.session_transaction() as session:
             session["user_id"] = 1
             session["username"] = "tester"
-        response = client.get("/dashboard")
+        response = client.get("/")
 
     assert response.status_code == 200
     assert b"Quick Start" in response.data

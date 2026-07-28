@@ -13,12 +13,7 @@
         <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">☰</button>
             <div class="logo">Cipher Esport 🏆</div>
                 <div class="nav-menu" id="navMenu">
-                    {% if session.get('user_id') %}
-                        <!-- Dashboard Link -->
-                        <a href="/dashboard" class="{% if request.path == '/dashboard' %}active{% endif %}">Home 🏠</a>
-                    {% else %}
-                        <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home 🏠</a>
-                    {% endif %}
+                    <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home 🏠</a>
                     
                     <!-- Tournaments Link -->
                     <a href="/tournaments" class="{% if request.path == '/tournaments' %}active{% endif %}">Tournaments ⚔️</a>

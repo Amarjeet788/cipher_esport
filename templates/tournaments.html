@@ -23,7 +23,6 @@
             <div class="card-body">
                 <p><strong>Game:</strong> {{ tournament.game }}</p>
                 <p><strong>Mode:</strong> {{ tournament.mode|default('solo')|title }}</p>
-                <p><strong>Entry Fee:</strong> ${{ tournament.entry_fee }}</p>
                 <p><strong>Registered Teams:</strong> {{ tournament.registered_count|default(0) }} / {{ tournament.max_teams }}</p>
                 <p><strong>Date:</strong> {{ tournament.start_date }}</p>
             </div>

@@ -27,8 +27,8 @@
             <label for="status" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Status</label>
             <select name="status" id="status" required>
                 <option value="Upcoming" {% if tournament.status == 'Upcoming' %}selected{% endif %}>Upcoming</option>
-                <option value="Live" {% if tournament.status == 'Live' %}selected{% endif %}>Live</option>
-                <option value="Completed" {% if tournament.status == 'Completed' %}selected{% endif %}>Completed</option>
+                <option value="Ongoing" {% if tournament.status == 'Ongoing' %}selected{% endif %}>Ongoing</option>
+                <option value="Finished" {% if tournament.status == 'Finished' %}selected{% endif %}>Finished</option>
             </select>
         </div>
 
@@ -39,11 +39,6 @@
                 <option value="duo" {% if tournament.mode == 'duo' %}selected{% endif %}>Duo</option>
                 <option value="squad" {% if tournament.mode == 'squad' %}selected{% endif %}>Squad</option>
             </select>
-        </div>
-
-        <div class="form-group">
-            <label for="entry_fee" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Entry Fee ($)</label>
-            <input type="number" step="0.01" id="entry_fee" name="entry_fee" value="{{ tournament.entry_fee }}" required>
         </div>
 
         <div class="form-group">
@@ -64,11 +59,6 @@
         <div class="form-group">
             <label for="room_pass" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Custom Room Password (Optional)</label>
             <input type="text" id="room_pass" name="room_pass" value="{{ tournament.room_pass or '' }}">
-        </div>
-
-        <div class="form-group">
-            <label for="admin_password" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Admin Password</label>
-            <input type="password" id="admin_password" name="admin_password" placeholder="Admin Password" required>
         </div>
 
         <button type="submit" class="btn btn-full">Save Changes</button>
