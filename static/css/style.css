@@ -83,10 +83,18 @@ nav {
 
 .registered-table {
     width: 100%;
+    min-width: 560px;
     border-collapse: collapse;
     margin-top: 0.75rem;
     overflow: hidden;
     border-radius: 10px;
+}
+
+.table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.25rem;
 }
 
 
@@ -425,6 +433,13 @@ p a:hover {
    7. MEDIA QUERIES (Mobile App View)
 ========================================================================== */
 @media (max-width: 768px) {
+    .table-scroll {
+        margin-left: -0.25rem;
+        margin-right: -0.25rem;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+    }
+
     nav {
         justify-content: flex-start;
         position: relative;

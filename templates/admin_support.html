@@ -12,7 +12,8 @@
     <div class="card tournament-card">
         <div class="card-body">
             {% if tickets %}
-            <table class="registered-table">
+            <div class="table-scroll">
+                <table class="registered-table">
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -57,7 +58,8 @@
                     </tr>
                     {% endfor %}
                 </tbody>
-            </table>
+                </table>
+            </div>
             {% else %}
             <p class="muted">No support tickets yet.</p>
             {% endif %}
