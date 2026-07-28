@@ -323,6 +323,60 @@ def test_duplicate_tournament_registration_is_blocked(monkeypatch):
     assert b"already registered" in response.data.lower()
 
 
+def test_match_details_show_updated_registration_table_headers(monkeypatch):
+    class FakeCursor:
+        def __init__(self):
+            self.executed_sql = []
+
+        def execute(self, sql, params=None):
+            self.executed_sql.append((sql, params))
+            if "FROM matches WHERE id = %s" in sql:
+                return None
+            if "FROM match_registrations" in sql:
+                return None
+            if "FROM users WHERE id = %s" in sql:
+                return None
+
+        def fetchone(self):
+            return {
+                "id": 1,
+                "title": "Weekend Solo Clash",
+                "game": "FreeFire",
+                "mode": "solo",
+                "entry_fee": 0.0,
+                "max_participants": 50,
+                "start_date": "2026-07-25 20:00:00",
+                "status": "Upcoming"
+            }
+
+        def fetchall(self):
+            return [{"username": "tester", "team_name": None, "player_ign": "Hero", "player_slot": 1}]
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def cursor(self, dictionary=True):
+            return FakeCursor()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: FakeConnection())
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+            session["username"] = "tester"
+        response = client.get("/match/1")
+
+    assert response.status_code == 200
+    assert b"Entry Fee" not in response.data
+    assert b"Slot no." in response.data
+    assert b"Username" in response.data
+
+
 def test_admin_dashboard_shows_tournament_mode(monkeypatch):
     class FakeCursor:
         def __init__(self):

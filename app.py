@@ -315,7 +315,6 @@ def create_match():
         title = request.form.get('title')
         game = request.form.get('game')
         mode = request.form.get('mode')
-        entry_fee = request.form.get('entry_fee') or 0
         max_participants = request.form.get('max_participants') or 0
         start_date = request.form.get('start_date')
         status = request.form.get('status', 'Upcoming')
@@ -330,10 +329,10 @@ def create_match():
                 ensure_column(connection, 'matches', 'room_pass', "room_pass VARCHAR(100) DEFAULT NULL")
                 cursor = connection.cursor()
                 sql = """
-                    INSERT INTO matches (title, game, mode, entry_fee, max_participants, start_date, room_id, room_pass, status)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    INSERT INTO matches (title, game, mode, max_participants, start_date, room_id, room_pass, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """
-                cursor.execute(sql, (title, game, mode, entry_fee, max_participants, start_date, room_id, room_pass, status))
+                cursor.execute(sql, (title, game, mode, max_participants, start_date, room_id, room_pass, status))
                 connection.commit()
                 return redirect(url_for('matches'))
             except Error as e:
@@ -480,35 +479,35 @@ def edit_match(match_id):
         title = request.form.get('title')
         game = request.form.get('game')
         mode = request.form.get('mode')
-        entry_fee = request.form.get('entry_fee')
         max_participants = request.form.get('max_participants')
         start_date = request.form.get('start_date')
         status = request.form.get('status', 'Upcoming')
         room_id = request.form.get('room_id', '').strip() or None
         room_pass = request.form.get('room_pass', '').strip() or None
 
-        connection = get_db_connection()
-        if connection:
-            cursor = None
-            try:
-                ensure_column(connection, 'matches', 'room_id', "room_id VARCHAR(100) DEFAULT NULL")
-                ensure_column(connection, 'matches', 'room_pass', "room_pass VARCHAR(100) DEFAULT NULL")
-                sql = """
-                    UPDATE matches 
-                    SET title = %s, game = %s, mode = %s, entry_fee = %s, max_participants = %s, 
-                        start_date = %s, room_id = %s, room_pass = %s, status = %s
-                    WHERE id = %s
-                """
-                cursor.execute(sql, (title, game, mode, entry_fee, max_participants, start_date, room_id, room_pass, status, match_id))
-                connection.commit()
-                return redirect(url_for('matches'))
-            except Error as e:
-                print(f"Database Error during POST: {e}")
-                return "Failed to update match.", 500
-            finally:
-                if cursor:
-                    cursor.close()
-                connection.close()
+        cursor = None
+        try:
+            cursor = connection.cursor()  # ✅ Added missing cursor initialization
+
+            ensure_column(connection, 'matches', 'room_id', "room_id VARCHAR(100) DEFAULT NULL")
+            ensure_column(connection, 'matches', 'room_pass', "room_pass VARCHAR(100) DEFAULT NULL")
+            
+            sql = """
+                UPDATE matches 
+                SET title = %s, game = %s, mode = %s, max_participants = %s, 
+                    start_date = %s, room_id = %s, room_pass = %s, status = %s
+                WHERE id = %s
+            """
+            cursor.execute(sql, (title, game, mode, max_participants, start_date, room_id, room_pass, status, match_id))
+            connection.commit()
+            return redirect(url_for('matches'))
+        except Error as e:
+            print(f"Database Error during POST: {e}")
+            return "Failed to update match.", 500
+        finally:
+            if cursor:
+                cursor.close()
+            connection.close()
 
     return "Error processing request", 500
 
@@ -692,13 +691,21 @@ def match_details(match_id):
                     (match_id, session['user_id'])
                 )
                 user_registered = safe_fetchone(cursor) is not None
+            else:
+                user_registered = False
 
             cursor.execute(
                 """
-                SELECT team_name, player_ign, player_slot
-                FROM match_registrations
-                WHERE match_id = %s
-                ORDER BY COALESCE(team_name, player_ign), player_slot
+                SELECT
+                    r.user_id,
+                    u.username,
+                    r.team_name,
+                    r.player_ign,
+                    r.player_slot
+                FROM match_registrations AS r
+                LEFT JOIN users AS u ON u.id = r.user_id
+                WHERE r.match_id = %s
+                ORDER BY COALESCE(r.team_name, r.player_ign), r.player_slot
                 """,
                 (match_id,)
             )
@@ -709,26 +716,39 @@ def match_details(match_id):
                 cursor.execute("SELECT freefire_ign, pubg_ign FROM users WHERE id = %s", (session['user_id'],))
                 user_ign_row = safe_fetchone(cursor) or {}
                 saved_ign = user_ign_row.get('freefire_ign') if match.get('game') == 'FreeFire' else user_ign_row.get('pubg_ign')
+
             mode = match.get('mode', 'solo')
             if mode == 'solo':
                 registered_entries = [
                     {
-                        'group_label': registration['player_ign'],
-                        'players': [registration['player_ign']]
+                        'username': registration.get('username') or 'Unknown',
+                        'slot_no': registration.get('player_slot') or 1,
+                        'team_name': '',
+                        'ign': registration.get('player_ign') or ''
                     }
                     for registration in registrations
                 ]
             else:
-                grouped = {}
+                grouped_entries = {}
                 for registration in registrations:
-                    group_key = registration['team_name'] or registration['player_ign']
-                    grouped.setdefault(group_key, []).append(registration)
+                    team_key = registration.get('team_name') or registration.get('username') or str(registration.get('user_id') or 'unknown')
+                    entry = grouped_entries.setdefault(team_key, {
+                        'username': registration.get('username') or 'Unknown',
+                        'team_name': registration.get('team_name') or '-',
+                        'slots': [],
+                        'igns': []
+                    })
+                    entry['slots'].append(registration.get('player_slot') or 1)
+                    entry['igns'].append(registration.get('player_ign') or '')
+
                 registered_entries = [
                     {
-                        'group_label': group_key,
-                        'players': [entry['player_ign'] for entry in entries]
+                        'username': entry['username'],
+                        'slot_no': ', '.join(str(slot) for slot in entry['slots']),
+                        'team_name': entry['team_name'],
+                        'ign': ' / '.join(entry['igns'])
                     }
-                    for group_key, entries in grouped.items()
+                    for entry in grouped_entries.values()
                 ]
     except Error as e:
         print(f"Error: {e}")
