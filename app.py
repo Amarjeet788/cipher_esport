@@ -118,6 +118,52 @@ def ensure_registration_user_column(connection, table_name):
             cursor.close()
 
 
+def ensure_column(connection, table_name, column_name, column_definition):
+    """Add a column to an existing table when missing."""
+    if not connection or not hasattr(connection, 'cursor'):
+        return
+
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute(f"SHOW COLUMNS FROM `{table_name}` LIKE '{column_name}'")
+        if cursor.fetchone():
+            return
+        cursor.execute(f"ALTER TABLE `{table_name}` ADD COLUMN {column_definition}")
+        if hasattr(connection, 'commit'):
+            connection.commit()
+    except Error as e:
+        print(f"Error ensuring column {column_name} for {table_name}: {e}")
+    finally:
+        if cursor:
+            cursor.close()
+
+
+def ensure_user_ign_columns(connection):
+    """Ensure the current user table has per-game IGN columns."""
+    ensure_column(connection, 'users', 'freefire_ign', "freefire_ign VARCHAR(100) DEFAULT NULL")
+    ensure_column(connection, 'users', 'pubg_ign', "pubg_ign VARCHAR(100) DEFAULT NULL")
+
+
+def update_user_ign(connection, user_id, game, ign_value):
+    """Persist a user's saved IGN for the matching game."""
+    if not user_id or not ign_value:
+        return
+
+    column_name = 'pubg_ign' if game == 'PUBG' else 'freefire_ign'
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute(f"UPDATE users SET {column_name} = %s WHERE id = %s", (ign_value, user_id))
+        if hasattr(connection, 'commit'):
+            connection.commit()
+    except Error as e:
+        print(f"Error updating IGN for user {user_id}: {e}")
+    finally:
+        if cursor:
+            cursor.close()
+
+
 # --- Routes ---
 
 @app.route('/')
@@ -171,17 +217,21 @@ def create_match():
         max_participants = request.form.get('max_participants')
         start_date = request.form.get('start_date')
         status = request.form.get('status', 'Upcoming')
+        room_id = request.form.get('room_id', '').strip() or None
+        room_pass = request.form.get('room_pass', '').strip() or None
 
         connection = get_db_connection()
         if connection:
             cursor = None
             try:
+                ensure_column(connection, 'matches', 'room_id', "room_id VARCHAR(100) DEFAULT NULL")
+                ensure_column(connection, 'matches', 'room_pass', "room_pass VARCHAR(100) DEFAULT NULL")
                 cursor = connection.cursor()
                 sql = """
-                    INSERT INTO matches (title, game, mode, entry_fee, max_participants, start_date, status)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    INSERT INTO matches (title, game, mode, entry_fee, max_participants, start_date, room_id, room_pass, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """
-                cursor.execute(sql, (title, game, mode, entry_fee, max_participants, start_date, status))
+                cursor.execute(sql, (title, game, mode, entry_fee, max_participants, start_date, room_id, room_pass, status))
                 connection.commit()
                 return redirect(url_for('matches'))
             except Error as e:
@@ -201,24 +251,25 @@ def create_tournament():
     if request.method == 'POST':
         title = request.form.get('title')
         game = request.form.get('game')
+        mode = request.form.get('mode', 'solo').strip() or 'solo'
         entry_fee = request.form.get('entry_fee')
         max_teams = request.form.get('max_teams')
         start_date = request.form.get('start_date')
         
-        # Room details handled here (Problem 2 logic integrated)
-        room_id = request.form.get('room_id').strip() or None
-        room_pass = request.form.get('room_pass').strip() or None
+        room_id = request.form.get('room_id', '').strip() or None
+        room_pass = request.form.get('room_pass', '').strip() or None
 
         connection = get_db_connection()
         if connection:
             cursor = None
             try:
+                ensure_column(connection, 'tournaments', 'mode', "mode ENUM('solo','duo','squad') NOT NULL DEFAULT 'solo'")
                 cursor = connection.cursor()
                 sql = """
-                    INSERT INTO tournaments (title, game, entry_fee, max_teams, start_date, room_id, room_pass, status)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, 'Upcoming')
+                    INSERT INTO tournaments (title, game, mode, entry_fee, max_teams, start_date, room_id, room_pass, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'Upcoming')
                 """
-                cursor.execute(sql, (title, game, entry_fee, max_teams, start_date, room_id, room_pass))
+                cursor.execute(sql, (title, game, mode, entry_fee, max_teams, start_date, room_id, room_pass))
                 connection.commit()
                 return redirect(url_for('tournaments'))
             except Error as e:
@@ -243,24 +294,25 @@ def edit_tournament(tournament_id):
     if request.method == 'POST':
         title = request.form.get('title')
         game = request.form.get('game')
+        mode = request.form.get('mode', 'solo').strip() or 'solo'
         entry_fee = request.form.get('entry_fee')
         max_teams = request.form.get('max_teams')
         start_date = request.form.get('start_date')
         status = request.form.get('status')
         
-        # Room details
-        room_id = request.form.get('room_id').strip() or None
-        room_pass = request.form.get('room_pass').strip() or None
+        room_id = request.form.get('room_id', '').strip() or None
+        room_pass = request.form.get('room_pass', '').strip() or None
 
         try:
+            ensure_column(connection, 'tournaments', 'mode', "mode ENUM('solo','duo','squad') NOT NULL DEFAULT 'solo'")
             cursor = connection.cursor()
             sql = """
                 UPDATE tournaments 
-                SET title = %s, game = %s, entry_fee = %s, max_teams = %s, 
+                SET title = %s, game = %s, mode = %s, entry_fee = %s, max_teams = %s, 
                     start_date = %s, room_id = %s, room_pass = %s, status = %s
                 WHERE id = %s
             """
-            cursor.execute(sql, (title, game, entry_fee, max_teams, start_date, room_id, room_pass, status, tournament_id))
+            cursor.execute(sql, (title, game, mode, entry_fee, max_teams, start_date, room_id, room_pass, status, tournament_id))
             connection.commit()
             return redirect(url_for('tournament_details', tournament_id=tournament_id))
         except Error as e:
@@ -340,18 +392,22 @@ def edit_match(match_id):
         max_participants = request.form.get('max_participants')
         start_date = request.form.get('start_date')
         status = request.form.get('status', 'Upcoming')
+        room_id = request.form.get('room_id', '').strip() or None
+        room_pass = request.form.get('room_pass', '').strip() or None
 
         connection = get_db_connection()
         if connection:
             cursor = None
             try:
+                ensure_column(connection, 'matches', 'room_id', "room_id VARCHAR(100) DEFAULT NULL")
+                ensure_column(connection, 'matches', 'room_pass', "room_pass VARCHAR(100) DEFAULT NULL")
                 sql = """
                     UPDATE matches 
                     SET title = %s, game = %s, mode = %s, entry_fee = %s, max_participants = %s, 
-                        start_date = %s, status = %s
+                        start_date = %s, room_id = %s, room_pass = %s, status = %s
                     WHERE id = %s
                 """
-                cursor.execute(sql, (title, game, mode, entry_fee, max_participants, start_date, status, match_id))
+                cursor.execute(sql, (title, game, mode, entry_fee, max_participants, start_date, room_id, room_pass, status, match_id))
                 connection.commit()
                 return redirect(url_for('matches'))
             except Error as e:
@@ -503,6 +559,7 @@ def match_details(match_id):
     cursor = None
     try:
         ensure_registration_user_column(connection, 'match_registrations')
+        ensure_user_ign_columns(connection)
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
         match = cursor.fetchone() or {}
@@ -524,6 +581,7 @@ def match_details(match_id):
                 player_ign = request.form.get('player_ign', '').strip()
                 if not player_ign:
                     return "IGN is required for solo registration.", 400
+                update_user_ign(connection, user_id, match.get('game'), player_ign)
                 cursor.execute(
                     "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot, user_id) VALUES (%s, %s, %s, %s, %s, %s)",
                     (match_id, mode, None, player_ign, 1, user_id)
@@ -565,6 +623,12 @@ def match_details(match_id):
                 (match_id,)
             )
             registrations = cursor.fetchall()
+
+            saved_ign = None
+            if session.get('user_id'):
+                cursor.execute("SELECT freefire_ign, pubg_ign FROM users WHERE id = %s", (session['user_id'],))
+                user_ign_row = cursor.fetchone() or {}
+                saved_ign = user_ign_row.get('freefire_ign') if match.get('game') == 'FreeFire' else user_ign_row.get('pubg_ign')
             mode = match.get('mode', 'solo')
             if mode == 'solo':
                 registered_entries = [
@@ -602,7 +666,8 @@ def match_details(match_id):
         match=match,
         registered_entries=registered_entries,
         user_registered=user_registered,
-        registered_count=len(registered_entries)
+        registered_count=len(registered_entries),
+        saved_ign=saved_ign
     )
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -686,7 +751,7 @@ def register_team_for_tournament(tournament_id):
         
     return render_template('register_team_form.html', tournament_id=tournament_id, teams=user_teams)
 
-@app.route('/profile')
+@app.route('/profile', methods=['GET', 'POST'])
 @login_required
 def profile():
     user_id = session['user_id']
@@ -701,10 +766,22 @@ def profile():
         try:
             ensure_registration_user_column(connection, 'tournament_registrations')
             ensure_registration_user_column(connection, 'match_registrations')
+            ensure_user_ign_columns(connection)
 
             cursor = connection.cursor(dictionary=True)
 
-            cursor.execute("SELECT id, username, email, created_at FROM users WHERE id = %s", (user_id,))
+            if request.method == 'POST':
+                freefire_ign = request.form.get('freefire_ign', '').strip()
+                pubg_ign = request.form.get('pubg_ign', '').strip()
+                if freefire_ign:
+                    cursor.execute("UPDATE users SET freefire_ign = %s WHERE id = %s", (freefire_ign, user_id))
+                if pubg_ign:
+                    cursor.execute("UPDATE users SET pubg_ign = %s WHERE id = %s", (pubg_ign, user_id))
+                if hasattr(connection, 'commit'):
+                    connection.commit()
+                return redirect(url_for('profile'))
+
+            cursor.execute("SELECT id, username, email, created_at, freefire_ign, pubg_ign FROM users WHERE id = %s", (user_id,))
             user = cursor.fetchone()
 
             cursor.execute("SELECT id, team_name, game_preference FROM teams WHERE captain_id = %s ORDER BY created_at DESC", (user_id,))

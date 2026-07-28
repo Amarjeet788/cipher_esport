@@ -17,6 +17,10 @@
             <p><strong>Registered Entries:</strong> {{ registered_count|default(0) }} / {{ match.max_participants }}</p>
             <p><strong>Start Date:</strong> {{ match.start_date }}</p>
             <p><strong>Status:</strong> {{ match.status }}</p>
+            {% if match.room_id or match.room_pass %}
+            <p><strong>Room ID:</strong> {{ match.room_id or 'Not set' }}</p>
+            <p><strong>Room Password:</strong> {{ match.room_pass or 'Not set' }}</p>
+            {% endif %}
         </div>
     </div>
 
@@ -30,7 +34,7 @@
             <form method="POST" class="match-registration-form">
                 {% if match.mode == 'solo' %}
                 <label for="player_ign">Your IGN</label>
-                <input type="text" id="player_ign" name="player_ign" placeholder="Enter your in-game name" required>
+                <input type="text" id="player_ign" name="player_ign" value="{{ saved_ign or '' }}" placeholder="Enter your in-game name" required>
                 {% else %}
                 <label for="team_name">Team Name</label>
                 <input type="text" id="team_name" name="team_name" placeholder="Enter your team name" required>

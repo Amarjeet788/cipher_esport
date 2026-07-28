@@ -33,6 +33,15 @@
         </div>
 
         <div class="form-group">
+            <label for="mode" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Mode</label>
+            <select name="mode" id="mode" required>
+                <option value="solo" {% if tournament.mode == 'solo' %}selected{% endif %}>Solo</option>
+                <option value="duo" {% if tournament.mode == 'duo' %}selected{% endif %}>Duo</option>
+                <option value="squad" {% if tournament.mode == 'squad' %}selected{% endif %}>Squad</option>
+            </select>
+        </div>
+
+        <div class="form-group">
             <label for="entry_fee" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Entry Fee ($)</label>
             <input type="number" step="0.01" id="entry_fee" name="entry_fee" value="{{ tournament.entry_fee }}" required>
         </div>

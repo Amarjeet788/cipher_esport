@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(100) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     is_admin TINYINT(1) NOT NULL DEFAULT 0,
+    freefire_ign VARCHAR(100) DEFAULT NULL,
+    pubg_ign VARCHAR(100) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -27,6 +29,7 @@ CREATE TABLE IF NOT EXISTS tournaments (
     id INT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(100) NOT NULL,
     game ENUM('PUBG', 'FreeFire') NOT NULL,
+    mode ENUM('solo', 'duo', 'squad') NOT NULL DEFAULT 'solo',
     entry_fee DECIMAL(10, 2) DEFAULT 0.00,
     prize_pool INT,
     max_teams INT NOT NULL,
@@ -56,7 +59,9 @@ CREATE TABLE IF NOT EXISTS matches (
     entry_fee DECIMAL(10, 2) DEFAULT 0.00,
     max_participants INT NOT NULL,
     start_date DATETIME NOT NULL,
-    status ENUM('Upcoming', 'Ongoing', 'Finished') DEFAULT 'Upcoming'
+    status ENUM('Upcoming', 'Ongoing', 'Finished') DEFAULT 'Upcoming',
+    room_id VARCHAR(100) DEFAULT NULL,
+    room_pass VARCHAR(100) DEFAULT NULL
 );
 
 -- Match Registrations Table

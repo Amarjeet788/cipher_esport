@@ -22,6 +22,23 @@
 
     <div class="card tournament-card" style="margin-bottom: 1.5rem;">
         <div class="card-header">
+            <h3>Saved In-Game Names</h3>
+        </div>
+        <div class="card-body">
+            <form method="POST" class="match-registration-form">
+                <label for="freefire_ign">Free Fire IGN</label>
+                <input type="text" id="freefire_ign" name="freefire_ign" value="{{ user.freefire_ign or '' }}" placeholder="Your Free Fire IGN">
+
+                <label for="pubg_ign">PUBG IGN</label>
+                <input type="text" id="pubg_ign" name="pubg_ign" value="{{ user.pubg_ign or '' }}" placeholder="Your PUBG IGN">
+
+                <button type="submit" class="btn">Save IGNs</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card tournament-card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
             <h3>My Teams</h3>
         </div>
         <div class="card-body">
