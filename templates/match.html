@@ -17,6 +17,36 @@
             <p><strong>Registered Entries:</strong> {{ registered_count|default(0) }} / {{ match.max_participants }}</p>
             <p><strong>Start Date:</strong> {{ match.start_date }}</p>
             <p><strong>Status:</strong> {{ match.status }}</p>
+        </div>
+    </div>
+
+    <div class="card room-details-card match-details" style="margin-bottom: 1.5rem; padding: 1.25rem; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;">
+        <h3>🔑 Game Room Information</h3>
+
+        {% if match.room_id or match.room_pass %}
+        <div class="room-credentials" style="margin-top: 0.5rem;">
+            <p><strong>Room ID:</strong> <span class="accent-text">{{ match.room_id or 'Not set' }}</span></p>
+            <p><strong>Password:</strong> <span class="accent-text">{{ match.room_pass or 'Not set' }}</span></p>
+        </div>
+        {% else %}
+        <div id="room-status-box"
+             data-start-date="{{ match.start_date }}"
+             data-has-room="false"
+             style="margin-top: 0.5rem;">
+            <p id="room-timer-message" class="muted" style="font-weight: 600; color: #ffab00;"></p>
+            <p id="room-countdown" style="font-size: 1.1rem; font-weight: bold; margin-top: 0.25rem;"></p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card tournament-card">
+        <div class="card-body">
+            <p><strong>Game:</strong> {{ match.game }}</p>
+            <p><strong>Mode:</strong> {{ match.mode|title }}</p>
+            <p><strong>Entry Fee:</strong> ${{ match.entry_fee }}</p>
+            <p><strong>Registered Entries:</strong> {{ registered_count|default(0) }} / {{ match.max_participants }}</p>
+            <p><strong>Start Date:</strong> {{ match.start_date }}</p>
+            <p><strong>Status:</strong> {{ match.status }}</p>
             {% if match.room_id or match.room_pass %}
             <p><strong>Room ID:</strong> {{ match.room_id or 'Not set' }}</p>
             <p><strong>Room Password:</strong> {{ match.room_pass or 'Not set' }}</p>

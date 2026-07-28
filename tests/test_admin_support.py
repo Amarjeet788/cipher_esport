@@ -121,7 +121,7 @@ def test_admin_reply_is_visible_to_user_on_support_page(monkeypatch):
         def execute(self, sql, params=None):
             self.executed_sql.append((sql, params))
             if "INSERT INTO support_ticket_replies" in sql:
-                self._replies.append({"id": 1, "ticket_id": params[0], "message": params[1], "created_at": "2026-07-27 10:30:00"})
+                self._replies.append({"id": 1, "ticket_id": params[0], "message": params[2], "created_at": "2026-07-27 10:30:00"})
 
         def fetchall(self):
             sql = self.executed_sql[-1][0] if self.executed_sql else ""

@@ -319,6 +319,8 @@ p a:hover {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    gap: 0.75rem;
+    overflow: hidden;
     transition: transform 0.2s, border-color 0.2s;
 }
 
@@ -343,13 +345,15 @@ p a:hover {
    6. FORMS & INPUTS (Mobile Optimized)
 ========================================================================== */
 .form-container {
-    max-width: 520px;
+    max-width: 620px;
+    width: 100%;
     margin: 2rem auto;
     padding: clamp(1.5rem, 4vw, 2.5rem);
     border-radius: var(--radius);
     background: var(--panel);
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
 }
 
 /* Input Styling Refinement */
@@ -386,12 +390,29 @@ p a:hover {
     color: var(--text-main);
     font-family: inherit;
     font-size: 1rem;
+    line-height: 1.6;
+    resize: vertical;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 
 .form-group {
     margin-bottom: 1.25rem; /* Slightly more space for visual separation */
+}
+
+.page-container,
+.dashboard-container,
+.tournament-container {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.support-section,
+.registered-teams,
+.room-details-card {
+    width: 100%;
+    overflow-wrap: anywhere;
 }
 
 /* Specific adjustment for support cards (already good, maintained) */

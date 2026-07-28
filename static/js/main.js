@@ -76,17 +76,18 @@ function initTournamentTimer() {
     const tournamentContainer = document.querySelectorAll('.tournament-card');
 
     tournamentContainer.forEach(card => {
-        const startDateStr = card.querySelector('.start_date')?.dataset.start_date;
-        const hasRoomDetails = card.querySelector('[data-has-room]') ? card.querySelector('[data-has-room]').dataset.hasRoom === "true" : false;
+        const roomDetails = card.querySelector('[data-start-date]');
+        const startDateStr = roomDetails?.dataset.startDate;
+        const hasRoomDetails = roomDetails?.dataset.hasRoom === "true";
+        const messageElem = card.querySelector('#room-timer-message');
+        const timerElem = card.querySelector('#room-countdown');
 
-        if (startDateStr) {
+        if (startDateStr && !hasRoomDetails && messageElem && timerElem) {
             const tournamentTime = new Date(startDateStr).getTime();
-            const messageElem = card.querySelector('#room-timer-message');
-            const timerElem = card.querySelector('#room-countdown');
 
             function updateTimer() {
                 const now = new Date().getTime();
-                const timeDiff = tournamentTime - now; 
+                const timeDiff = tournamentTime - now;
                 const tenMinutesInMs = 10 * 60 * 1000;
 
                 if (timeDiff <= tenMinutesInMs) {
@@ -95,7 +96,7 @@ function initTournamentTimer() {
                     timerElem.textContent = "";
                 } else {
                     const timeUntilTenMin = timeDiff - tenMinutesInMs;
-                    
+
                     const hours = Math.floor((timeUntilTenMin % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
                     const minutes = Math.floor((timeUntilTenMin % (1000 * 60 * 60)) / (1000 * 60));
                     const seconds = Math.floor((timeUntilTenMin % (1000 * 60)) / 1000);
@@ -113,20 +114,21 @@ function initTournamentTimer() {
 
 
 function initMatchTimer() {
-    const matchContainer = document.querySelectorAll('.match-details'); // Target the specific match page
-    
-    matchContainer.forEach(card => {
-        const startDateStr = card.querySelector('[data-start-date]')?.dataset.start_date;
-        const hasRoomDetails = card.querySelector('[data-has-room]') ? card.querySelector('[data-has-room]').dataset.hasRoom === "true" : false;
+    const matchContainer = document.querySelectorAll('.match-details');
 
-        if (startDateStr) {
+    matchContainer.forEach(card => {
+        const roomDetails = card.querySelector('[data-start-date]');
+        const startDateStr = roomDetails?.dataset.startDate;
+        const hasRoomDetails = roomDetails?.dataset.hasRoom === "true";
+        const messageElem = card.querySelector('#room-timer-message');
+        const timerElem = card.querySelector('#room-countdown');
+
+        if (startDateStr && !hasRoomDetails && messageElem && timerElem) {
             const tournamentTime = new Date(startDateStr).getTime();
-            const messageElem = card.querySelector('#room-timer-message');
-            const timerElem = card.querySelector('#room-countdown');
 
             function updateTimer() {
                 const now = new Date().getTime();
-                const timeDiff = tournamentTime - now; 
+                const timeDiff = tournamentTime - now;
                 const tenMinutesInMs = 10 * 60 * 1000;
 
                 if (timeDiff <= tenMinutesInMs) {
@@ -135,7 +137,7 @@ function initMatchTimer() {
                     timerElem.textContent = "";
                 } else {
                     const timeUntilTenMin = timeDiff - tenMinutesInMs;
-                    
+
                     const hours = Math.floor((timeUntilTenMin % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
                     const minutes = Math.floor((timeUntilTenMin % (1000 * 60 * 60)) / (1000 * 60));
                     const seconds = Math.floor((timeUntilTenMin % (1000 * 60)) / 1000);

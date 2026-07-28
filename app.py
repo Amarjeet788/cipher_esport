@@ -213,8 +213,8 @@ def create_match():
         title = request.form.get('title')
         game = request.form.get('game')
         mode = request.form.get('mode')
-        entry_fee = request.form.get('entry_fee')
-        max_participants = request.form.get('max_participants')
+        entry_fee = request.form.get('entry_fee') or 0
+        max_participants = request.form.get('max_participants') or 0
         start_date = request.form.get('start_date')
         status = request.form.get('status', 'Upcoming')
         room_id = request.form.get('room_id', '').strip() or None
@@ -252,8 +252,8 @@ def create_tournament():
         title = request.form.get('title')
         game = request.form.get('game')
         mode = request.form.get('mode', 'solo').strip() or 'solo'
-        entry_fee = request.form.get('entry_fee')
-        max_teams = request.form.get('max_teams')
+        entry_fee = request.form.get('entry_fee') or 0
+        max_teams = request.form.get('max_teams') or 0
         start_date = request.form.get('start_date')
         
         room_id = request.form.get('room_id', '').strip() or None
@@ -295,8 +295,8 @@ def edit_tournament(tournament_id):
         title = request.form.get('title')
         game = request.form.get('game')
         mode = request.form.get('mode', 'solo').strip() or 'solo'
-        entry_fee = request.form.get('entry_fee')
-        max_teams = request.form.get('max_teams')
+        entry_fee = request.form.get('entry_fee') or 0
+        max_teams = request.form.get('max_teams') or 0
         start_date = request.form.get('start_date')
         status = request.form.get('status')
         
@@ -536,6 +536,15 @@ def matches():
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM matches ORDER BY start_date ASC")
         all_matches = cursor.fetchall()
+
+        for match in all_matches:
+            cursor.execute(
+                "SELECT COUNT(*) AS registered_count FROM match_registrations WHERE match_id = %s",
+                (match['id'],)
+            )
+            count_row = cursor.fetchone() or {}
+            match['registered_count'] = int(count_row.get('registered_count') or 0)
+
         return render_template('matches.html', matches=all_matches)
     except Error as e:
         print(f"Error: {e}")

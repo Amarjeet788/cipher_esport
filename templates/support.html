@@ -19,11 +19,11 @@
         <form action="/submit-ticket" method="POST">
             <div class="form-group">
                 <label for="subject" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Subject</label>
-                <input type="text" id="subject" name="subject" placeholder="Brief summary of your issue (e.g., Tournament registration problem)" required>
+                <input type="text" id="subject" name="subject" placeholder="Brief summary of your issue (e.g., Tournament registration problem)" required style="min-height: 56px; font-size: 1.05rem; width: 100%;">
             </div>
             <div class="form-group">
                 <label for="description" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Description</label>
-                <textarea id="description" name="description" rows="6" placeholder="Provide detailed information about the issue..." required></textarea>
+                <textarea id="description" name="description" rows="8" placeholder="Provide detailed information about the issue..." required style="min-height: 220px; font-size: 1.05rem; line-height: 1.6; width: 100%;"></textarea>
             </div>
             <button type="submit" class="btn btn-full">Submit Ticket</button>
         </form>
@@ -46,8 +46,8 @@
                     <h5>Replies</h5>
                     {% for reply in ticket.replies %}
                     <div style="margin-bottom: 0.75rem; padding: 0.75rem; border-left: 3px solid var(--accent-1); background: rgba(255,255,255,0.04);">
-                        <p style="margin: 0;">{{ reply.message }}</p>
-                        <p class="muted" style="margin: 0.25rem 0 0; font-size: 0.9rem;">{{ reply.username }} • {{ reply.created_at }}</p>
+                        <p style="margin: 0;">{{ reply.get('message', '') }}</p>
+                        <p class="muted" style="margin: 0.25rem 0 0; font-size: 0.9rem;">{{ reply.get('username', '') }} • {{ reply.get('created_at', '') }}</p>
                     </div>
                     {% endfor %}
                 </div>
