@@ -15,6 +15,21 @@
             <div class="detail-stat"><span>Status</span><strong>{{ tournament.status }}</strong></div>
         </div>
 
+        <section class="tournament-roadmap" aria-label="Tournament roadmap">
+            <div class="roadmap-heading">
+                <div><span class="eyebrow">Tournament roadmap</span><h2>What happens next</h2></div>
+                <span class="roadmap-note">{{ tournament.status }}</span>
+            </div>
+            <div class="roadmap-track">
+                {% for stage in roadmap %}
+                <div class="roadmap-stage roadmap-{{ stage.state }}">
+                    <div class="roadmap-marker">{% if stage.state == 'complete' %}&#10003;{% else %}{{ loop.index }}{% endif %}</div>
+                    <div class="roadmap-copy"><strong>{{ stage.label }}</strong><span>{{ stage.description }}</span>{% if stage.key == 'live' and not stage.available %}<small>Room details pending</small>{% endif %}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
         <!-- Room Details Section -->
         <div class="card room-details-card">
             <div class="section-heading"><div><span class="eyebrow">Live access</span><h3>Game room</h3></div><span class="room-icon">KEY</span></div>

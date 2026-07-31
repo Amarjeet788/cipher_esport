@@ -83,6 +83,62 @@ def format_datetime_for_input(value):
     return normalized
 
 
+def build_tournament_roadmap(tournament, has_results=False, now=None):
+    """Build the public lifecycle roadmap without storing derived state."""
+    now = now or datetime.datetime.now()
+    start_value = tournament.get('start_date') if tournament else None
+    start_date = None
+    if isinstance(start_value, datetime.datetime):
+        start_date = start_value
+    elif start_value:
+        normalized = str(start_value).replace('T', ' ')
+        try:
+            start_date = datetime.datetime.fromisoformat(normalized)
+        except ValueError:
+            start_date = None
+
+    status = (tournament or {}).get('status', 'Upcoming')
+    has_room = bool((tournament or {}).get('room_id') and (tournament or {}).get('room_pass'))
+    check_in_open = bool(start_date and now >= start_date - datetime.timedelta(hours=1))
+    if status == 'Finished':
+        active_stage = 'results'
+    elif status == 'Ongoing':
+        active_stage = 'live'
+    elif check_in_open:
+        active_stage = 'check-in'
+    else:
+        active_stage = 'registration'
+
+    stages = [
+        {
+            'key': 'registration',
+            'label': 'Registration',
+            'description': 'Teams claim their place in the tournament.',
+            'state': 'complete' if active_stage != 'registration' else 'active'
+        },
+        {
+            'key': 'check-in',
+            'label': 'Check-in',
+            'description': 'Confirm your team before the room opens.',
+            'state': 'complete' if active_stage in ('live', 'results') else ('active' if active_stage == 'check-in' else 'upcoming')
+        },
+        {
+            'key': 'live',
+            'label': 'Live event',
+            'description': 'The tournament is running in the game room.',
+            'state': 'complete' if active_stage == 'results' else ('active' if active_stage == 'live' else 'upcoming'),
+            'available': has_room
+        },
+        {
+            'key': 'results',
+            'label': 'Results',
+            'description': 'Placements and scores are published here.',
+            'state': 'active' if active_stage == 'results' and has_results else ('complete' if has_results else 'upcoming')
+        }
+    ]
+    return stages
+
+
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -1217,6 +1273,8 @@ def tournament_details(tournament_id):
         
     if not tournament:
         return "Tournament not found", 404
+
+    roadmap = build_tournament_roadmap(tournament, has_results=bool(results))
         
     return render_template(
         'tournament.html',
@@ -1224,7 +1282,8 @@ def tournament_details(tournament_id):
         registered_teams=registered_teams,
         user_registered=user_registered,
         registered_count=len(registered_teams),
-        results=results
+        results=results,
+        roadmap=roadmap
     )
 
 @app.route('/tournaments')
