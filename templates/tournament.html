@@ -40,10 +40,10 @@
             </div>
         </div>
 
-        {% if session.get('user_id') and not user_registered %}
+        {% if session.get('user_id') and tournament_phase == 'upcoming' and not user_registered %}
             <a href="/register-team/{{ tournament.id }}" class="btn">Register Team</a>
-        {% elif session.get('user_id') %}
-            <p class="muted">You are already registered for this tournament.</p>
+        {% elif session.get('user_id') and tournament_phase != 'upcoming' %}
+            <p class="muted">You are already registered for this tournament, and registration is now closed for this {{ tournament_phase }} tournament.</p>
         {% else %}
             <a href="/login" class="btn">Login to Register</a>
         {% endif %}
@@ -60,7 +60,7 @@
         </div>
         <div id="tournament-results" class="tab-panel" role="tabpanel" hidden>
             <div class="card-header"><h2>Tournament results</h2></div>
-            <div class="card-body">{% if results %}<div class="table-scroll"><table class="registered-table result-table"><thead><tr><th>Place</th><th>Participant</th><th>Score</th><th>Notes</th></tr></thead><tbody>{% for result in results %}<tr><td>#{{ result.rank_position }}</td><td>{{ result.participant }}</td><td>{{ result.score or '-' }}</td><td>{{ result.notes or '-' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">Results will appear here after the tournament is complete.</p>{% endif %}</div>
+            <div class="card-body">{% if results %}<div class="table-scroll"><table class="registered-table result-table"><thead><tr><th>Place</th><th>Participant</th><th>Score</th><th>Kills</th><th>Placement pts</th><th>Kill pts</th><th>Total</th><th>Prize</th><th>Notes</th></tr></thead><tbody>{% for result in results %}<tr><td>#{{ result.rank_position }}</td><td>{{ result.participant }}</td><td>{{ result.score or '-' }}</td><td>{{ result.kills if result.kills is not none else '-' }}</td><td>{{ result.placement_points if result.placement_points is not none else '-' }}</td><td>{{ result.kill_points if result.kill_points is not none else '-' }}</td><td>{{ result.total_points if result.total_points is not none else '-' }}</td><td>{{ result.prize or '-' }}</td><td>{{ result.notes or '-' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">Results will appear here after the tournament is complete.</p>{% endif %}</div>
         </div>
     </div>
 </div>

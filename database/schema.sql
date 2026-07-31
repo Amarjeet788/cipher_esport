@@ -24,6 +24,32 @@ CREATE TABLE IF NOT EXISTS teams (
     FOREIGN KEY (captain_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+-- Team roster and invitation state
+CREATE TABLE IF NOT EXISTS team_members (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    team_id INT NOT NULL,
+    user_id INT NOT NULL,
+    status ENUM('pending', 'accepted', 'rejected') NOT NULL DEFAULT 'pending',
+    invited_by INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY unique_team_member (team_id, user_id),
+    FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (invited_by) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    notification_type VARCHAR(50) NOT NULL,
+    message VARCHAR(255) NOT NULL,
+    team_id INT DEFAULT NULL,
+    is_read TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
+);
+
 -- Tournaments Table
 CREATE TABLE IF NOT EXISTS tournaments (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -73,6 +99,7 @@ CREATE TABLE IF NOT EXISTS match_registrations (
     player_ign VARCHAR(100) NOT NULL,
     player_slot INT NOT NULL DEFAULT 1,
     user_id INT NOT NULL,
+    team_id INT DEFAULT NULL,
     registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -87,6 +114,12 @@ CREATE TABLE IF NOT EXISTS event_results (
     participant VARCHAR(150) NOT NULL,
     score VARCHAR(50) DEFAULT NULL,
     notes VARCHAR(255) DEFAULT NULL,
+    kills INT DEFAULT NULL,
+    placement_points DECIMAL(10, 2) DEFAULT NULL,
+    kill_points DECIMAL(10, 2) DEFAULT NULL,
+    total_points DECIMAL(10, 2) DEFAULT NULL,
+    prize VARCHAR(100) DEFAULT NULL,
+    screenshot_url VARCHAR(500) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_event_results (event_type, event_id)
 );

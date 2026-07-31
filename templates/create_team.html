@@ -4,9 +4,11 @@
 
 {% block content %}
 <div class="form-container">
-    <h2>Create Your Free Fire Team</h2>
+    <h2>Create your team</h2>
     <form action="/create-team" method="POST">
         <input type="text" name="team_name" placeholder="Team Name" required>
+        <label for="game_preference">Game</label>
+        <select id="game_preference" name="game_preference"><option value="FreeFire">Free Fire</option><option value="PUBG">PUBG</option></select>
         <button type="submit" class="btn">Register Team</button>
     </form>
 </div>

@@ -9,8 +9,15 @@
         <p class="muted">Browse live and upcoming match events by mode</p>
     </div>
 
+    <div class="tab-list event-tabs" role="tablist" aria-label="Match phases">
+        <button class="tab-button is-active" type="button" data-tab-target="matches-upcoming">Upcoming</button>
+        <button class="tab-button" type="button" data-tab-target="matches-ongoing">Ongoing</button>
+        <button class="tab-button" type="button" data-tab-target="matches-finished">Finished</button>
+    </div>
+    {% for phase in ('upcoming', 'ongoing', 'finished') %}
+    <div id="matches-{{ phase }}" class="tab-panel {% if phase == 'upcoming' %}is-active{% endif %}" {% if phase != 'upcoming' %}hidden{% endif %} role="tabpanel">
     <div class="tournament-grid">
-        {% for match in matches %}
+        {% for match in matches if match.phase == phase %}
         <article class="card tournament-card event-card" data-search="{{ match.title }} {{ match.game }} {{ match.mode }} {{ match.status }}">
             <div class="card-header">
                 <h3>{{ match.title }}</h3>
@@ -19,7 +26,7 @@
             <div class="card-body">
                 <div class="event-meta"><span>{{ match.game }}</span><span>{{ match.mode|title }}</span></div>
                 <div class="event-capacity"><strong>{{ match.registered_count|default(0) }}</strong><span>/ {{ match.max_participants }} players joined</span></div>
-                <p class="event-date">Starts {{ match.start_date }}</p>
+                <p class="event-date">{% if phase == 'finished' %}Finished{% else %}Starts {{ match.start_date }}{% endif %}</p>
             </div>
             <div class="card-footer">
                 <a href="/match/{{ match.id }}" class="btn btn-full">View Details</a>
@@ -31,5 +38,7 @@
         </div>
         {% endfor %}
     </div>
+    </div>
+    {% endfor %}
 </div>
 {% endblock %}

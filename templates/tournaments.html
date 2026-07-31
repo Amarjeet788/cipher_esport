@@ -14,8 +14,15 @@
         <input id="eventSearch" type="search" placeholder="Search by title, game, or mode" class="search-bar" data-event-search>
     </div>
 
+    <div class="tab-list event-tabs" role="tablist" aria-label="Tournament phases">
+        <button class="tab-button is-active" type="button" data-tab-target="tournaments-upcoming">Upcoming</button>
+        <button class="tab-button" type="button" data-tab-target="tournaments-ongoing">Ongoing</button>
+        <button class="tab-button" type="button" data-tab-target="tournaments-finished">Finished</button>
+    </div>
+    {% for phase in ('upcoming', 'ongoing', 'finished') %}
+    <div id="tournaments-{{ phase }}" class="tab-panel {% if phase == 'upcoming' %}is-active{% endif %}" {% if phase != 'upcoming' %}hidden{% endif %} role="tabpanel">
     <div class="tournament-grid">
-        {% for tournament in tournaments %}
+        {% for tournament in tournaments if tournament.phase == phase %}
         <article class="card tournament-card event-card" data-search="{{ tournament.title }} {{ tournament.game }} {{ tournament.mode|default('solo') }} {{ tournament.status }}">
             <div class="card-header">
                 <h3>{{ tournament.title }}</h3>
@@ -24,7 +31,7 @@
             <div class="card-body">
                 <div class="event-meta"><span>{{ tournament.game }}</span><span>{{ tournament.mode|default('solo')|title }}</span></div>
                 <div class="event-capacity"><strong>{{ tournament.registered_count|default(0) }}</strong><span>/ {{ tournament.max_teams }} teams joined</span></div>
-                <p class="event-date">Starts {{ tournament.start_date }}</p>
+                <p class="event-date">{% if phase == 'finished' %}Finished{% else %}Starts {{ tournament.start_date }}{% endif %}</p>
             </div>
             <div class="card-footer">
                 <a href="/tournament/{{ tournament.id }}" class="btn btn-full">View Details</a>
@@ -36,5 +43,7 @@
         </div>
         {% endfor %}
     </div>
+    </div>
+    {% endfor %}
 </div>
 {% endblock %}
