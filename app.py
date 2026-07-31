@@ -16,7 +16,7 @@ load_dotenv()
 
 
 def get_db_connection():
-    ca_cert_content = app.config['ssl_ca']
+    ca_cert_content = app.config['SSL_CA']
     with tempfile.NamedTemporaryFile(mode="w+", delete=False, suffix=".pem") as temp_ca:
         temp_ca.write(ca_cert_content)
         temp_ca.flush()
@@ -36,7 +36,10 @@ def get_db_connection():
     except Error as e:
         print(f"Error connecting to MySQL: {e}")
         return None
-
+    finally:
+        # 3. Always delete the temp file from disk!
+        if 'temp_ca_path' in locals() and os.path.exists(temp_ca_path):
+            os.remove(temp_ca_path)
 
 def safe_fetchone(cursor, default=None):
     """Return the next row from a cursor, or a default if the cursor lacks fetchone."""

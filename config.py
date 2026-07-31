@@ -13,5 +13,5 @@ class Config:
     DB_USER = os.getenv('USER')
     DB_PORT = os.getenv('PORT')
     DB_PASSWORD = os.getenv('PASSWORD')
-    ssl_ca = os.getenv("ca_content")
+    SSL_CA = os.getenv("ca_content")
     ssl_mode = os.getenv("VERIFY_CA")
