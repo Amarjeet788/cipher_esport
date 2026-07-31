@@ -16,6 +16,10 @@
             <p><strong>Registered Entries:</strong> {{ registered_count|default(0) }} / {{ match.max_participants }}</p>
             <p><strong>Start Date:</strong> {{ match.start_date }}</p>
             <p><strong>Status:</strong> {{ match.status }}</p>
+            {% if match.room_id or match.room_pass %}
+            <p><strong>Room ID:</strong> {{ match.room_id or 'Not set' }}</p>
+            <p><strong>Room Password:</strong> {{ match.room_pass or 'Not set' }}</p>
+            {% endif %}
         </div>
     </div>
 
@@ -38,20 +42,6 @@
             <p id="room-countdown" style="font-size: 1.1rem; font-weight: bold; margin-top: 0.25rem;"></p>
         </div>
         {% endif %}
-    </div>
-
-    <div class="card tournament-card">
-        <div class="card-body">
-            <p><strong>Game:</strong> {{ match.game }}</p>
-            <p><strong>Mode:</strong> {{ match.mode|title }}</p>
-            <p><strong>Registered Entries:</strong> {{ registered_count|default(0) }} / {{ match.max_participants }}</p>
-            <p><strong>Start Date:</strong> {{ match.start_date }}</p>
-            <p><strong>Status:</strong> {{ match.status }}</p>
-            {% if match.room_id or match.room_pass %}
-            <p><strong>Room ID:</strong> {{ match.room_id or 'Not set' }}</p>
-            <p><strong>Room Password:</strong> {{ match.room_pass or 'Not set' }}</p>
-            {% endif %}
-        </div>
     </div>
 
     {% if not user_registered or saved_ign %}
