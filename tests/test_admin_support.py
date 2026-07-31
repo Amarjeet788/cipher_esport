@@ -38,6 +38,40 @@ def test_profile_link_is_available_in_main_nav_for_authenticated_user(monkeypatc
     assert b'href="/profile"' in response.data
 
 
+def test_notifications_link_is_available_in_main_nav_for_authenticated_user(monkeypatch):
+    class FakeCursor:
+        def execute(self, sql, params=None):
+            pass
+
+        def fetchall(self):
+            return []
+
+        def fetchone(self):
+            return {"id": 1, "is_admin": False}
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def cursor(self, dictionary=True):
+            return FakeCursor()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: FakeConnection())
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+            session["username"] = "tester"
+        response = client.get("/")
+
+    assert response.status_code == 200
+    assert b'href="/notifications"' in response.data
+
+
 def test_admin_page_contains_admin_support_link(monkeypatch):
     class FakeCursor:
         def __init__(self):
