@@ -78,6 +78,19 @@ CREATE TABLE IF NOT EXISTS match_registrations (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+-- Match and tournament result entries
+CREATE TABLE IF NOT EXISTS event_results (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    event_type ENUM('match', 'tournament') NOT NULL,
+    event_id INT NOT NULL,
+    rank_position INT NOT NULL,
+    participant VARCHAR(150) NOT NULL,
+    score VARCHAR(50) DEFAULT NULL,
+    notes VARCHAR(255) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_event_results (event_type, event_id)
+);
+
 -- Support Tickets Table
 CREATE TABLE IF NOT EXISTS support_tickets (
     id INT AUTO_INCREMENT PRIMARY KEY,

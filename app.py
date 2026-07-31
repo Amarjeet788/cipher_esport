@@ -201,6 +201,33 @@ def ensure_user_ign_columns(connection):
     ensure_column(connection, 'users', 'pubg_ign', "pubg_ign VARCHAR(100) DEFAULT NULL")
 
 
+def ensure_results_table(connection):
+    """Create the shared result table for matches and tournaments when needed."""
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS event_results (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                event_type ENUM('match', 'tournament') NOT NULL,
+                event_id INT NOT NULL,
+                rank_position INT NOT NULL,
+                participant VARCHAR(150) NOT NULL,
+                score VARCHAR(50) DEFAULT NULL,
+                notes VARCHAR(255) DEFAULT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_event_results (event_type, event_id)
+            )
+        """)
+        if hasattr(connection, 'commit'):
+            connection.commit()
+    except Error as e:
+        print(f"Error ensuring event_results table: {e}")
+    finally:
+        if cursor:
+            cursor.close()
+
+
 def update_user_ign(connection, user_id, game, ign_value):
     """Persist a user's saved IGN for the matching game."""
     if not user_id or not ign_value:
@@ -326,6 +353,44 @@ def admin():
 
     # Pass the fetched data to admin.html
     return render_template('admin.html', tournaments=tournaments, matches=matches)
+
+
+@app.route('/admin/results', methods=['POST'])
+@login_required
+@admin_required
+def upload_result():
+    event_type = request.form.get('event_type', '').strip()
+    event_id = request.form.get('event_id', '').strip()
+    rank_position = request.form.get('rank_position', '').strip()
+    participant = request.form.get('participant', '').strip()
+    score = request.form.get('score', '').strip() or None
+    notes = request.form.get('notes', '').strip() or None
+
+    if event_type not in ('match', 'tournament') or not event_id.isdigit() or not rank_position.isdigit() or not participant:
+        return "Event, placement, and participant are required.", 400
+
+    connection = get_db_connection()
+    if not connection:
+        return "Database connection failure.", 500
+
+    cursor = None
+    try:
+        ensure_results_table(connection)
+        cursor = connection.cursor()
+        cursor.execute(
+            "INSERT INTO event_results (event_type, event_id, rank_position, participant, score, notes) VALUES (%s, %s, %s, %s, %s, %s)",
+            (event_type, int(event_id), int(rank_position), participant, score, notes)
+        )
+        connection.commit()
+    except Error as e:
+        print(f"Database Error saving result: {e}")
+        return "Failed to save result.", 500
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+    return redirect(url_for('admin'))
 
 @app.route('/admin/create-match', methods=['GET', 'POST'])
 @login_required
@@ -650,6 +715,7 @@ def match_details(match_id):
     connection = get_db_connection()
     match = None
     registered_entries = []
+    results = []
     user_registered = False
 
     if not connection:
@@ -705,6 +771,12 @@ def match_details(match_id):
             return redirect(url_for('match_details', match_id=match_id))
 
         if match:
+            ensure_results_table(connection)
+            cursor.execute(
+                "SELECT rank_position, participant, score, notes FROM event_results WHERE event_type = 'match' AND event_id = %s ORDER BY rank_position ASC, id ASC",
+                (match_id,)
+            )
+            results = safe_fetchall(cursor)
             if session.get('user_id'):
                 cursor.execute(
                     "SELECT id FROM match_registrations WHERE match_id = %s AND user_id = %s LIMIT 1",
@@ -787,7 +859,8 @@ def match_details(match_id):
         registered_entries=registered_entries,
         user_registered=user_registered,
         registered_count=len(registered_entries),
-        saved_ign=saved_ign
+        saved_ign=saved_ign,
+        results=results
     )
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -1108,6 +1181,7 @@ def tournament_details(tournament_id):
     tournament = None
     registered_teams = []
     user_registered = False
+    results = []
     
     if connection:
         cursor = None
@@ -1117,6 +1191,12 @@ def tournament_details(tournament_id):
             tournament = safe_fetchone(cursor)
             
             if tournament:
+                ensure_results_table(connection)
+                cursor.execute(
+                    "SELECT rank_position, participant, score, notes FROM event_results WHERE event_type = 'tournament' AND event_id = %s ORDER BY rank_position ASC, id ASC",
+                    (tournament_id,)
+                )
+                results = safe_fetchall(cursor)
                 cursor.execute("""
                     SELECT t.team_name FROM teams t
                     JOIN tournament_registrations tr ON t.id = tr.team_id
@@ -1143,7 +1223,8 @@ def tournament_details(tournament_id):
         tournament=tournament,
         registered_teams=registered_teams,
         user_registered=user_registered,
-        registered_count=len(registered_teams)
+        registered_count=len(registered_teams),
+        results=results
     )
 
 @app.route('/tournaments')

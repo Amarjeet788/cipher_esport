@@ -1,0 +1,53 @@
+(function () {
+    function formatRemaining(milliseconds) {
+        const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+        const days = Math.floor(totalSeconds / 86400);
+        const hours = Math.floor((totalSeconds % 86400) / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        return `${days}d ${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
+    }
+
+    function initRoomTimer() {
+        const box = document.getElementById('room-status-box');
+        if (!box) return;
+        const message = document.getElementById('room-timer-message');
+        const countdown = document.getElementById('room-countdown');
+        const start = new Date(box.dataset.startDate.replace(' ', 'T')).getTime();
+        const hasRoom = box.dataset.hasRoom === 'true';
+
+        function update() {
+            const remaining = start - Date.now();
+            if (remaining > 0) {
+                message.textContent = hasRoom ? 'Room credentials are ready. The event starts in:' : 'Room credentials will be published before the event:';
+                countdown.textContent = formatRemaining(remaining);
+            } else {
+                message.textContent = hasRoom ? 'Room is live. Join with the credentials below.' : 'Room credentials are not available yet.';
+                countdown.textContent = hasRoom ? 'Event in progress' : 'Please check back shortly.';
+            }
+        }
+
+        update();
+        window.setInterval(update, 1000);
+    }
+
+    function initTabs() {
+        document.querySelectorAll('.tab-button').forEach(function (button) {
+            button.addEventListener('click', function () {
+                const shell = button.closest('.results-shell');
+                shell.querySelectorAll('.tab-button').forEach((tab) => tab.classList.remove('is-active'));
+                shell.querySelectorAll('.tab-panel').forEach((panel) => {
+                    panel.classList.remove('is-active');
+                    panel.hidden = true;
+                });
+                button.classList.add('is-active');
+                const panel = shell.querySelector(`#${button.dataset.tabTarget}`);
+                panel.hidden = false;
+                panel.classList.add('is-active');
+            });
+        });
+    }
+
+    initRoomTimer();
+    initTabs();
+})();

@@ -9,39 +9,29 @@
         <p class="muted">{{ match.mode|title }} match • {{ match.game }}</p>
     </div>
 
-    <div class="card tournament-card">
-        <div class="card-body">
-            <p><strong>Game:</strong> {{ match.game }}</p>
-            <p><strong>Mode:</strong> {{ match.mode|title }}</p>
-            <p><strong>Registered Entries:</strong> {{ registered_count|default(0) }} / {{ match.max_participants }}</p>
-            <p><strong>Start Date:</strong> {{ match.start_date }}</p>
-            <p><strong>Status:</strong> {{ match.status }}</p>
-            {% if match.room_id or match.room_pass %}
-            <p><strong>Room ID:</strong> {{ match.room_id or 'Not set' }}</p>
-            <p><strong>Room Password:</strong> {{ match.room_pass or 'Not set' }}</p>
-            {% endif %}
-        </div>
+    <div class="card tournament-card detail-summary">
+        <div class="detail-stat"><span>Game</span><strong>{{ match.game }}</strong></div>
+        <div class="detail-stat"><span>Mode</span><strong>{{ match.mode|title }}</strong></div>
+        <div class="detail-stat"><span>Entries</span><strong>{{ registered_count|default(0) }} / {{ match.max_participants }}</strong></div>
+        <div class="detail-stat"><span>Starts</span><strong>{{ match.start_date }}</strong></div>
+        <div class="detail-stat"><span>Status</span><strong>{{ match.status }}</strong></div>
     </div>
 
-    <div class="card room-details-card match-details" style="margin-bottom: 1.5rem; padding: 1.25rem; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;">
-        <h3>🔑 Game Room Information</h3>
+    <div class="card room-details-card match-details">
+        <div class="section-heading"><div><span class="eyebrow">Live access</span><h3>Game room</h3></div><span class="room-icon">KEY</span></div>
 
-        {% if match.room_id or match.room_pass %}
-        <div class="room-credentials" style="margin-top: 0.5rem;"
-             data-start-date="{{ match.start_date }}"
-             data-has-room="true">
-            <p><strong>Room ID:</strong> <span class="accent-text">{{ match.room_id or 'Not set' }}</span></p>
-            <p><strong>Password:</strong> <span class="accent-text">{{ match.room_pass or 'Not set' }}</span></p>
-        </div>
-        {% else %}
         <div id="room-status-box"
              data-start-date="{{ match.start_date }}"
-             data-has-room="false"
-             style="margin-top: 0.5rem;">
-            <p id="room-timer-message" class="muted" style="font-weight: 600; color: #ffab00;"></p>
-            <p id="room-countdown" style="font-size: 1.1rem; font-weight: bold; margin-top: 0.25rem;"></p>
+             data-has-room="{% if match.room_id and match.room_pass %}true{% else %}false{% endif %}">
+            <p id="room-timer-message" class="room-message"></p>
+            <p id="room-countdown" class="room-countdown"></p>
+            {% if match.room_id and match.room_pass %}
+            <div class="room-credentials">
+                <div><span>Room ID</span><strong>{{ match.room_id }}</strong></div>
+                <div><span>Password</span><strong>{{ match.room_pass }}</strong></div>
+            </div>
+            {% endif %}
         </div>
-        {% endif %}
     </div>
 
     {% if not user_registered or saved_ign %}
@@ -107,10 +97,13 @@
     </div>
     {% endif %}
 
-    <div class="card tournament-card">
-        <div class="card-header">
-            <h3>Registered Entries</h3>
+    <div class="card tournament-card results-shell">
+        <div class="tab-list" role="tablist" aria-label="Match information">
+            <button class="tab-button is-active" type="button" data-tab-target="match-registrations">Registered players <span>{{ registered_count|default(0) }}</span></button>
+            <button class="tab-button" type="button" data-tab-target="match-results">Results <span>{{ results|length }}</span></button>
         </div>
+        <div id="match-registrations" class="tab-panel is-active" role="tabpanel">
+            <div class="card-header"><h3>Registered players</h3></div>
         <div class="card-body">
             {% if registered_entries %}
             <div class="table-scroll">
@@ -139,9 +132,15 @@
                     </tbody>
                 </table>
             </div>
-            {% else %}
-                <p>No registrations yet.</p>
+            {% else %}<p class="muted">No registrations yet.</p>
             {% endif %}
+        </div>
+        </div>
+        <div id="match-results" class="tab-panel" role="tabpanel" hidden>
+            <div class="card-header"><h3>Match results</h3></div>
+            <div class="card-body">
+                {% if results %}<div class="table-scroll"><table class="registered-table result-table"><thead><tr><th>Place</th><th>Participant</th><th>Score</th><th>Notes</th></tr></thead><tbody>{% for result in results %}<tr><td>#{{ result.rank_position }}</td><td>{{ result.participant }}</td><td>{{ result.score or '-' }}</td><td>{{ result.notes or '-' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">Results will appear here after the match is complete.</p>{% endif %}
+            </div>
         </div>
     </div>
 </div>

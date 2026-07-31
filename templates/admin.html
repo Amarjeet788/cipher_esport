@@ -12,6 +12,29 @@
 
     <div class="dashboard-sections">
 
+    <!-- Result Upload Section -->
+    <div class="card section-card result-upload-card">
+        <div class="card-header">
+            <h3 class="accent-text">Upload results</h3>
+            <p class="muted">Add one placement at a time. Results appear on the event detail page.</p>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('upload_result') }}" class="result-upload-form">
+                <div class="result-form-grid">
+                    <label>Event type
+                        <select name="event_type" required><option value="match">Match</option><option value="tournament">Tournament</option></select>
+                    </label>
+                    <label>Event ID<input type="number" name="event_id" min="1" required placeholder="e.g. 12"></label>
+                    <label>Place<input type="number" name="rank_position" min="1" required placeholder="1"></label>
+                    <label>Participant<input type="text" name="participant" maxlength="150" required placeholder="Team or player name"></label>
+                    <label>Score<input type="text" name="score" maxlength="50" placeholder="e.g. 25 pts"></label>
+                    <label>Notes<input type="text" name="notes" maxlength="255" placeholder="Optional"></label>
+                </div>
+                <button type="submit" class="btn">Publish result</button>
+            </form>
+        </div>
+    </div>
+
     <!-- Tournament Management Section -->
     <div class="card section-card">
         <div class="card-header">

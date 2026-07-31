@@ -128,6 +128,47 @@ nav {
     background: rgba(79, 172, 254, 0.08);
 }
 
+.detail-summary {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.detail-stat {
+    padding: 0.9rem;
+    background: rgba(255, 255, 255, 0.04);
+    border-left: 2px solid var(--accent-1);
+}
+
+.detail-stat span, .room-credentials span, .eyebrow {
+    display: block;
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.detail-stat strong { display: block; margin-top: 0.3rem; }
+.section-heading { display: flex; justify-content: space-between; align-items: flex-start; }
+.section-heading h3 { margin: 0.25rem 0 0; font-size: 1.45rem; }
+.room-icon { color: var(--accent-2); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; }
+.room-details-card { margin-bottom: 1.5rem; }
+.room-message { color: #ffab00; font-weight: 700; margin-bottom: 0.35rem; }
+.room-countdown { font-size: 1.15rem; font-weight: 800; margin-top: 0; }
+.room-credentials { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1.25rem; }
+.room-credentials div { padding: 0.9rem; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); }
+.room-credentials strong { display: block; margin-top: 0.3rem; color: var(--accent-2); word-break: break-word; }
+.tab-list { display: flex; gap: 0.35rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); margin: -0.25rem -0.25rem 1.25rem; overflow-x: auto; }
+.tab-button { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); padding: 0.8rem 1rem; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.tab-button span { margin-left: 0.35rem; color: var(--accent-2); }
+.tab-button.is-active { color: var(--text-main); border-bottom-color: var(--accent-1); }
+.tab-panel[hidden] { display: none; }
+.result-upload-card { margin-bottom: 2rem; }
+.result-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1rem; }
+.result-form-grid label { color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+.result-form-grid input, .result-form-grid select { width: 100%; min-height: 44px; margin: 0.45rem 0 1rem; padding: 0 0.75rem; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; background: rgba(0, 0, 0, 0.4); color: var(--text-main); font: inherit; }
+
 @media (max-width: 640px) {
     .registered-table {
         min-width: 520px;
@@ -138,6 +179,9 @@ nav {
         padding: 0.75rem 0.7rem;
         font-size: 0.95rem;
     }
+
+    .detail-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .room-credentials, .result-form-grid { grid-template-columns: 1fr; }
 }
 
 /* Global Link Reset */
