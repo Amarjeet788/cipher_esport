@@ -7,6 +7,7 @@ from mysql.connector import Error
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from config import Config
+import tempfile
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -15,13 +16,21 @@ load_dotenv()
 
 
 def get_db_connection():
+    ca_cert_content = app.config['ssl_ca']
+    with tempfile.NamedTemporaryFile(mode="w+", delete=False, suffix=".pem") as temp_ca:
+        temp_ca.write(ca_cert_content)
+        temp_ca.flush()
+        temp_ca_path = temp_ca.name
     """Establishes a connection to the MySQL database."""
     try:
         connection = mysql.connector.connect(
             host=app.config['DB_HOST'],
             user=app.config['DB_USER'],
             password=app.config['DB_PASSWORD'],
-            database=app.config['DB_NAME']
+            database=app.config['DB_NAME'], 
+            port = app.config['DB_PORT'],
+            ssl_ca=temp_ca_path,
+            ssl_verify_cert=True
         )
         return connection
     except Error as e:
