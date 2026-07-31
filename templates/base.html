@@ -4,7 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#071018">
     <title>Cipher Esport - {% block title %}Home{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2661758225876441"
      crossorigin="anonymous"></script>
@@ -13,29 +17,20 @@
     <header>
         <nav>
         <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">☰</button>
-            <div class="logo">Cipher Esport 🏆</div>
+            <a href="/" class="logo"><span class="logo-mark">C</span><span>Cipher Esport</span></a>
                 <div class="nav-menu" id="navMenu">
-                    <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home 🏠</a>
-                    
-                    <!-- Tournaments Link -->
-                    <a href="/tournaments" class="{% if request.path == '/tournaments' %}active{% endif %}">Tournaments ⚔️</a>
-
-                    <a href="/match" class="{% if request.path == '/match' %}active{% endif %}">Matches ⚔️</a>
+                    <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home</a>
+                    <a href="/tournaments" class="{% if request.path.startswith('/tournament') %}active{% endif %}">Tournaments</a>
+                    <a href="/match" class="{% if request.path.startswith('/match') %}active{% endif %}">Matches</a>
 
                     {% if session.get('user_id') %}
 
-                        <!-- Profile Link -->
-                        <a href="/profile" class="{% if request.path == '/profile' %}active{% endif %}">Profile 👤</a>
-                        
-                        <!-- Support Link (Problem 7) -->
-                        <a href="/support" class="{% if request.path == '/support' %}active{% endif %}">Support 🆘</a>
-                        
-                        <!-- Logout Link -->
-                        <a href="/logout" class="{% if request.path == '/logout' %}active{% endif %}">Logout 🚪</a>
+                        <a href="/profile" class="{% if request.path.startswith('/profile') %}active{% endif %}">Profile</a>
+                        <a href="/support" class="{% if request.path.startswith('/support') %}active{% endif %}">Support</a>
+                        <a href="/logout" class="nav-logout">Logout</a>
                         
                     {% else %}
-                        <!-- Login Link -->
-                        <a href="/login" class="{% if request.path == '/login' %}active{% endif %}">Login 🔑</a>
+                        <a href="/login" class="{% if request.path.startswith('/login') %}active{% endif %}">Login</a>
                     {% endif %}
                 </div>
 

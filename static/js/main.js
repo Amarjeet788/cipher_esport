@@ -48,6 +48,19 @@
         });
     }
 
+    function initEventSearch() {
+        const input = document.querySelector('[data-event-search]');
+        if (!input) return;
+        const cards = document.querySelectorAll('.event-card');
+        input.addEventListener('input', function () {
+            const query = input.value.trim().toLowerCase();
+            cards.forEach((card) => {
+                card.hidden = query !== '' && !card.dataset.search.toLowerCase().includes(query);
+            });
+        });
+    }
+
     initRoomTimer();
     initTabs();
+    initEventSearch();
 })();

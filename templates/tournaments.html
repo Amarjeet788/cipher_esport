@@ -10,26 +10,26 @@
     </div>
 
     <div class="tournament-filters">
-        <input type="text" placeholder="Search tournaments..." class="search-bar">
+        <label class="search-label" for="eventSearch">Find an event</label>
+        <input id="eventSearch" type="search" placeholder="Search by title, game, or mode" class="search-bar" data-event-search>
     </div>
 
     <div class="tournament-grid">
         {% for tournament in tournaments %}
-        <div class="card tournament-card">
+        <article class="card tournament-card event-card" data-search="{{ tournament.title }} {{ tournament.game }} {{ tournament.mode|default('solo') }} {{ tournament.status }}">
             <div class="card-header">
                 <h3>{{ tournament.title }}</h3>
                 <span class="badge badge-{{ tournament.status }}">{{ tournament.status }}</span>
             </div>
             <div class="card-body">
-                <p><strong>Game:</strong> {{ tournament.game }}</p>
-                <p><strong>Mode:</strong> {{ tournament.mode|default('solo')|title }}</p>
-                <p><strong>Registered Teams:</strong> {{ tournament.registered_count|default(0) }} / {{ tournament.max_teams }}</p>
-                <p><strong>Date:</strong> {{ tournament.start_date }}</p>
+                <div class="event-meta"><span>{{ tournament.game }}</span><span>{{ tournament.mode|default('solo')|title }}</span></div>
+                <div class="event-capacity"><strong>{{ tournament.registered_count|default(0) }}</strong><span>/ {{ tournament.max_teams }} teams joined</span></div>
+                <p class="event-date">Starts {{ tournament.start_date }}</p>
             </div>
             <div class="card-footer">
                 <a href="/tournament/{{ tournament.id }}" class="btn btn-full">View Details</a>
             </div>
-        </div>
+        </article>
         {% else %}
         <div class="no-data">
             <p>No tournaments scheduled yet. Check back soon!</p>
