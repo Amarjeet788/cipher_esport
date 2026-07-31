@@ -317,39 +317,9 @@ p a:hover {
 }
 
 
-/* ==========================================================================
-   3. HERO SECTION & HEADERS (Not directly used, but kept for context)
+/* ========================================================================== 
+   3. HEADERS & ACTIONS
 ========================================================================== */
-.hero {
-    padding: clamp(2rem, 5vw, 4rem) 1.25rem;
-    border-radius: var(--radius);
-    background: linear-gradient(180deg, var(--panel), transparent);
-    border: 1px solid rgba(255, 255, 255, 0.04);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 1.25rem;
-}
-
-
-.hero h1 {
-    font-size: clamp(2rem, 5vw, 3.5rem); /* Scales perfectly for mobile to PC */
-    margin: 0;
-    color: var(--text-main);
-    line-height: 1.1;
-    font-weight: 800;
-}
-
-
-.hero p {
-    color: var(--muted);
-    max-width: 700px;
-    line-height: 1.6;
-    font-size: clamp(1rem, 2vw, 1.15rem);
-}
-
-
 .hero-actions {
     display: flex;
     gap: 1rem;
@@ -363,7 +333,7 @@ p a:hover {
 /* ==========================================================================
    4. BUTTONS & UI COMPONENTS (Mobile Touch Optimized)
 ========================================================================== */
-.btn, .btn-secondary, .btn-ghost {
+.btn, .btn-ghost {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -689,7 +659,6 @@ p a:hover {
 }
 
 .support-section,
-.registered-teams,
 .room-details-card {
     width: 100%;
     overflow-wrap: anywhere;

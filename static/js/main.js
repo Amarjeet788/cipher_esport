@@ -34,7 +34,8 @@
     function initTabs() {
         document.querySelectorAll('.tab-button').forEach(function (button) {
             button.addEventListener('click', function () {
-                const shell = button.closest('.results-shell');
+                const shell = button.closest('.results-shell') || button.closest('.page-container');
+                if (!shell) return;
                 shell.querySelectorAll('.tab-button').forEach((tab) => tab.classList.remove('is-active'));
                 shell.querySelectorAll('.tab-panel').forEach((panel) => {
                     panel.classList.remove('is-active');
@@ -42,6 +43,7 @@
                 });
                 button.classList.add('is-active');
                 const panel = shell.querySelector(`#${button.dataset.tabTarget}`);
+                if (!panel) return;
                 panel.hidden = false;
                 panel.classList.add('is-active');
             });

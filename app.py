@@ -293,6 +293,15 @@ def ensure_results_table(connection):
                 INDEX idx_event_results (event_type, event_id)
             )
         """)
+        for column, definition in (
+            ('kills', 'INT DEFAULT NULL'),
+            ('placement_points', 'DECIMAL(10, 2) DEFAULT NULL'),
+            ('kill_points', 'DECIMAL(10, 2) DEFAULT NULL'),
+            ('total_points', 'DECIMAL(10, 2) DEFAULT NULL'),
+            ('prize', 'VARCHAR(100) DEFAULT NULL'),
+            ('screenshot_url', 'VARCHAR(500) DEFAULT NULL'),
+        ):
+            ensure_column(connection, 'event_results', column, definition)
         if hasattr(connection, 'commit'):
             connection.commit()
     except Error as e:
@@ -1032,6 +1041,7 @@ def match_details(match_id):
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
         match = safe_fetchone(cursor) or {}
+        mode = match.get('mode', 'solo')
 
         if request.method == 'POST':
             if not match:
@@ -1047,7 +1057,6 @@ def match_details(match_id):
             if safe_fetchone(cursor):
                 return "You have already registered for this match.", 400
 
-            mode = match.get('mode', 'solo')
             if mode == 'solo':
                 player_ign = request.form.get('player_ign', '').strip()
                 if not player_ign:
@@ -1149,7 +1158,6 @@ def match_details(match_id):
                             team_members[team_id] = []
                         team_members[team_id].append(player)
 
-            mode = match.get('mode', 'solo')
             if mode == 'solo':
                 registered_entries = [
                     {

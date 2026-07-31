@@ -34,7 +34,7 @@
         </div>
     </div>
 
-    {% if match_phase == 'upcoming' and (not user_registered or saved_ign) %}
+    {% if match_phase == 'upcoming' and not user_registered %}
     <div class="card tournament-card match-register-card">
         <div class="card-header">
             <h3>Register for this match</h3>
