@@ -26,24 +26,6 @@
         </div>
     </section>
 
-    <section class="dashboard-stats">
-        <div class="stat-card card">
-            <span class="stat-label">Teams</span>
-            <strong>{{ stats.teams }}</strong>
-            <p class="muted">Your active squads</p>
-        </div>
-        <div class="stat-card card">
-            <span class="stat-label">Events</span>
-            <strong>{{ stats.tournaments }}</strong>
-            <p class="muted">Upcoming tournaments</p>
-        </div>
-        <div class="stat-card card">
-            <span class="stat-label">Matches</span>
-            <strong>{{ stats.matches }}</strong>
-            <p class="muted">Open scrims and ladders</p>
-        </div>
-    </section>
-
     <section class="dashboard-grid">
         <div class="card quick-start-card">
             <div class="card-header">
@@ -126,5 +108,24 @@
             {% endif %}
         </div>
     </div>
+
+    <section class="dashboard-stats">
+        <div class="stat-card card">
+            <span class="stat-label">Teams</span>
+            <strong>{{ stats.teams }}</strong>
+            <p class="muted">Your active squads</p>
+        </div>
+        <div class="stat-card card">
+            <span class="stat-label">Events</span>
+            <strong>{{ stats.tournaments }}</strong>
+            <p class="muted">Upcoming tournaments</p>
+        </div>
+        <div class="stat-card card">
+            <span class="stat-label">Matches</span>
+            <strong>{{ stats.matches }}</strong>
+            <p class="muted">Open scrims and ladders</p>
+        </div>
+    </section>
+
 </div>
 {% endblock %}
