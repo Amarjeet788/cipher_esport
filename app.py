@@ -14,6 +14,9 @@ app.config.from_object(Config)
 app.secret_key = app.config['SECRET_KEY']
 load_dotenv()
 
+MAX_LIST_ITEMS = 100
+MAX_DETAIL_ITEMS = 500
+
 
 def get_db_connection():
     
@@ -468,11 +471,17 @@ def admin():
             cursor = connection.cursor(dictionary=True)
             
             # 1. Fetch Tournaments for Admin List
-            cursor.execute("SELECT * FROM tournaments ORDER BY start_date ASC")
+            cursor.execute(
+                "SELECT id, title, game, entry_fee, max_teams, start_date, status, room_id, room_pass "
+                f"FROM tournaments ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
+            )
             tournaments = safe_fetchall(cursor)
 
             # 2. Fetch Matches for Admin List
-            cursor.execute("SELECT * FROM matches ORDER BY start_date ASC")
+            cursor.execute(
+                "SELECT id, title, game, mode, entry_fee, max_participants, start_date, status, room_id, room_pass "
+                f"FROM matches ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
+            )
             matches = safe_fetchall(cursor)
 
         finally:
@@ -785,7 +794,10 @@ def get_tournaments():
     cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT * FROM tournaments ORDER BY start_date ASC")
+        cursor.execute(
+            "SELECT id, title, game, entry_fee, max_teams, start_date, status, room_id, room_pass "
+            f"FROM tournaments ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
+        )
         tournaments = cursor.fetchall()
         return jsonify(tournaments)
     except Error as e:
@@ -835,7 +847,11 @@ def create_team():
     try:
         ensure_team_tables(connection)
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT id, username, email FROM users WHERE id != %s ORDER BY username", (session['user_id'],))
+        cursor.execute(
+            "SELECT id, username, email FROM users WHERE id != %s ORDER BY username "
+            f"LIMIT {MAX_LIST_ITEMS}",
+            (session['user_id'],),
+        )
         users = safe_fetchall(cursor)
     finally:
         if cursor:
@@ -891,15 +907,20 @@ def team_details(team_id):
             connection.commit()
             return redirect(url_for('team_details', team_id=team_id))
 
-        cursor.execute("""
+        cursor.execute(f"""
             SELECT tm.user_id, tm.status, u.username, u.email
             FROM team_members tm JOIN users u ON u.id = tm.user_id
             WHERE tm.team_id = %s ORDER BY tm.status = 'accepted' DESC, u.username
+            LIMIT {MAX_DETAIL_ITEMS}
         """, (team_id,))
         members = safe_fetchall(cursor)
         users = []
         if is_captain:
-            cursor.execute("SELECT id, username, email FROM users WHERE id != %s ORDER BY username", (team['captain_id'],))
+            cursor.execute(
+                "SELECT id, username, email FROM users WHERE id != %s ORDER BY username "
+                f"LIMIT {MAX_LIST_ITEMS}",
+                (team['captain_id'],),
+            )
             users = safe_fetchall(cursor)
         return render_template('team.html', team=team, members=members, users=users, is_captain=is_captain)
     finally:
@@ -918,7 +939,12 @@ def notifications():
     try:
         ensure_team_tables(connection)
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT * FROM notifications WHERE user_id = %s ORDER BY created_at DESC", (session['user_id'],))
+        cursor.execute(
+            "SELECT id, notification_type, message, team_id, created_at "
+            "FROM notifications WHERE user_id = %s ORDER BY created_at DESC "
+            f"LIMIT {MAX_LIST_ITEMS}",
+            (session['user_id'],),
+        )
         items = safe_fetchall(cursor)
         return render_template('notifications.html', notifications=items)
     finally:
@@ -999,7 +1025,10 @@ def matches():
     cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT * FROM matches ORDER BY start_date ASC")
+        cursor.execute(
+            "SELECT id, title, game, mode, entry_fee, max_participants, start_date, status, room_id, room_pass "
+            f"FROM matches ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
+        )
         all_matches = safe_fetchall(cursor)
 
         for match in all_matches:
@@ -1105,7 +1134,7 @@ def match_details(match_id):
         if match:
             ensure_results_table(connection)
             cursor.execute(
-                    "SELECT rank_position, participant, score, notes, kills, placement_points, kill_points, total_points, prize, screenshot_url FROM event_results WHERE event_type = 'match' AND event_id = %s ORDER BY rank_position ASC, id ASC",
+                f"SELECT rank_position, participant, score, notes, kills, placement_points, kill_points, total_points, prize, screenshot_url FROM event_results WHERE event_type = 'match' AND event_id = %s ORDER BY rank_position ASC, id ASC LIMIT {MAX_DETAIL_ITEMS}",
                 (match_id,)
             )
             results = safe_fetchall(cursor)
@@ -1119,7 +1148,7 @@ def match_details(match_id):
                 user_registered = False
 
             cursor.execute(
-                """
+                f"""
                 SELECT
                     r.user_id,
                     u.username,
@@ -1131,6 +1160,7 @@ def match_details(match_id):
                 LEFT JOIN users AS u ON u.id = r.user_id
                 WHERE r.match_id = %s
                 ORDER BY COALESCE(r.team_name, r.player_ign), r.player_slot
+                LIMIT {MAX_DETAIL_ITEMS}
                 """,
                 (match_id,)
             )
@@ -1265,10 +1295,11 @@ def register_team_for_tournament(tournament_id):
             return "Tournament not found", 404
         if event_phase(tournament) != 'upcoming':
             return "Registration is only open more than 15 minutes before the tournament starts.", 400
-        cursor.execute("""
+        cursor.execute(f"""
             SELECT DISTINCT t.id, t.team_name
             FROM teams t JOIN team_members tm ON tm.team_id = t.id
             WHERE tm.user_id = %s AND tm.status = 'accepted'
+            LIMIT {MAX_LIST_ITEMS}
         """, (user_id,))
         user_teams = safe_fetchall(cursor)
         
@@ -1338,25 +1369,31 @@ def profile():
             cursor.execute("SELECT id, username, email, created_at, freefire_ign, pubg_ign FROM users WHERE id = %s", (user_id,))
             user = safe_fetchone(cursor)
 
-            cursor.execute("SELECT id, team_name, game_preference FROM teams WHERE captain_id = %s ORDER BY created_at DESC", (user_id,))
+            cursor.execute(
+                "SELECT id, team_name, game_preference FROM teams WHERE captain_id = %s "
+                f"ORDER BY created_at DESC LIMIT {MAX_LIST_ITEMS}",
+                (user_id,),
+            )
             teams = cursor.fetchall()
 
-            cursor.execute("""
+            cursor.execute(f"""
                 SELECT t.title, t.status, tm.team_name
                 FROM tournament_registrations tr
                 JOIN tournaments t ON tr.tournament_id = t.id
                 LEFT JOIN teams tm ON tr.team_id = tm.id
                 WHERE tr.user_id = %s
                 ORDER BY t.start_date DESC
+                LIMIT {MAX_LIST_ITEMS}
             """, (user_id,))
             tournament_registrations = safe_fetchall(cursor)
 
-            cursor.execute("""
+            cursor.execute(f"""
                 SELECT m.title, m.status, mr.player_ign
                 FROM match_registrations mr
                 JOIN matches m ON mr.match_id = m.id
                 WHERE mr.user_id = %s
                 ORDER BY m.start_date DESC
+                LIMIT {MAX_LIST_ITEMS}
             """, (user_id,))
             match_registrations = safe_fetchall(cursor)
         finally:
@@ -1388,21 +1425,23 @@ def support():
         cursor = None
         try:
             cursor = connection.cursor(dictionary=True)
-            cursor.execute("""
+            cursor.execute(f"""
                 SELECT st.id, st.subject, st.description, st.status, st.reported_at
                 FROM support_tickets st
                 WHERE st.user_id = %s
                 ORDER BY st.reported_at DESC
+                LIMIT {MAX_LIST_ITEMS}
             """, (user_id,))
             tickets = cursor.fetchall()
 
             for ticket in tickets:
-                cursor.execute("""
+                cursor.execute(f"""
                     SELECT r.id, r.message, r.created_at, u.username
                     FROM support_ticket_replies r
                     JOIN users u ON r.user_id = u.id
                     WHERE r.ticket_id = %s
                     ORDER BY r.created_at ASC
+                    LIMIT {MAX_DETAIL_ITEMS}
                 """, (ticket['id'],))
                 ticket['replies'] = cursor.fetchall()
         finally:
@@ -1424,21 +1463,23 @@ def admin_support():
         cursor = None
         try:
             cursor = connection.cursor(dictionary=True)
-            cursor.execute("""
+            cursor.execute(f"""
                 SELECT st.id, st.subject, st.status, st.reported_at, u.username, st.description
                 FROM support_tickets st
                 JOIN users u ON st.user_id = u.id
                 ORDER BY st.reported_at DESC
+                LIMIT {MAX_LIST_ITEMS}
             """)
             tickets = cursor.fetchall()
 
             for ticket in tickets:
-                cursor.execute("""
+                cursor.execute(f"""
                     SELECT r.id, r.message, r.created_at, u.username
                     FROM support_ticket_replies r
                     JOIN users u ON r.user_id = u.id
                     WHERE r.ticket_id = %s
                     ORDER BY r.created_at ASC
+                    LIMIT {MAX_DETAIL_ITEMS}
                 """, (ticket['id'],))
                 ticket['replies'] = cursor.fetchall()
         finally:
@@ -1527,7 +1568,7 @@ def teams_list():
                 FROM teams t
                 JOIN users u ON t.captain_id = u.id
             """
-            cursor.execute(query)
+            cursor.execute(query + f" LIMIT {MAX_LIST_ITEMS}")
             teams = cursor.fetchall()
         finally:
             if cursor:
@@ -1558,10 +1599,11 @@ def tournament_details(tournament_id):
                     (tournament_id,)
                 )
                 results = safe_fetchall(cursor)
-                cursor.execute("""
+                cursor.execute(f"""
                     SELECT t.team_name FROM teams t
                     JOIN tournament_registrations tr ON t.id = tr.team_id
                     WHERE tr.tournament_id = %s
+                    LIMIT {MAX_DETAIL_ITEMS}
                 """, (tournament_id,))
                 registered_teams = safe_fetchall(cursor)
 
