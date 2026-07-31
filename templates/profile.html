@@ -5,87 +5,90 @@
 {% block content %}
 <div class="page-container">
     <div class="page-header">
-        <h1>My Profile</h1>
-        <p class="muted">Overview of your account, tournament registrations, and match entries.</p>
-    </div>
-
-    <div class="card tournament-card" style="margin-bottom: 1.5rem;">
-        <div class="card-header">
-            <h3>Account Details</h3>
-        </div>
-        <div class="card-body">
-            <p><strong>Username:</strong> {{ user.username }}</p>
-            <p><strong>Email:</strong> {{ user.email }}</p>
-            <p><strong>Joined:</strong> {{ user.created_at }}</p>
+        <div>
+            <span class="eyebrow">Player workspace</span>
+            <h1>My profile</h1>
+            <p class="muted">Your account, saved player names, and event history.</p>
         </div>
     </div>
 
-    <div class="card tournament-card" style="margin-bottom: 1.5rem;">
-        <div class="card-header">
-            <h3>Saved In-Game Names</h3>
+    <section class="profile-hero">
+        <div class="profile-identity">
+            <div class="profile-avatar">{{ user.username[:1]|upper }}</div>
+            <div>
+                <span class="eyebrow">Signed-in player</span>
+                <h2>{{ user.username }}</h2>
+                <p class="muted">{{ user.email }}</p>
+            </div>
         </div>
-        <div class="card-body">
-            <form method="POST" class="match-registration-form">
-                <label for="freefire_ign">Free Fire IGN</label>
-                <input type="text" id="freefire_ign" name="freefire_ign" value="{{ user.freefire_ign or '' }}" placeholder="Your Free Fire IGN">
-
-                <label for="pubg_ign">PUBG IGN</label>
-                <input type="text" id="pubg_ign" name="pubg_ign" value="{{ user.pubg_ign or '' }}" placeholder="Your PUBG IGN">
-
-                <button type="submit" class="btn">Save IGNs</button>
-            </form>
+        <div class="profile-joined">
+            <span class="eyebrow">Member since</span>
+            <strong>{{ user.created_at }}</strong>
         </div>
+    </section>
+
+    <div class="profile-grid">
+        <section class="card profile-panel">
+            <div class="card-header">
+                <span class="eyebrow">Game identity</span>
+                <h3>Saved in-game names</h3>
+                <p class="muted">Keep your registration details ready for every event.</p>
+            </div>
+            <div class="card-body">
+                <form method="POST" class="profile-ign-form">
+                    <label for="freefire_ign">Free Fire IGN</label>
+                    <input type="text" id="freefire_ign" name="freefire_ign" value="{{ user.freefire_ign or '' }}" placeholder="Add your Free Fire name">
+
+                    <label for="pubg_ign">PUBG IGN</label>
+                    <input type="text" id="pubg_ign" name="pubg_ign" value="{{ user.pubg_ign or '' }}" placeholder="Add your PUBG name">
+
+                    <button type="submit" class="btn">Save player names</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="card profile-panel profile-teams">
+            <div class="card-header">
+                <span class="eyebrow">Team management</span>
+                <h3>My teams <span class="count-mark">{{ teams|length }}</span></h3>
+            </div>
+            <div class="card-body">
+                {% if teams %}
+                <div class="profile-list">
+                    {% for team in teams %}
+                    <div class="profile-list-item"><strong>{{ team.team_name }}</strong><span>{{ team.game_preference }}</span></div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="muted">No teams created yet.</p>
+                {% endif %}
+                <a href="/create-team" class="btn-ghost profile-secondary-action">Create a team</a>
+            </div>
+        </section>
     </div>
 
-    <div class="card tournament-card" style="margin-bottom: 1.5rem;">
+    <section class="card profile-history">
         <div class="card-header">
-            <h3>My Teams</h3>
-        </div>
-        <div class="card-body">
-            {% if teams %}
-            <ul>
-                {% for team in teams %}
-                <li>{{ team.team_name }} — {{ team.game_preference }}</li>
-                {% endfor %}
-            </ul>
-            {% else %}
-            <p class="muted">No teams created yet.</p>
-            {% endif %}
-        </div>
-    </div>
-
-    <div class="card tournament-card" style="margin-bottom: 1.5rem;">
-        <div class="card-header">
-            <h3>Tournament Registrations</h3>
+            <span class="eyebrow">Event history</span>
+            <h3>Tournament registrations</h3>
         </div>
         <div class="card-body">
             {% if tournament_registrations %}
-            <ul>
-                {% for reg in tournament_registrations %}
-                <li>{{ reg.title }} — {{ reg.status }} — Team: {{ reg.team_name }}</li>
-                {% endfor %}
-            </ul>
-            {% else %}
-            <p class="muted">No tournament registrations yet.</p>
-            {% endif %}
+            <div class="table-scroll"><table class="registered-table profile-table"><thead><tr><th>Tournament</th><th>Team</th><th>Status</th></tr></thead><tbody>{% for reg in tournament_registrations %}<tr><td>{{ reg.title }}</td><td>{{ reg.team_name or '-' }}</td><td><span class="badge badge-{{ reg.status }}">{{ reg.status }}</span></td></tr>{% endfor %}</tbody></table></div>
+            {% else %}<p class="muted">No tournament registrations yet.</p>{% endif %}
         </div>
-    </div>
+    </section>
 
-    <div class="card tournament-card">
+    <section class="card profile-history">
         <div class="card-header">
+            <span class="eyebrow">Event history</span>
             <h3>Match Registrations</h3>
         </div>
         <div class="card-body">
             {% if match_registrations %}
-            <ul>
-                {% for reg in match_registrations %}
-                <li>{{ reg.title }} — {{ reg.status }} — {{ reg.player_ign }}</li>
-                {% endfor %}
-            </ul>
-            {% else %}
-            <p class="muted">No match registrations yet.</p>
-            {% endif %}
+            <div class="table-scroll"><table class="registered-table profile-table"><thead><tr><th>Match</th><th>Player name</th><th>Status</th></tr></thead><tbody>{% for reg in match_registrations %}<tr><td>{{ reg.title }}</td><td>{{ reg.player_ign }}</td><td><span class="badge badge-{{ reg.status }}">{{ reg.status }}</span></td></tr>{% endfor %}</tbody></table></div>
+            {% else %}<p class="muted">No match registrations yet.</p>{% endif %}
         </div>
-    </div>
+    </section>
 </div>
 {% endblock %}
