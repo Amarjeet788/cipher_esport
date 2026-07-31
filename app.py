@@ -28,13 +28,15 @@ def get_db_connection():
 
     if app.config['DB_NAME'] == 'defaultdb':
         kwargs['port'] = app.config['DB_PORT']
-        kwargs['ssl_ca'] = temp_ca_path
         kwargs['ssl_verify_cert'] = True
         ca_cert_content = app.config['SSL_CA']
         with tempfile.NamedTemporaryFile(mode="w+", delete=False, suffix=".pem") as temp_ca:
             temp_ca.write(ca_cert_content)
             temp_ca.flush()
             temp_ca_path = temp_ca.name
+
+        kwargs['ssl_ca'] = temp_ca_path
+        
 
     try:
         connection = mysql.connector.connect(**kwargs)
