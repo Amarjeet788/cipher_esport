@@ -487,10 +487,11 @@ def home():
 @login_required
 @admin_required
 def admin():
-    """Renders the admin dashboard, fetching tournaments and matches."""
+    """Renders the admin dashboard, fetching tournaments, matches, and teams."""
     connection = get_db_connection()
     tournaments = []
     matches = []
+    teams = []
 
     if connection:
         cursor = None
@@ -500,17 +501,25 @@ def admin():
             
             # 1. Fetch Tournaments for Admin List
             cursor.execute(
-                "SELECT id, title, game, entry_fee, max_teams, start_date, status, room_id, room_pass "
+                "SELECT id, title, game, max_teams, start_date, status, room_id, room_pass "
                 f"FROM tournaments ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
             )
             tournaments = safe_fetchall(cursor)
 
             # 2. Fetch Matches for Admin List
             cursor.execute(
-                "SELECT id, title, game, mode, entry_fee, max_participants, start_date, status, room_id, room_pass "
+                "SELECT id, title, game, mode, max_participants, start_date, status, room_id, room_pass "
                 f"FROM matches ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
             )
             matches = safe_fetchall(cursor)
+
+            # 3. Fetch Teams for Admin List
+            cursor.execute(
+                "SELECT t.id, t.team_name, u.username, t.game_preference "
+                "FROM teams t JOIN users u ON u.id = t.captain_id "
+                f"ORDER BY t.created_at DESC LIMIT {MAX_LIST_ITEMS}"
+            )
+            teams = safe_fetchall(cursor)
 
         finally:
             if cursor:
@@ -520,9 +529,10 @@ def admin():
         # Handle database connection failure gracefully
         tournaments = []
         matches = []
+        teams = []
 
     # Pass the fetched data to admin.html
-    return render_template('admin.html', tournaments=tournaments, matches=matches)
+    return render_template('admin.html', tournaments=tournaments, matches=matches, teams=teams)
 
 
 @app.route('/admin/results', methods=['POST'])
@@ -824,7 +834,7 @@ def get_tournaments():
         sync_match_statuses(connection)
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
-            "SELECT id, title, game, entry_fee, max_teams, start_date, status, room_id, room_pass "
+            "SELECT id, title, game, max_teams, start_date, status, room_id, room_pass "
             f"FROM tournaments ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
         )
         tournaments = cursor.fetchall()
@@ -1056,7 +1066,7 @@ def matches():
     try:
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
-            "SELECT id, title, game, mode, entry_fee, max_participants, start_date, status, room_id, room_pass "
+            "SELECT id, title, game, mode, max_participants, start_date, status, room_id, room_pass "
             f"FROM matches ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
         )
         all_matches = safe_fetchall(cursor)
@@ -1665,6 +1675,7 @@ def tournament_details(tournament_id):
     )
 
 @app.route('/tournaments')
+@login_required
 def tournaments():
     """Fetches all tournaments from the database and displays them."""
     connection = get_db_connection()
