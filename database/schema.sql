@@ -82,7 +82,6 @@ CREATE TABLE IF NOT EXISTS matches (
     title VARCHAR(100) NOT NULL,
     game ENUM('PUBG', 'FreeFire') NOT NULL,
     mode ENUM('solo', 'duo', 'squad') NOT NULL,
-    entry_fee DECIMAL(10, 2) DEFAULT 0.00,
     max_participants INT NOT NULL,
     start_date DATETIME NOT NULL,
     room_id VARCHAR(100) DEFAULT NULL,
