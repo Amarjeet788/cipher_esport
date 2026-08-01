@@ -27,6 +27,12 @@ os.makedirs(app.config['RESULT_UPLOAD_FOLDER'], exist_ok=True)
 
 ALLOWED_RESULT_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+
+
+def current_ist():
+    """Return the current IST time as a naive value for DB DATETIME fields."""
+    return datetime.datetime.now(IST).replace(tzinfo=None)
 
 
 def room_cipher():
@@ -149,6 +155,9 @@ def get_db_connection():
 
     try:
         connection = mysql.connector.connect(**kwargs)
+        cursor = connection.cursor()
+        cursor.execute("SET time_zone = '+05:30'")
+        cursor.close()
         return connection
     except Error as e:
         print(f"Error connecting to MySQL: {e}")
@@ -194,7 +203,7 @@ def format_datetime_for_input(value):
 
 def event_phase(event, now=None):
     """Classify an event for registration and room-management windows."""
-    now = now or datetime.datetime.now()
+    now = now or current_ist()
     start_value = (event or {}).get('start_date')
     if isinstance(start_value, datetime.datetime):
         start_date = start_value
@@ -220,7 +229,7 @@ def refresh_match_status(match, now=None):
 
 def refresh_match_statuses(connection, matches, now=None):
     """Refresh fetched match statuses and persist any time-based changes."""
-    now = now or datetime.datetime.now()
+    now = now or current_ist()
     cursor = None
     try:
         cursor = connection.cursor()
@@ -267,7 +276,7 @@ def sync_match_statuses(connection):
 
 def build_tournament_roadmap(tournament, has_results=False, now=None):
     """Build the public lifecycle roadmap without storing derived state."""
-    now = now or datetime.datetime.now()
+    now = now or current_ist()
     start_value = tournament.get('start_date') if tournament else None
     start_date = None
     if isinstance(start_value, datetime.datetime):
@@ -614,7 +623,7 @@ def home():
 
             cursor.execute(
                 "SELECT COUNT(*) AS total FROM matches WHERE start_date > %s - INTERVAL 30 MINUTE",
-                (datetime.datetime.now(),)
+                (current_ist(),)
             )
             match_row = safe_fetchone(cursor)
             if match_row:
