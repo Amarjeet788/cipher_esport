@@ -16,7 +16,7 @@
 <body>
     <header>
         <nav>
-        <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">☰</button>
+        <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navMenu">☰</button>
             <a href="/" class="logo"><span class="logo-mark">C</span><span>Cipher Esport</span></a>
                 <div class="nav-menu" id="navMenu">
                     <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home</a>
@@ -49,16 +49,5 @@
         <p>&copy; 2026 Cipher Esport. All rights reserved. ✨</p>
     </footer>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-    <script>
-        (function(){
-            const toggle = document.getElementById('navToggle');
-            const menu = document.getElementById('navMenu');
-            if(toggle && menu){
-                toggle.addEventListener('click', ()=>{
-                    menu.classList.toggle('open');
-                });
-            }
-        })();
-    </script>
 </body>
 </html>

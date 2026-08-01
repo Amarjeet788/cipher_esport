@@ -31,6 +31,30 @@
         window.setInterval(update, 1000);
     }
 
+    function initNavigation() {
+        const toggle = document.getElementById('navToggle');
+        const menu = document.getElementById('navMenu');
+        if (!toggle || !menu) return;
+
+        function closeMenu() {
+            menu.classList.remove('open');
+            toggle.setAttribute('aria-expanded', 'false');
+        }
+
+        toggle.addEventListener('click', function () {
+            const isOpen = menu.classList.toggle('open');
+            toggle.setAttribute('aria-expanded', String(isOpen));
+        });
+
+        menu.addEventListener('click', function (event) {
+            if (event.target.closest('a')) closeMenu();
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') closeMenu();
+        });
+    }
+
     function initTabs() {
         document.querySelectorAll('.tab-button').forEach(function (button) {
             button.addEventListener('click', function () {
@@ -63,6 +87,7 @@
     }
 
     initRoomTimer();
+    initNavigation();
     initTabs();
     initEventSearch();
 })();

@@ -38,6 +38,7 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    overflow-x: hidden;
 }
 
 
@@ -588,6 +589,14 @@ p a:hover {
     border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+.dashboard-list-item > div {
+    min-width: 0;
+}
+
+.dashboard-list-item strong {
+    overflow-wrap: anywhere;
+}
+
 .dashboard-list-item:hover {
     background: rgba(79, 172, 254, 0.12);
 }
@@ -607,7 +616,7 @@ p a:hover {
 }
 
 
-.card:hover, .tournament-card:hover {
+.tournament-card:hover {
     transform: translateY(-4px);
     border-color: var(--accent-1);
 }
@@ -621,6 +630,11 @@ p a:hover {
     /* Added subtle separation for FAQ titles */
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     padding-bottom: 0.75rem;
+}
+
+:is(a, button, input, select, textarea):focus-visible {
+    outline: 3px solid rgba(245, 184, 91, 0.8);
+    outline-offset: 3px;
 }
 
 
@@ -766,6 +780,11 @@ p a:hover {
         width: 100%;
     }
 
+    .hero-actions .btn,
+    .hero-actions .btn-ghost {
+        width: 100%;
+    }
+
     .dashboard-hero {
         flex-direction: column;
     }
@@ -789,4 +808,8 @@ p a:hover {
     .roadmap-stage { min-height: 0; display: flex; gap: 0.75rem; align-items: flex-start; }
     .roadmap-stage:not(:last-child)::after { top: auto; right: auto; bottom: -0.75rem; left: 1.35rem; width: 1px; height: 0.75rem; }
     .roadmap-marker { flex: 0 0 28px; margin-bottom: 0; }
+
+    .dashboard-list-item {
+        align-items: flex-start;
+    }
 }
