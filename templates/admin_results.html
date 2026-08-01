@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Results{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>Upload results</h1>
+        <p class="muted">Publish one placement for a finished match or tournament.</p>
+    </div>
+
+    {% if finished_matches or finished_tournaments %}
+    <div class="card section-card result-upload-card">
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('upload_result') }}" enctype="multipart/form-data" class="result-upload-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="result-form-grid">
+                    <label>Event type
+                        <select name="event_type" required>
+                            {% if finished_matches %}<option value="match">Match</option>{% endif %}
+                            {% if finished_tournaments %}<option value="tournament">Tournament</option>{% endif %}
+                        </select>
+                    </label>
+                    <label>Event
+                        <select name="event_id" required>
+                            {% for match in finished_matches %}<option value="{{ match.id }}">Match {{ match.id }} - {{ match.title }}</option>{% endfor %}
+                            {% for tournament in finished_tournaments %}<option value="{{ tournament.id }}">Tournament {{ tournament.id }} - {{ tournament.title }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <label>Place<input type="number" name="rank_position" min="1" required></label>
+                    <label>Participant<input type="text" name="participant" maxlength="150" required></label>
+                    <label>Score<input type="text" name="score" maxlength="50"></label>
+                    <label>Kills<input type="number" name="kills" min="0"></label>
+                    <label>Placement points<input type="number" step="0.01" name="placement_points" min="0"></label>
+                    <label>Kill points<input type="number" step="0.01" name="kill_points" min="0"></label>
+                    <label>Total points<input type="number" step="0.01" name="total_points" min="0"></label>
+                    <label>Prize<input type="text" name="prize" maxlength="100"></label>
+                    <label>Screenshot<input type="file" name="screenshot" accept="image/jpeg,image/png,image/webp"></label>
+                </div>
+                <button type="submit" class="btn">Publish result</button>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <div class="card section-card"><div class="card-body"><p class="muted">There are no finished events ready for results yet.</p></div></div>
+    {% endif %}
+</div>
+{% endblock %}

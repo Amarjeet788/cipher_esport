@@ -677,10 +677,42 @@ def admin():
     )
 
 
-@app.route('/admin/results', methods=['POST'])
+@app.route('/admin/results', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def upload_result():
+    if request.method == 'GET':
+        connection = get_db_connection()
+        if not connection:
+            return "Database connection failure.", 500
+        cursor = None
+        try:
+            sync_match_statuses(connection)
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute(
+                "SELECT id, title, game, mode, start_date FROM matches ORDER BY start_date DESC LIMIT %s",
+                (MAX_LIST_ITEMS,)
+            )
+            matches = safe_fetchall(cursor)
+            for match in matches:
+                match['phase'] = event_phase(match)
+            cursor.execute(
+                "SELECT id, title, game, start_date FROM tournaments ORDER BY start_date DESC LIMIT %s",
+                (MAX_LIST_ITEMS,)
+            )
+            tournaments = safe_fetchall(cursor)
+            for tournament in tournaments:
+                tournament['phase'] = event_phase(tournament)
+            return render_template(
+                'admin_results.html',
+                finished_matches=[match for match in matches if match['phase'] == 'finished'],
+                finished_tournaments=[tournament for tournament in tournaments if tournament['phase'] == 'finished'],
+            )
+        finally:
+            if cursor:
+                cursor.close()
+            connection.close()
+
     event_type = request.form.get('event_type', '').strip()
     event_id = request.form.get('event_id', '').strip()
     rank_position = request.form.get('rank_position', '').strip()

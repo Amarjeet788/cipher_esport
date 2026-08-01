@@ -10,6 +10,14 @@
         <p class="muted">Manage all tournament and match data.</p>
     </div>
 
+    <nav class="admin-action-nav" aria-label="Admin actions">
+        <a class="btn" href="{{ url_for('create_match') }}">Create match</a>
+        <a class="btn btn-ghost" href="{{ url_for('create_tournament') }}">Create tournament</a>
+        <a class="btn btn-ghost" href="#match-management">Update live rooms</a>
+        <a class="btn btn-ghost" href="{{ url_for('upload_result') }}">Upload results</a>
+        <a class="btn btn-ghost" href="{{ url_for('admin_support') }}">Support tickets</a>
+    </nav>
+
     <div class="dashboard-sections">
 
     <!-- Result Upload Section -->
@@ -99,16 +107,11 @@
 
 
     <!-- Match Management Section -->
-    <div class="card section-card" style="margin-bottom: 2rem;">
+    <div id="match-management" class="card section-card" style="margin-bottom: 2rem;">
         <div class="card-header">
             <h3 class="accent-text">Matches</h3>
         </div>
         
-        <!-- Create Match Button -->
-        <div style="margin-bottom: 1.5rem;">
-            <a href="/admin/create-match" class="btn btn-full">Create New Match</a>
-        </div>
-
         <!-- Match List Table -->
         <div class="card-body">
             {% if matches %}
