@@ -43,25 +43,34 @@
         <div class="card-body">
             <form method="POST" class="match-registration-form">
                 {% if match.mode == 'solo' %}
-                <label for="player_ign">Your IGN</label>
-                <input type="text" id="player_ign" name="player_ign" value="{{ saved_ign or '' }}" placeholder="Enter your in-game name" required>
+                <div class="registration-field registration-field-solo">
+                    <span class="registration-field-label">Player identity</span>
+                    <label for="player_ign">Your IGN</label>
+                    <input type="text" id="player_ign" name="player_ign" value="{{ saved_ign or '' }}" placeholder="Enter your in-game name" required>
+                </div>
                 {% else %}
-                <label for="team_id">Team</label>
-                <select id="team_id" name="team_id" required><option value="">Choose an accepted team</option>{% for team in user_teams %}<option value="{{ team.id }}">{{ team.team_name }}</option>{% endfor %}</select>
+                <div class="registration-field registration-team-field">
+                    <span class="registration-field-label">01 / Team</span>
+                    <label for="team_id">Choose your team</label>
+                    <select id="team_id" name="team_id" required><option value="">Choose an accepted team</option>{% for team in user_teams %}<option value="{{ team.id }}">{{ team.team_name }}</option>{% endfor %}</select>
+                    <p class="registration-hint">Only teams accepted for this match can be selected.</p>
+                </div>
                 {% endif %}
 
                 {% if match.mode == 'duo' %}
-                <div class="player-input-grid">
-                    <div>
-                        <label for="player_ids">Players</label>
-                        <select id="player_ids" name="player_ids" multiple required>{% for team in user_teams %}{% for player in team_members[team.id] %}<option value="{{ player.user_id }}">{{ player.username }}</option>{% endfor %}{% endfor %}</select>
-                    </div>
-                    <p class="muted">Choose exactly two players from the selected team.</p>
+                <div class="registration-field registration-player-field">
+                    <span class="registration-field-label">02 / Players</span>
+                    <label for="player_ids">Select players</label>
+                    <select id="player_ids" name="player_ids" multiple required>{% for team in user_teams %}{% for player in team_members[team.id] %}<option value="{{ player.user_id }}">{{ player.username }}</option>{% endfor %}{% endfor %}</select>
+                    <p class="registration-hint">Choose exactly two players from the selected team.</p>
                 </div>
                 {% elif match.mode == 'squad' %}
-                <label for="player_ids">Players</label>
-                <select id="player_ids" name="player_ids" multiple required>{% for team in user_teams %}{% for player in team_members[team.id] %}<option value="{{ player.user_id }}">{{ player.username }}</option>{% endfor %}{% endfor %}</select>
-                <p class="muted">Choose exactly four players from the selected team.</p>
+                <div class="registration-field registration-player-field">
+                    <span class="registration-field-label">02 / Players</span>
+                    <label for="player_ids">Select players</label>
+                    <select id="player_ids" name="player_ids" multiple required>{% for team in user_teams %}{% for player in team_members[team.id] %}<option value="{{ player.user_id }}">{{ player.username }}</option>{% endfor %}{% endfor %}</select>
+                    <p class="registration-hint">Choose exactly four players from the selected team.</p>
+                </div>
                 {% endif %}
 
                 <button type="submit" class="btn btn-full">Register</button>
@@ -121,7 +130,7 @@
         <div id="match-results" class="tab-panel" role="tabpanel" hidden>
             <div class="card-header"><h3>Match results</h3></div>
             <div class="card-body">
-                {% if results %}<div class="table-scroll"><table class="registered-table result-table"><thead><tr><th>Place</th><th>Participant</th><th>Score</th><th>Kills</th><th>Placement pts</th><th>Kill pts</th><th>Total</th><th>Prize</th><th>Notes</th></tr></thead><tbody>{% for result in results %}<tr><td>#{{ result.rank_position }}</td><td>{{ result.participant }}</td><td>{{ result.score or '-' }}</td><td>{{ result.kills if result.kills is not none else '-' }}</td><td>{{ result.placement_points if result.placement_points is not none else '-' }}</td><td>{{ result.kill_points if result.kill_points is not none else '-' }}</td><td>{{ result.total_points if result.total_points is not none else '-' }}</td><td>{{ result.prize or '-' }}</td><td>{{ result.notes or '-' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">Results will appear here after the match is complete.</p>{% endif %}
+                {% if results %}<div class="table-scroll"><table class="registered-table result-table"><thead><tr><th>Place</th><th>Participant</th><th>Score</th><th>Kills</th><th>Placement pts</th><th>Kill pts</th><th>Total</th><th>Prize</th></tr></thead><tbody>{% for result in results %}<tr><td>#{{ result.rank_position }}</td><td>{{ result.participant }}</td><td>{{ result.score or '-' }}</td><td>{{ result.kills if result.kills is not none else '-' }}</td><td>{{ result.placement_points if result.placement_points is not none else '-' }}</td><td>{{ result.kill_points if result.kill_points is not none else '-' }}</td><td>{{ result.total_points if result.total_points is not none else '-' }}</td><td>{{ result.prize or '-' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">Results will appear here after the match is complete.</p>{% endif %}
             </div>
         </div>
     </div>

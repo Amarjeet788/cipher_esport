@@ -44,12 +44,14 @@
             <option value="Finished" {% if match.status == 'Finished' %}selected{% endif %}>Finished</option>
         </select>
 
+        {% if match.phase == 'ongoing' %}
         <!-- Room Details (Optional) -->
         <label for="room_id" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Custom Room ID (Optional)</label>
         <input type="text" id="room_id" name="room_id" value="{{ match.room_id or '' }}">
 
         <label for="room_pass" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Custom Room Password (Optional)</label>
         <input type="text" id="room_pass" name="room_pass" value="{{ match.room_pass or '' }}">
+        {% endif %}
 
         <button type="submit" class="btn btn-full">Save Changes</button>
     </form>

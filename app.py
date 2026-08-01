@@ -512,6 +512,11 @@ def admin():
                 f"FROM matches ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
             )
             matches = safe_fetchall(cursor)
+            for match in matches:
+                match['phase'] = event_phase(match)
+                match['status'] = match['phase'].title()
+
+            finished_matches = [match for match in matches if match['phase'] == 'finished']
 
             # 3. Fetch Teams for Admin List
             cursor.execute(
@@ -532,7 +537,13 @@ def admin():
         teams = []
 
     # Pass the fetched data to admin.html
-    return render_template('admin.html', tournaments=tournaments, matches=matches, teams=teams)
+    return render_template(
+        'admin.html',
+        tournaments=tournaments,
+        matches=matches,
+        finished_matches=finished_matches if connection else [],
+        teams=teams,
+    )
 
 
 @app.route('/admin/results', methods=['POST'])
@@ -761,6 +772,10 @@ def edit_match(match_id):
             if not match:
                 return "Match not found", 404
 
+            sync_match_statuses(connection)
+            match['phase'] = event_phase(match)
+            match['status'] = match['phase'].title()
+
             if match.get('start_date'):
                 match['start_date'] = format_datetime_for_input(match['start_date'])
 
@@ -790,13 +805,14 @@ def edit_match(match_id):
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT start_date, status FROM matches WHERE id = %s", (match_id,))
             current = safe_fetchone(cursor) or {}
-            if event_phase(current) == 'ongoing':
+            current_phase = event_phase(current)
+            if current_phase == 'ongoing':
                 cursor.close()
                 cursor = connection.cursor()
                 cursor.execute("UPDATE matches SET room_id = %s, room_pass = %s WHERE id = %s", (room_id, room_pass, match_id))
                 connection.commit()
                 return redirect(url_for('matches'))
-            if event_phase(current) == 'finished':
+            if current_phase == 'finished':
                 return "This match is finished. Upload results instead of editing event details.", 400
             cursor.close()
 
