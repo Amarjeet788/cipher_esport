@@ -11,6 +11,17 @@ def test_event_phase_uses_match_status_windows():
     assert app_module.event_phase({"start_date": start}, start + datetime.timedelta(minutes=30, seconds=1)) == "finished"
 
 
+def test_refresh_match_status_updates_fetched_match():
+    start = datetime.datetime(2026, 7, 31, 12, 0)
+    match = {"start_date": start, "status": "Upcoming"}
+
+    result = app_module.refresh_match_status(match, start + datetime.timedelta(minutes=31))
+
+    assert result is match
+    assert match["phase"] == "finished"
+    assert match["status"] == "Finished"
+
+
 def test_match_listing_route(monkeypatch):
     class FakeCursor:
         def __init__(self):

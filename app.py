@@ -210,6 +210,14 @@ def event_phase(event, now=None):
     return 'finished'
 
 
+def refresh_match_status(match, now=None):
+    """Set a fetched match's display fields from its scheduled time."""
+    phase = event_phase(match, now=now)
+    match['phase'] = phase
+    match['status'] = phase.title()
+    return match
+
+
 def sync_match_statuses(connection):
     """Keep persisted match statuses aligned with their scheduled start times."""
     cursor = None
@@ -594,6 +602,8 @@ def home():
                 "SELECT id, title, game, mode, start_date, status FROM matches WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 6"
             )
             matches = safe_fetchall(cursor)
+            for match in matches:
+                refresh_match_status(match)
 
             cursor.execute(
                 "SELECT id, title, game, mode, start_date, status FROM tournaments WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 4"
@@ -644,8 +654,7 @@ def admin():
             )
             matches = safe_fetchall(cursor)
             for match in matches:
-                match['phase'] = event_phase(match)
-                match['status'] = match['phase'].title()
+                refresh_match_status(match)
 
             finished_matches = [match for match in matches if match['phase'] == 'finished']
 
@@ -695,7 +704,7 @@ def upload_result():
             )
             matches = safe_fetchall(cursor)
             for match in matches:
-                match['phase'] = event_phase(match)
+                refresh_match_status(match)
             cursor.execute(
                 "SELECT id, title, game, start_date FROM tournaments ORDER BY start_date DESC LIMIT %s",
                 (MAX_LIST_ITEMS,)
@@ -963,8 +972,7 @@ def edit_match(match_id):
             decrypt_event_credentials(match)
 
             sync_match_statuses(connection)
-            match['phase'] = event_phase(match)
-            match['status'] = match['phase'].title()
+            refresh_match_status(match)
 
             if match.get('start_date'):
                 match['start_date'] = format_datetime_for_input(match['start_date'])
@@ -996,7 +1004,8 @@ def edit_match(match_id):
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT start_date, status FROM matches WHERE id = %s", (match_id,))
             current = safe_fetchone(cursor) or {}
-            current_phase = event_phase(current)
+            refresh_match_status(current)
+            current_phase = current['phase']
             if current_phase == 'ongoing':
                 cursor.close()
                 cursor = connection.cursor()
@@ -1327,14 +1336,13 @@ def matches():
         all_matches = safe_fetchall(cursor)
 
         for match in all_matches:
+            refresh_match_status(match)
             cursor.execute(
                 "SELECT COUNT(*) AS registered_count FROM match_registrations WHERE match_id = %s",
                 (match['id'],)
             )
             count_row = safe_fetchone(cursor) or {}
             match['registered_count'] = int(count_row.get('registered_count') or 0)
-            match['phase'] = event_phase(match)
-            match['status'] = match['phase'].title()
 
         return render_template('matches.html', matches=all_matches)
     except Error as e:
@@ -1368,8 +1376,8 @@ def match_details(match_id):
         cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
         match = safe_fetchone(cursor) or {}
         decrypt_event_credentials(match)
-        match_phase = event_phase(match)
-        match['status'] = match_phase.title()
+        refresh_match_status(match)
+        match_phase = match['phase']
         mode = match.get('mode', 'solo')
 
         if request.method == 'POST':
