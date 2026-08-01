@@ -1,10 +1,20 @@
 import os
 import datetime
+import secrets
+import base64
+import hashlib
 from functools import wraps
-from flask import Flask, render_template, request, jsonify, redirect, url_for, session
+from flask import Flask, render_template, request, jsonify, redirect, url_for, session, abort, send_from_directory
 import mysql.connector
 from mysql.connector import Error
 from werkzeug.security import generate_password_hash, check_password_hash
+try:
+    from cryptography.fernet import Fernet, InvalidToken
+except ImportError:
+    Fernet = None
+
+    class InvalidToken(Exception):
+        pass
 from dotenv import load_dotenv
 from config import Config
 import tempfile
@@ -13,9 +23,105 @@ app = Flask(__name__)
 app.config.from_object(Config)
 app.secret_key = app.config['SECRET_KEY']
 load_dotenv()
+os.makedirs(app.config['RESULT_UPLOAD_FOLDER'], exist_ok=True)
+
+ALLOWED_RESULT_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
+MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+
+
+def room_cipher():
+    if Fernet is None:
+        return None
+    secret = app.secret_key.encode() if isinstance(app.secret_key, str) else app.secret_key
+    key = base64.urlsafe_b64encode(hashlib.sha256(secret).digest())
+    return Fernet(key)
+
+
+def encrypt_room_password(value):
+    cipher = room_cipher()
+    return cipher.encrypt(value.encode()).decode() if cipher and value else value or None
+
+
+def decrypt_room_password(value):
+    if not value:
+        return None
+    cipher = room_cipher()
+    if cipher is None:
+        return value
+    try:
+        return cipher.decrypt(value.encode()).decode()
+    except (InvalidToken, ValueError):
+        return value
+
+
+def decrypt_event_credentials(event):
+    if event:
+        event['room_pass'] = decrypt_room_password(event.get('room_pass'))
+    return event
+
+
+@app.errorhandler(413)
+def request_too_large(error):
+    return 'Uploaded file is too large. Maximum size is 8 MB.', 413
 
 MAX_LIST_ITEMS = 100
 MAX_DETAIL_ITEMS = 500
+
+
+def csrf_token():
+    """Return the per-session CSRF token used by all state-changing forms."""
+    token = session.get('_csrf_token')
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session['_csrf_token'] = token
+    return token
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {'csrf_token': csrf_token}
+
+
+@app.before_request
+def protect_state_changes():
+    if request.method == 'POST' and not app.testing:
+        submitted = request.form.get('_csrf_token', '')
+        expected = session.get('_csrf_token', '')
+        if not expected or not secrets.compare_digest(submitted, expected):
+            abort(400, description='Invalid CSRF token.')
+
+
+def can_view_room_credentials(event, user_id):
+    """Room credentials belong to admins and registered event participants."""
+    if session.get('is_admin'):
+        return True
+    if not user_id or not event or event_phase(event) != 'ongoing':
+        return False
+    return bool(event.get('_registered_for_user'))
+
+
+def public_event(event):
+    """Remove private room fields before an event is rendered publicly."""
+    if not event:
+        return event
+    event.pop('_registered_for_user', None)
+    event['room_id'] = None
+    event['room_pass'] = None
+    return event
+
+
+def save_result_upload(upload):
+    """Validate and store a result screenshot outside the public static tree."""
+    if not upload or not upload.filename:
+        return None
+    extension = upload.filename.rsplit('.', 1)[-1].lower() if '.' in upload.filename else ''
+    if extension not in ALLOWED_RESULT_EXTENSIONS:
+        raise ValueError('Only JPG, PNG, and WebP screenshots are allowed.')
+    if request.content_length and request.content_length > MAX_UPLOAD_BYTES:
+        raise ValueError('The screenshot is too large.')
+    filename = f'{secrets.token_hex(16)}.{extension}'
+    upload.save(os.path.join(app.config['RESULT_UPLOAD_FOLDER'], filename))
+    return url_for('result_upload', filename=filename)
 
 
 def get_db_connection():
@@ -193,6 +299,13 @@ def login_required(f):
             return redirect(url_for('login'))
         return f(*args, **kwargs)
     return decorated_function
+
+
+@app.route('/uploads/results/<path:filename>')
+@login_required
+def result_upload(filename):
+    """Serve stored result screenshots only to authenticated users."""
+    return send_from_directory(app.config['RESULT_UPLOAD_FOLDER'], filename)
 
 def admin_required(f):
     @wraps(f)
@@ -579,10 +692,20 @@ def upload_result():
     kill_points = request.form.get('kill_points', '').strip() or None
     total_points = request.form.get('total_points', '').strip() or None
     prize = request.form.get('prize', '').strip() or None
-    screenshot_url = request.form.get('screenshot_url', '').strip() or None
+    screenshot_url = None
 
     if event_type not in ('match', 'tournament') or not event_id.isdigit() or not rank_position.isdigit() or not participant:
         return "Event, placement, and participant are required.", 400
+    if int(rank_position) < 1 or len(participant) > 150:
+        return "Placement and participant are invalid.", 400
+    try:
+        if kills is not None and int(kills) < 0:
+            raise ValueError
+        for value in (placement_points, kill_points, total_points):
+            if value is not None and float(value) < 0:
+                raise ValueError
+    except ValueError:
+        return "Scores must be non-negative numbers.", 400
 
     connection = get_db_connection()
     if not connection:
@@ -603,6 +726,16 @@ def upload_result():
             return "Event not found.", 404
         if event_phase(event) != 'finished':
             return "Results can only be uploaded after 30 minutes from the event start time.", 400
+        cursor.execute(
+            "SELECT id FROM event_results WHERE event_type = %s AND event_id = %s AND rank_position = %s LIMIT 1",
+            (event_type, int(event_id), int(rank_position))
+        )
+        if safe_fetchone(cursor):
+            return "That placement already has a published result.", 409
+        try:
+            screenshot_url = save_result_upload(request.files.get('screenshot'))
+        except ValueError as error:
+            return str(error), 400
         cursor.close()
         cursor = connection.cursor()
         cursor.execute(
@@ -637,6 +770,7 @@ def create_match():
         status = request.form.get('status', 'Upcoming')
         room_id = request.form.get('room_id', '').strip() or None
         room_pass = request.form.get('room_pass', '').strip() or None
+        room_pass = encrypt_room_password(room_pass)
 
         connection = get_db_connection()
         if connection:
@@ -675,6 +809,7 @@ def create_tournament():
         
         room_id = request.form.get('room_id', '').strip() or None
         room_pass = request.form.get('room_pass', '').strip() or None
+        room_pass = encrypt_room_password(room_pass)
 
         connection = get_db_connection()
         if connection:
@@ -718,6 +853,7 @@ def edit_tournament(tournament_id):
         
         room_id = request.form.get('room_id', '').strip() or None
         room_pass = request.form.get('room_pass', '').strip() or None
+        room_pass = encrypt_room_password(room_pass)
 
         try:
             cursor = connection.cursor(dictionary=True)
@@ -759,6 +895,8 @@ def edit_tournament(tournament_id):
         if not tournament:
             return "Tournament not found", 404
 
+        decrypt_event_credentials(tournament)
+
         if tournament.get('start_date'):
             tournament['start_date'] = format_datetime_for_input(tournament['start_date'])
 
@@ -790,6 +928,8 @@ def edit_match(match_id):
             if not match:
                 return "Match not found", 404
 
+            decrypt_event_credentials(match)
+
             sync_match_statuses(connection)
             match['phase'] = event_phase(match)
             match['status'] = match['phase'].title()
@@ -817,6 +957,7 @@ def edit_match(match_id):
         status = request.form.get('status', 'Upcoming')
         room_id = request.form.get('room_id', '').strip() or None
         room_pass = request.form.get('room_pass', '').strip() or None
+        room_pass = encrypt_room_password(room_pass)
 
         cursor = None
         try:
@@ -868,7 +1009,7 @@ def get_tournaments():
         sync_match_statuses(connection)
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
-            "SELECT id, title, game, max_teams, start_date, status, room_id, room_pass "
+            "SELECT id, title, game, max_teams, start_date, status "
             f"FROM tournaments ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
         )
         tournaments = cursor.fetchall()
@@ -1194,6 +1335,7 @@ def match_details(match_id):
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
         match = safe_fetchone(cursor) or {}
+        decrypt_event_credentials(match)
         match_phase = event_phase(match)
         match['status'] = match_phase.title()
         mode = match.get('mode', 'solo')
@@ -1271,8 +1413,12 @@ def match_details(match_id):
                     (match_id, session['user_id'])
                 )
                 user_registered = safe_fetchone(cursor) is not None
+                match['_registered_for_user'] = user_registered
             else:
                 user_registered = False
+
+            if not can_view_room_credentials(match, session.get('user_id')):
+                public_event(match)
 
             cursor.execute(
                 f"""
@@ -1773,6 +1919,7 @@ def tournament_details(tournament_id):
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
             tournament = safe_fetchone(cursor)
+            decrypt_event_credentials(tournament)
             
             if tournament:
                 ensure_results_table(connection)
@@ -1795,6 +1942,9 @@ def tournament_details(tournament_id):
                         (tournament_id, session['user_id'])
                     )
                     user_registered = safe_fetchone(cursor) is not None
+                    tournament['_registered_for_user'] = user_registered
+                    if not can_view_room_credentials(tournament, session.get('user_id')):
+                        public_event(tournament)
         finally:
             if cursor:
                 cursor.close()
@@ -1849,4 +1999,8 @@ def tournaments():
         connection.close()
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(
+        host=os.getenv('HOST', '127.0.0.1'),
+        port=int(os.getenv('APP_PORT', '5000')),
+        debug=os.getenv('FLASK_DEBUG', '0').lower() in ('1', 'true', 'yes'),
+    )

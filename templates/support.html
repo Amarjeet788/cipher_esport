@@ -17,6 +17,7 @@
     <div class="support-section" style="margin-bottom: 3rem;">
         <h3 style="color: var(--accent-1);">Submit a New Ticket</h3>
         <form action="/submit-ticket" method="POST">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="subject" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Subject</label>
                 <input type="text" id="subject" name="subject" placeholder="Brief summary of your issue (e.g., Tournament registration problem)" required style="min-height: 56px; font-size: 1.05rem; width: 100%;">

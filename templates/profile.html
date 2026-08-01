@@ -36,6 +36,7 @@
             </div>
             <div class="card-body">
                 <form method="POST" class="profile-ign-form">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                     <label for="freefire_ign">Free Fire IGN</label>
                     <input type="text" id="freefire_ign" name="freefire_ign" value="{{ user.freefire_ign or '' }}" placeholder="Add your Free Fire name">
 

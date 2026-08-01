@@ -10,6 +10,7 @@
     </div>
     
     <form action="/admin/create-tournament" method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
             <input type="text" name="title" placeholder="Tournament Title" required>
         </div>

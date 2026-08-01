@@ -43,6 +43,7 @@
         </div>
         <div class="card-body">
             <form method="POST" class="match-registration-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                 {% if match.mode == 'solo' %}
                 <div class="registration-field registration-field-solo">
                     <span class="registration-field-label">Player identity</span>

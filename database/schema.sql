@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS match_registrations (
     registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ,CONSTRAINT unique_match_user UNIQUE (match_id, user_id)
 );
 
 -- Match and tournament result entries
@@ -127,7 +128,8 @@ CREATE TABLE IF NOT EXISTS event_results (
     prize VARCHAR(100) DEFAULT NULL,
     screenshot_url VARCHAR(500) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_event_results (event_type, event_id)
+    INDEX idx_event_results (event_type, event_id),
+    CONSTRAINT unique_event_placement UNIQUE (event_type, event_id, rank_position)
 );
 
 -- Support Tickets Table

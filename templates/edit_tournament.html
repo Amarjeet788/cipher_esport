@@ -10,6 +10,7 @@
     </div>
 
     <form action="/admin/edit-tournament/{{ tournament.id }}" method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
             <label for="title" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Tournament Title</label>
             <input type="text" id="title" name="title" value="{{ tournament.title }}" required>

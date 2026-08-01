@@ -50,6 +50,7 @@
                                 <p class="muted">No replies yet.</p>
                                 {% endif %}
                                 <form action="/admin/support/{{ ticket.id }}/reply" method="POST" style="margin-top: 1rem;">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                                     <textarea name="message" rows="6" placeholder="Write a reply to this ticket..." required style="width: 100%; min-height: 180px; font-size: 1.05rem; line-height: 1.6;"></textarea>
                                     <button type="submit" class="btn" style="margin-top: 0.5rem;">Send Reply</button>
                                 </form>

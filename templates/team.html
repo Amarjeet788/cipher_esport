@@ -18,7 +18,7 @@
         {% if request.args.get('q') %}
         <div class="search-results">
             {% for user in users %}
-            <form method="POST" class="search-result-row"><div><strong>{{ user.username }}</strong><span>{{ user.email }}</span></div><input type="hidden" name="user_id" value="{{ user.id }}"><button type="submit" class="btn">Invite</button></form>
+            <form method="POST" class="search-result-row"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><div><strong>{{ user.username }}</strong><span>{{ user.email }}</span></div><input type="hidden" name="user_id" value="{{ user.id }}"><button type="submit" class="btn">Invite</button></form>
             {% else %}<p class="muted">No matching players found.</p>{% endfor %}
         </div>
         {% endif %}

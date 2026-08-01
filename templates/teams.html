@@ -14,7 +14,7 @@
                 <p><strong>Captain:</strong> {{ team.username }}</p>
                 <p><strong>Game:</strong> {{ team.game_preference }}</p>
                 <p><strong>Roster:</strong> {{ team.member_count or 0 }} / 8</p>
-                {% if team.captain_id != session.get('user_id') %}<form method="POST" action="{{ url_for('request_team_join', team_id=team.id) }}"><button type="submit" class="btn btn-full">Request to join</button></form>{% endif %}
+                {% if team.captain_id != session.get('user_id') %}<form method="POST" action="{{ url_for('request_team_join', team_id=team.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-full">Request to join</button></form>{% endif %}
             </div>
         {% else %}
             <p>No teams have registered yet.</p>
