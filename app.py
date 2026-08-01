@@ -218,6 +218,27 @@ def refresh_match_status(match, now=None):
     return match
 
 
+def refresh_match_statuses(connection, matches, now=None):
+    """Refresh fetched match statuses and persist any time-based changes."""
+    now = now or datetime.datetime.now()
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        for match in matches:
+            refresh_match_status(match, now=now)
+            cursor.execute(
+                "UPDATE matches SET status = %s WHERE id = %s AND status <> %s",
+                (match['status'], match['id'], match['status']),
+            )
+        commit = getattr(connection, 'commit', None)
+        if callable(commit):
+            commit()
+    finally:
+        if cursor:
+            cursor.close()
+    return matches
+
+
 def sync_match_statuses(connection):
     """Keep persisted match statuses aligned with their scheduled start times."""
     cursor = None
@@ -592,18 +613,18 @@ def home():
                 stats["tournaments"] = int(tournament_row.get("total") or 0)
 
             cursor.execute(
-                "SELECT COUNT(*) AS total FROM matches WHERE status != 'Finished'"
+                "SELECT COUNT(*) AS total FROM matches WHERE start_date > %s - INTERVAL 30 MINUTE",
+                (datetime.datetime.now(),)
             )
             match_row = safe_fetchone(cursor)
             if match_row:
                 stats["matches"] = int(match_row.get("total") or 0)
 
             cursor.execute(
-                "SELECT id, title, game, mode, start_date, status FROM matches WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 6"
+                "SELECT id, title, game, mode, start_date, status FROM matches ORDER BY start_date ASC LIMIT 6"
             )
             matches = safe_fetchall(cursor)
-            for match in matches:
-                refresh_match_status(match)
+            refresh_match_statuses(connection, matches)
 
             cursor.execute(
                 "SELECT id, title, game, mode, start_date, status FROM tournaments WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 4"
@@ -653,8 +674,7 @@ def admin():
                 f"FROM matches ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
             )
             matches = safe_fetchall(cursor)
-            for match in matches:
-                refresh_match_status(match)
+            refresh_match_statuses(connection, matches)
 
             finished_matches = [match for match in matches if match['phase'] == 'finished']
 
@@ -703,8 +723,7 @@ def upload_result():
                 (MAX_LIST_ITEMS,)
             )
             matches = safe_fetchall(cursor)
-            for match in matches:
-                refresh_match_status(match)
+            refresh_match_statuses(connection, matches)
             cursor.execute(
                 "SELECT id, title, game, start_date FROM tournaments ORDER BY start_date DESC LIMIT %s",
                 (MAX_LIST_ITEMS,)
@@ -972,7 +991,7 @@ def edit_match(match_id):
             decrypt_event_credentials(match)
 
             sync_match_statuses(connection)
-            refresh_match_status(match)
+            refresh_match_statuses(connection, [match])
 
             if match.get('start_date'):
                 match['start_date'] = format_datetime_for_input(match['start_date'])
@@ -1335,8 +1354,8 @@ def matches():
         )
         all_matches = safe_fetchall(cursor)
 
+        refresh_match_statuses(connection, all_matches)
         for match in all_matches:
-            refresh_match_status(match)
             cursor.execute(
                 "SELECT COUNT(*) AS registered_count FROM match_registrations WHERE match_id = %s",
                 (match['id'],)
@@ -1375,8 +1394,10 @@ def match_details(match_id):
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
         match = safe_fetchone(cursor) or {}
+        if not match:
+            return "Match not found", 404
         decrypt_event_credentials(match)
-        refresh_match_status(match)
+        refresh_match_statuses(connection, [match])
         match_phase = match['phase']
         mode = match.get('mode', 'solo')
 
