@@ -491,6 +491,7 @@ def admin():
     connection = get_db_connection()
     tournaments = []
     matches = []
+    finished_matches = []
     teams = []
 
     if connection:
@@ -541,7 +542,7 @@ def admin():
         'admin.html',
         tournaments=tournaments,
         matches=matches,
-        finished_matches=finished_matches if connection else [],
+        finished_matches=finished_matches,
         teams=teams,
     )
 
@@ -1080,6 +1081,7 @@ def matches():
 
     cursor = None
     try:
+        sync_match_statuses(connection)
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
             "SELECT id, title, game, mode, max_participants, start_date, status, room_id, room_pass "
@@ -1095,6 +1097,7 @@ def matches():
             count_row = safe_fetchone(cursor) or {}
             match['registered_count'] = int(count_row.get('registered_count') or 0)
             match['phase'] = event_phase(match)
+            match['status'] = match['phase'].title()
 
         return render_template('matches.html', matches=all_matches)
     except Error as e:
@@ -1123,9 +1126,12 @@ def match_details(match_id):
         ensure_column(connection, 'match_registrations', 'team_id', 'team_id INT DEFAULT NULL')
         ensure_user_ign_columns(connection)
         ensure_team_tables(connection)
+        sync_match_statuses(connection)
         cursor = connection.cursor(dictionary=True)
         cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
         match = safe_fetchone(cursor) or {}
+        match_phase = event_phase(match)
+        match['status'] = match_phase.title()
         mode = match.get('mode', 'solo')
 
         if request.method == 'POST':
@@ -1297,7 +1303,7 @@ def match_details(match_id):
         user_teams=user_teams,
         team_members=team_members,
         results=results,
-        match_phase=event_phase(match)
+        match_phase=match_phase
     )
 
 @app.route('/register', methods=['GET', 'POST'])

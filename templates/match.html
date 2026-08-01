@@ -83,7 +83,11 @@
             <h3>Registration Status</h3>
         </div>
         <div class="card-body">
+            {% if user_registered %}
             <p class="muted">You are already registered for this match, and registration is now closed for this {{ match_phase }} match.</p>
+            {% else %}
+            <p class="muted">Registration is now closed for this {{ match_phase }} match.</p>
+            {% endif %}
         </div>
     </div>
     {% endif %}
