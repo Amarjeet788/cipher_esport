@@ -715,6 +715,11 @@ def home():
         guest=False,
     )
 
+
+@app.route('/privacy-policy')
+def privacy_policy():
+    return render_template('privacy_policy.html')
+
 @app.route('/admin', methods=['GET'])
 @login_required
 @admin_required

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy Policy{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <h1>Privacy Policy</h1>
+            <p class="muted">How Cipher Esport collects, uses, and protects your information.</p>
+        </div>
+        <span class="muted">Last updated: August 1, 2026</span>
+    </div>
+
+    <article class="card policy-card">
+        <section>
+            <h2>Information we collect</h2>
+            <p>When you create an account or use Cipher Esport, we may collect your username, email address, in-game names, team information, tournament registrations, match registrations, support messages, and information needed to keep the service secure.</p>
+        </section>
+
+        <section>
+            <h2>How we use information</h2>
+            <p>We use this information to provide accounts, organize teams and events, display registrations and results, respond to support requests, send service notifications, and detect misuse or unauthorized activity.</p>
+        </section>
+
+        <section>
+            <h2>Cookies and session data</h2>
+            <p>Cipher Esport uses essential session data to keep you signed in, protect forms, and remember security settings. We do not use session data to sell personal information.</p>
+        </section>
+
+        <section>
+            <h2>Sharing and retention</h2>
+            <p>We do not sell your personal information. Some profile, team, registration, and result details may be visible to other users when needed for the esports community features. We retain information while your account or related service records are active, unless a longer period is required for security or legal reasons.</p>
+        </section>
+
+        <section>
+            <h2>Security</h2>
+            <p>We use reasonable technical and organizational measures to protect account and event information. No online service can guarantee complete security, so please use a unique password and contact us promptly if you notice suspicious activity.</p>
+        </section>
+
+        <section>
+            <h2>Your choices</h2>
+            <p>You can review or update saved in-game names from your profile. For questions about your information, account deletion, or a privacy request, contact the Cipher Esport support team through the <a href="{{ url_for('support') }}">Support</a> page.</p>
+        </section>
+
+        <section>
+            <h2>Policy updates</h2>
+            <p>We may update this policy when the service changes. The latest version will always be available on this page, along with its update date.</p>
+        </section>
+    </article>
+</div>
+{% endblock %}

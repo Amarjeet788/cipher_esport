@@ -60,6 +60,38 @@ footer {
     font-size: 0.9rem;
 }
 
+footer p {
+    margin: 0 0 0.5rem;
+}
+
+footer a {
+    font-size: 0.85rem;
+}
+
+.policy-card {
+    max-width: 900px;
+    margin: 1.5rem auto 0;
+    gap: 1.5rem;
+}
+
+.policy-card section + section {
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.policy-card h2 {
+    margin: 0 0 0.5rem;
+    color: var(--accent-1);
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 1.2rem;
+}
+
+.policy-card p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.7;
+}
+
 
 /* ==========================================================================
    2. NAVIGATION BAR
