@@ -3,8 +3,9 @@
 {% block title %}Free Fire Teams{% endblock %}
 
 {% block content %}
-<div class="teams-container">
-    <h2>Registered Teams</h2>
+<div class="page-container teams-container">
+    <div class="page-header"><div><span class="eyebrow">Find your squad</span><h1>Teams</h1><p class="muted">Search for a team and request to join.</p></div><a href="{{ url_for('create_team') }}" class="btn">Create a team</a></div>
+    <form method="GET" class="team-directory-search"><label for="team-search">Search teams</label><div class="search-action-row"><input id="team-search" type="search" name="q" value="{{ request.args.get('q', '')|e }}" placeholder="Team, captain, or game"><button type="submit" class="btn btn-ghost">Search</button></div></form>
     
     <div class="teams-list">
         {% for team in teams %}
@@ -12,6 +13,8 @@
                 <h3>{{ team.team_name }}</h3>
                 <p><strong>Captain:</strong> {{ team.username }}</p>
                 <p><strong>Game:</strong> {{ team.game_preference }}</p>
+                <p><strong>Roster:</strong> {{ team.member_count or 0 }} / 8</p>
+                {% if team.captain_id != session.get('user_id') %}<form method="POST" action="{{ url_for('request_team_join', team_id=team.id) }}"><button type="submit" class="btn btn-full">Request to join</button></form>{% endif %}
             </div>
         {% else %}
             <p>No teams have registered yet.</p>

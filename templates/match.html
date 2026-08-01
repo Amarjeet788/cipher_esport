@@ -39,6 +39,7 @@
         <div class="card-header">
             <h3>Register for this match</h3>
             <p class="muted">{% if match.mode == 'solo' %}Enter your IGN to join this solo match.{% else %}Create a team entry and list every player for this {{ match.mode }} match.{% endif %}</p>
+            {% if match.mode != 'solo' %}<nav class="match-team-nav" aria-label="Team registration"><a href="{{ url_for('teams_list') }}">Find a team</a><a href="{{ url_for('create_team') }}">Create a team</a></nav>{% endif %}
         </div>
         <div class="card-body">
             <form method="POST" class="match-registration-form">

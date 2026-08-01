@@ -10,8 +10,18 @@
         </tbody></table></div></div>
     </div>
     {% if is_captain %}
-    <div class="card tournament-card"><div class="card-header"><h3>Invite a player</h3><p class="muted">Invited users will receive a notification and must accept.</p></div><div class="card-body">
-        <form method="POST"><label for="user_id">Valid user</label><select id="user_id" name="user_id" required><option value="">Choose a player</option>{% for user in users %}<option value="{{ user.id }}">{{ user.username }} ({{ user.email }})</option>{% endfor %}</select><button type="submit" class="btn">Send invitation</button></form>
+    <div class="card tournament-card"><div class="card-header"><h3>Invite a player</h3><p class="muted">Search by username or email. Results appear only after you search.</p></div><div class="card-body">
+        <form method="GET" class="player-search-form">
+            <label for="player-search">Find a player</label>
+            <div class="search-action-row"><input id="player-search" type="search" name="q" value="{{ request.args.get('q', '')|e }}" placeholder="Name or email"><button type="submit" class="btn btn-ghost">Search</button></div>
+        </form>
+        {% if request.args.get('q') %}
+        <div class="search-results">
+            {% for user in users %}
+            <form method="POST" class="search-result-row"><div><strong>{{ user.username }}</strong><span>{{ user.email }}</span></div><input type="hidden" name="user_id" value="{{ user.id }}"><button type="submit" class="btn">Invite</button></form>
+            {% else %}<p class="muted">No matching players found.</p>{% endfor %}
+        </div>
+        {% endif %}
     </div></div>
     {% endif %}
 </div>

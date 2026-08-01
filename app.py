@@ -302,6 +302,24 @@ def ensure_user_ign_columns(connection):
     """Ensure the current user table has per-game IGN columns."""
     ensure_column(connection, 'users', 'freefire_ign', "freefire_ign VARCHAR(100) DEFAULT NULL")
     ensure_column(connection, 'users', 'pubg_ign', "pubg_ign VARCHAR(100) DEFAULT NULL")
+    ensure_unique_index(connection, 'users', 'unique_freefire_ign', 'freefire_ign')
+    ensure_unique_index(connection, 'users', 'unique_pubg_ign', 'pubg_ign')
+
+
+def ensure_unique_index(connection, table, index_name, column_name):
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute(f"SHOW INDEX FROM {table} WHERE Key_name = %s", (index_name,))
+        if not safe_fetchone(cursor):
+            cursor.execute(f"ALTER TABLE {table} ADD UNIQUE KEY {index_name} ({column_name})")
+            if hasattr(connection, 'commit'):
+                connection.commit()
+    except Error as e:
+        print(f"Could not ensure unique index {index_name}: {e}")
+    finally:
+        if cursor:
+            cursor.close()
 
 
 def ensure_results_table(connection):
@@ -366,21 +384,15 @@ def ensure_team_tables(connection):
                 notification_type VARCHAR(50) NOT NULL,
                 message VARCHAR(255) NOT NULL,
                 team_id INT DEFAULT NULL,
+                related_user_id INT DEFAULT NULL,
                 is_read TINYINT(1) NOT NULL DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
                 FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
             )
         """)
-        for column, definition in (
-            ('kills', 'INT DEFAULT NULL'),
-            ('placement_points', 'DECIMAL(10, 2) DEFAULT NULL'),
-            ('kill_points', 'DECIMAL(10, 2) DEFAULT NULL'),
-            ('total_points', 'DECIMAL(10, 2) DEFAULT NULL'),
-            ('prize', 'VARCHAR(100) DEFAULT NULL'),
-            ('screenshot_url', 'VARCHAR(500) DEFAULT NULL'),
-        ):
-            ensure_column(connection, 'event_results', column, definition)
+        ensure_column(connection, 'notifications', 'related_user_id', 'related_user_id INT DEFAULT NULL')
+        ensure_unique_index(connection, 'teams', 'unique_team_name', 'team_name')
         if hasattr(connection, 'commit'):
             connection.commit()
     except Error as e:
@@ -399,11 +411,16 @@ def update_user_ign(connection, user_id, game, ign_value):
     cursor = None
     try:
         cursor = connection.cursor()
+        cursor.execute(f"SELECT id FROM users WHERE {column_name} = %s AND id <> %s LIMIT 1", (ign_value, user_id))
+        if safe_fetchone(cursor):
+            return False
         cursor.execute(f"UPDATE users SET {column_name} = %s WHERE id = %s", (ign_value, user_id))
         if hasattr(connection, 'commit'):
             connection.commit()
+        return True
     except Error as e:
         print(f"Error updating IGN for user {user_id}: {e}")
+        return False
     finally:
         if cursor:
             cursor.close()
@@ -881,6 +898,9 @@ def create_team():
         try:
             ensure_team_tables(connection)
             cursor = connection.cursor()
+            cursor.execute("SELECT id FROM teams WHERE LOWER(team_name) = LOWER(%s) LIMIT 1", (team_name,))
+            if safe_fetchone(cursor):
+                return "Team name is already taken.", 400
             cursor.execute(
                 "INSERT INTO teams (team_name, captain_id, game_preference) VALUES (%s, %s, %s)",
                 (team_name, captain_id, game)
@@ -894,7 +914,7 @@ def create_team():
             return redirect(url_for('team_details', team_id=team_id))
         except Error as e:
             print(f"Error: {e}")
-            return "Failed to create team. Team name might be taken.", 500
+            return "Failed to create team. Team name might be taken.", 400
         finally:
             if cursor:
                 cursor.close()
@@ -973,12 +993,15 @@ def team_details(team_id):
         members = safe_fetchall(cursor)
         users = []
         if is_captain:
-            cursor.execute(
-                "SELECT id, username, email FROM users WHERE id != %s ORDER BY username "
-                f"LIMIT {MAX_LIST_ITEMS}",
-                (team['captain_id'],),
-            )
-            users = safe_fetchall(cursor)
+            search = request.args.get('q', '').strip()
+            if search:
+                term = f"%{search}%"
+                cursor.execute(
+                    "SELECT id, username, email FROM users WHERE id != %s AND (username LIKE %s OR email LIKE %s) ORDER BY username "
+                    f"LIMIT {MAX_LIST_ITEMS}",
+                    (team['captain_id'], term, term),
+                )
+                users = safe_fetchall(cursor)
         return render_template('team.html', team=team, members=members, users=users, is_captain=is_captain)
     finally:
         if cursor:
@@ -997,7 +1020,7 @@ def notifications():
         ensure_team_tables(connection)
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
-            "SELECT id, notification_type, message, team_id, created_at "
+            "SELECT id, notification_type, message, team_id, related_user_id, is_read, created_at "
             "FROM notifications WHERE user_id = %s ORDER BY created_at DESC "
             f"LIMIT {MAX_LIST_ITEMS}",
             (session['user_id'],),
@@ -1030,6 +1053,47 @@ def respond_team_invite(notification_id, action):
         cursor.execute("UPDATE team_members SET status = %s WHERE team_id = %s AND user_id = %s AND status = 'pending'", (status, invitation['team_id'], session['user_id']))
         cursor.execute("UPDATE notifications SET is_read = 1 WHERE id = %s", (notification_id,))
         connection.commit()
+        return redirect(url_for('notifications'))
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+
+@app.route('/team-request/<int:notification_id>/<action>', methods=['POST'])
+@login_required
+def respond_team_request(notification_id, action):
+    if action not in ('accept', 'reject'):
+        return "Invalid join request action.", 400
+    connection = get_db_connection()
+    if not connection:
+        return "Database connection failure.", 500
+    cursor = None
+    try:
+        ensure_team_tables(connection)
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            """SELECT n.team_id, n.related_user_id, t.captain_id
+            FROM notifications n JOIN teams t ON t.id = n.team_id
+            WHERE n.id = %s AND n.user_id = %s AND n.notification_type = 'team_join_request'""",
+            (notification_id, session['user_id'])
+        )
+        request_item = safe_fetchone(cursor)
+        if not request_item or request_item['captain_id'] != session['user_id']:
+            return "Join request not found.", 404
+        status = 'accepted' if action == 'accept' else 'rejected'
+        cursor.execute(
+            "UPDATE team_members SET status = %s WHERE team_id = %s AND user_id = %s AND status = 'pending'",
+            (status, request_item['team_id'], request_item['related_user_id'])
+        )
+        cursor.execute("UPDATE notifications SET is_read = 1 WHERE id = %s", (notification_id,))
+        if action == 'accept':
+            cursor.execute(
+                "INSERT INTO notifications (user_id, notification_type, message, team_id, related_user_id) VALUES (%s, 'team_request_result', %s, %s, %s)",
+                (request_item['related_user_id'], "Your request to join the team was accepted.", request_item['team_id'], session['user_id'])
+            )
+        if hasattr(connection, 'commit'):
+            connection.commit()
         return redirect(url_for('notifications'))
     finally:
         if cursor:
@@ -1152,7 +1216,8 @@ def match_details(match_id):
                 player_ign = request.form.get('player_ign', '').strip()
                 if not player_ign:
                     return "IGN is required for solo registration.", 400
-                update_user_ign(connection, user_id, match.get('game'), player_ign)
+                if not update_user_ign(connection, user_id, match.get('game'), player_ign):
+                    return "That in-game name is already in use for this game.", 400
                 cursor.execute(
                     "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot, user_id) VALUES (%s, %s, %s, %s, %s, %s)",
                     (match_id, mode, None, player_ign, 1, user_id)
@@ -1458,6 +1523,11 @@ def profile():
                 LIMIT {MAX_LIST_ITEMS}
             """, (user_id,))
             match_registrations = safe_fetchall(cursor)
+        except Error as e:
+            if request.method == 'POST':
+                return "That in-game name is already in use for this game.", 400
+            print(f"Error loading profile: {e}")
+            return "Failed to load profile.", 500
         finally:
             if cursor:
                 cursor.close()
@@ -1625,18 +1695,68 @@ def teams_list():
         cursor = None
         try:
             cursor = connection.cursor(dictionary=True)
+            search = request.args.get('q', '').strip()
             query = """
-                SELECT t.team_name, t.game_preference, u.username 
+                SELECT t.id, t.team_name, t.game_preference, t.captain_id, u.username,
+                       COUNT(CASE WHEN tm.status = 'accepted' THEN 1 END) AS member_count
                 FROM teams t
                 JOIN users u ON t.captain_id = u.id
+                LEFT JOIN team_members tm ON tm.team_id = t.id
             """
-            cursor.execute(query + f" LIMIT {MAX_LIST_ITEMS}")
+            params = []
+            if search:
+                query += " WHERE t.team_name LIKE %s OR u.username LIKE %s OR t.game_preference LIKE %s"
+                term = f"%{search}%"
+                params = [term, term, term]
+            query += " GROUP BY t.id ORDER BY t.team_name LIMIT %s"
+            params.append(MAX_LIST_ITEMS)
+            cursor.execute(query, tuple(params))
             teams = cursor.fetchall()
         finally:
             if cursor:
                 cursor.close()
             connection.close()
     return render_template('teams.html', teams=teams)
+
+
+@app.route('/team/<int:team_id>/join', methods=['POST'])
+@login_required
+def request_team_join(team_id):
+    connection = get_db_connection()
+    if not connection:
+        return "Database connection failure.", 500
+    cursor = None
+    try:
+        ensure_team_tables(connection)
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("SELECT id, team_name, captain_id FROM teams WHERE id = %s", (team_id,))
+        team = safe_fetchone(cursor)
+        if not team:
+            return "Team not found.", 404
+        if team['captain_id'] == session['user_id']:
+            return "You are already the captain of this team.", 400
+        cursor.execute("SELECT status FROM team_members WHERE team_id = %s AND user_id = %s", (team_id, session['user_id']))
+        membership = safe_fetchone(cursor)
+        if membership:
+            return "You already have a membership or request for this team.", 400
+        cursor.execute("SELECT COUNT(*) AS total FROM team_members WHERE team_id = %s AND status IN ('pending', 'accepted')", (team_id,))
+        if int((safe_fetchone(cursor) or {}).get('total') or 0) >= 8:
+            return "This team is full.", 400
+        cursor.execute(
+            "INSERT INTO team_members (team_id, user_id, status, invited_by) VALUES (%s, %s, 'pending', %s)",
+            (team_id, session['user_id'], session['user_id'])
+        )
+        cursor.execute(
+            "INSERT INTO notifications (user_id, notification_type, message, team_id, related_user_id) VALUES (%s, 'team_join_request', %s, %s, %s)",
+            (team['captain_id'], f"{session.get('username', 'A player')} requested to join {team['team_name']}.", team_id, session['user_id'])
+        )
+        if hasattr(connection, 'commit'):
+            connection.commit()
+        return redirect(url_for('teams_list'))
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
 
 @app.route('/tournament/<int:tournament_id>')
 @login_required

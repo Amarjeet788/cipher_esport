@@ -14,6 +14,9 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE users ADD UNIQUE KEY unique_freefire_ign (freefire_ign);
+ALTER TABLE users ADD UNIQUE KEY unique_pubg_ign (pubg_ign);
+
 -- Teams Table
 CREATE TABLE IF NOT EXISTS teams (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -23,6 +26,8 @@ CREATE TABLE IF NOT EXISTS teams (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (captain_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+ALTER TABLE teams ADD UNIQUE KEY unique_team_name (team_name);
 
 -- Team roster and invitation state
 CREATE TABLE IF NOT EXISTS team_members (
@@ -44,10 +49,12 @@ CREATE TABLE IF NOT EXISTS notifications (
     notification_type VARCHAR(50) NOT NULL,
     message VARCHAR(255) NOT NULL,
     team_id INT DEFAULT NULL,
+    related_user_id INT DEFAULT NULL,
     is_read TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
+    ,FOREIGN KEY (related_user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 -- Tournaments Table
