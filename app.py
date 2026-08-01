@@ -104,6 +104,32 @@ def event_phase(event, now=None):
     return 'finished'
 
 
+def sync_match_statuses(connection):
+    """Keep persisted match statuses aligned with their scheduled start times."""
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute(
+            """UPDATE matches
+            SET status = CASE
+                WHEN NOW() < DATE_SUB(start_date, INTERVAL 15 MINUTE) THEN 'Upcoming'
+                WHEN NOW() <= DATE_ADD(start_date, INTERVAL 30 MINUTE) THEN 'Ongoing'
+                ELSE 'Finished'
+            END
+            WHERE status <> CASE
+                WHEN NOW() < DATE_SUB(start_date, INTERVAL 15 MINUTE) THEN 'Upcoming'
+                WHEN NOW() <= DATE_ADD(start_date, INTERVAL 30 MINUTE) THEN 'Ongoing'
+                ELSE 'Finished'
+            END"""
+        )
+        commit = getattr(connection, 'commit', None)
+        if callable(commit):
+            commit()
+    finally:
+        if cursor:
+            cursor.close()
+
+
 def build_tournament_roadmap(tournament, has_results=False, now=None):
     """Build the public lifecycle roadmap without storing derived state."""
     now = now or datetime.datetime.now()
@@ -404,6 +430,7 @@ def home():
     if connection:
         cursor = None
         try:
+            sync_match_statuses(connection)
             cursor = connection.cursor(dictionary=True)
             cursor.execute(
                 "SELECT id, username, freefire_ign, pubg_ign FROM users WHERE id = %s",
@@ -468,6 +495,7 @@ def admin():
     if connection:
         cursor = None
         try:
+            sync_match_statuses(connection)
             cursor = connection.cursor(dictionary=True)
             
             # 1. Fetch Tournaments for Admin List
@@ -793,6 +821,7 @@ def get_tournaments():
     
     cursor = None
     try:
+        sync_match_statuses(connection)
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
             "SELECT id, title, game, entry_fee, max_teams, start_date, status, room_id, room_pass "
@@ -846,6 +875,7 @@ def create_team():
 
     try:
         ensure_team_tables(connection)
+        sync_match_statuses(connection)
         cursor = connection.cursor(dictionary=True)
         cursor.execute(
             "SELECT id, username, email FROM users WHERE id != %s ORDER BY username "

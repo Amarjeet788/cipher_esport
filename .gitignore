@@ -9,3 +9,5 @@ test.py
 problems.txt
 .pytest_cache/
 content.txt
+static.txt
+templates.txt

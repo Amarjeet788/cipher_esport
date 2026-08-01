@@ -1,4 +1,14 @@
 import app as app_module
+import datetime
+
+
+def test_event_phase_uses_match_status_windows():
+    start = datetime.datetime(2026, 7, 31, 12, 0)
+
+    assert app_module.event_phase({"start_date": start}, start - datetime.timedelta(minutes=15, seconds=1)) == "upcoming"
+    assert app_module.event_phase({"start_date": start}, start - datetime.timedelta(minutes=15)) == "ongoing"
+    assert app_module.event_phase({"start_date": start}, start + datetime.timedelta(minutes=30)) == "ongoing"
+    assert app_module.event_phase({"start_date": start}, start + datetime.timedelta(minutes=30, seconds=1)) == "finished"
 
 
 def test_match_listing_route(monkeypatch):
