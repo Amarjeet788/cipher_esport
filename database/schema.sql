@@ -129,7 +129,8 @@ CREATE TABLE IF NOT EXISTS event_results (
     screenshot_url VARCHAR(500) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_event_results (event_type, event_id),
-    CONSTRAINT unique_event_placement UNIQUE (event_type, event_id, rank_position)
+    CONSTRAINT unique_event_placement UNIQUE (event_type, event_id, rank_position),
+    CONSTRAINT unique_event_participant UNIQUE (event_type, event_id, participant)
 );
 
 -- Support Tickets Table

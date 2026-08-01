@@ -28,7 +28,7 @@
                         </select>
                     </label>
                     <label>Place<input type="number" name="rank_position" min="1" required></label>
-                    <label>Participant<input type="text" name="participant" maxlength="150" required></label>
+                    <label>Participant<input type="text" name="participant" list="result-participants" maxlength="150" required></label>
                     <label>Score<input type="text" name="score" maxlength="50"></label>
                     <label>Kills<input type="number" name="kills" min="0"></label>
                     <label>Placement points<input type="number" step="0.01" name="placement_points" min="0"></label>
@@ -37,6 +37,10 @@
                     <label>Prize<input type="text" name="prize" maxlength="100"></label>
                     <label>Screenshot<input type="file" name="screenshot" accept="image/jpeg,image/png,image/webp"></label>
                 </div>
+                <datalist id="result-participants">
+                    {% for match in finished_matches %}{% for participant in result_participant_options.get(('match', match.id), []) %}<option value="{{ participant }}"></option>{% endfor %}{% endfor %}
+                    {% for tournament in finished_tournaments %}{% for participant in result_participant_options.get(('tournament', tournament.id), []) %}<option value="{{ participant }}"></option>{% endfor %}{% endfor %}
+                </datalist>
                 <button type="submit" class="btn">Publish result</button>
             </form>
         </div>

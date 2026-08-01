@@ -473,6 +473,22 @@ def ensure_unique_index(connection, table, index_name, column_name):
             cursor.close()
 
 
+def ensure_composite_unique_index(connection, table, index_name, columns):
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute(f"SHOW INDEX FROM {table} WHERE Key_name = %s", (index_name,))
+        if not safe_fetchone(cursor):
+            cursor.execute(f"ALTER TABLE {table} ADD UNIQUE KEY {index_name} ({', '.join(columns)})")
+            if hasattr(connection, 'commit'):
+                connection.commit()
+    except Error as e:
+        print(f"Could not ensure unique index {index_name}: {e}")
+    finally:
+        if cursor:
+            cursor.close()
+
+
 def ensure_results_table(connection):
     """Create the shared result table for matches and tournaments when needed."""
     cursor = None
@@ -500,6 +516,14 @@ def ensure_results_table(connection):
             ('screenshot_url', 'VARCHAR(500) DEFAULT NULL'),
         ):
             ensure_column(connection, 'event_results', column, definition)
+        ensure_composite_unique_index(
+            connection, 'event_results', 'unique_event_placement',
+            ('event_type', 'event_id', 'rank_position'),
+        )
+        ensure_composite_unique_index(
+            connection, 'event_results', 'unique_event_participant',
+            ('event_type', 'event_id', 'participant'),
+        )
         if hasattr(connection, 'commit'):
             connection.commit()
     except Error as e:
@@ -575,6 +599,44 @@ def update_user_ign(connection, user_id, game, ign_value):
     finally:
         if cursor:
             cursor.close()
+
+
+def result_participants(cursor, finished_matches, finished_tournaments):
+    """Return registered participant names grouped by result event."""
+    participants = {}
+    match_ids = [match['id'] for match in finished_matches]
+    tournament_ids = [tournament['id'] for tournament in finished_tournaments]
+
+    if match_ids:
+        placeholders = ', '.join(['%s'] * len(match_ids))
+        cursor.execute(
+            f"""
+            SELECT DISTINCT match_id AS event_id, COALESCE(NULLIF(team_name, ''), player_ign) AS participant
+            FROM match_registrations
+            WHERE match_id IN ({placeholders})
+            ORDER BY participant
+            """,
+            tuple(match_ids),
+        )
+        for row in safe_fetchall(cursor):
+            participants.setdefault(('match', row['event_id']), []).append(row['participant'])
+
+    if tournament_ids:
+        placeholders = ', '.join(['%s'] * len(tournament_ids))
+        cursor.execute(
+            f"""
+            SELECT DISTINCT tr.tournament_id AS event_id, t.team_name AS participant
+            FROM tournament_registrations tr
+            JOIN teams t ON t.id = tr.team_id
+            WHERE tr.tournament_id IN ({placeholders})
+            ORDER BY participant
+            """,
+            tuple(tournament_ids),
+        )
+        for row in safe_fetchall(cursor):
+            participants.setdefault(('tournament', row['event_id']), []).append(row['participant'])
+
+    return participants
 
 
 # --- Routes ---
@@ -662,7 +724,9 @@ def admin():
     tournaments = []
     matches = []
     finished_matches = []
+    finished_tournaments = []
     teams = []
+    result_participant_options = {}
 
     if connection:
         cursor = None
@@ -686,6 +750,8 @@ def admin():
             refresh_match_statuses(connection, matches)
 
             finished_matches = [match for match in matches if match['phase'] == 'finished']
+            finished_tournaments = [tournament for tournament in tournaments if event_phase(tournament) == 'finished']
+            result_participant_options = result_participants(cursor, finished_matches, finished_tournaments)
 
             # 3. Fetch Teams for Admin List
             cursor.execute(
@@ -711,6 +777,8 @@ def admin():
         tournaments=tournaments,
         matches=matches,
         finished_matches=finished_matches,
+        finished_tournaments=finished_tournaments,
+        result_participant_options=result_participant_options,
         teams=teams,
     )
 
@@ -740,10 +808,13 @@ def upload_result():
             tournaments = safe_fetchall(cursor)
             for tournament in tournaments:
                 tournament['phase'] = event_phase(tournament)
+            finished_matches = [match for match in matches if match['phase'] == 'finished']
+            finished_tournaments = [tournament for tournament in tournaments if tournament['phase'] == 'finished']
             return render_template(
                 'admin_results.html',
-                finished_matches=[match for match in matches if match['phase'] == 'finished'],
-                finished_tournaments=[tournament for tournament in tournaments if tournament['phase'] == 'finished'],
+                finished_matches=finished_matches,
+                finished_tournaments=finished_tournaments,
+                result_participant_options=result_participants(cursor, finished_matches, finished_tournaments),
             )
         finally:
             if cursor:
@@ -796,11 +867,16 @@ def upload_result():
         if event_phase(event) != 'finished':
             return "Results can only be uploaded after 30 minutes from the event start time.", 400
         cursor.execute(
-            "SELECT id FROM event_results WHERE event_type = %s AND event_id = %s AND rank_position = %s LIMIT 1",
-            (event_type, int(event_id), int(rank_position))
+            "SELECT id, rank_position FROM event_results "
+            "WHERE event_type = %s AND event_id = %s "
+            "AND (rank_position = %s OR participant = %s) LIMIT 1",
+            (event_type, int(event_id), int(rank_position), participant),
         )
-        if safe_fetchone(cursor):
-            return "That placement already has a published result.", 409
+        existing_result = safe_fetchone(cursor)
+        if existing_result:
+            if existing_result.get('rank_position') == int(rank_position):
+                return "That placement already has a published result.", 409
+            return "That participant already has a published result for this event.", 409
         try:
             screenshot_url = save_result_upload(request.files.get('screenshot'))
         except ValueError as error:
