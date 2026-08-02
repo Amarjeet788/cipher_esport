@@ -16,40 +16,44 @@
 <body>
     <header>
         <nav>
-        <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navMenu">☰</button>
-            <a href="/" class="logo">
-                <img src="{{ url_for('static', filename='images/webiste logo.png') }}" alt="Cipher Esport logo" class="logo-img">
-                <span>Cipher Esport</span>
-            </a>
-                <div class="nav-menu" id="navMenu">
-                    <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home</a>
-                    <a href="/tournaments" class="{% if request.path.startswith('/tournament') %}active{% endif %}">Tournaments</a>
-                    <a href="/match" class="{% if request.path.startswith('/match') %}active{% endif %}">Matches</a>
-                    <a href="/about" class="{% if request.path.startswith('/about') %}active{% endif %}">About</a>
+            <div class="nav-left">
+                <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navMenu">☰</button>
+                <a href="/" class="logo">
+                    <img src="{{ url_for('static', filename='images/webiste logo.png') }}" alt="Cipher Esport logo" class="logo-img">
+                    <span>Cipher Esport</span>
+                </a>
+            </div>
 
-                    {% if session.get('user_id') %}
-
-                        <a href="/redeem" class="{% if request.path.startswith('/redeem') %}active{% endif %}">Redeem</a>
-                        <a href="/support" class="{% if request.path.startswith('/support') %}active{% endif %}">Support</a>
-                        {% if session.get('is_admin') %}
-                        <a href="/admin" class="{% if request.path.startswith('/admin') %}active{% endif %}">Admin</a>
-                        {% endif %}
-                        <a href="/logout" class="nav-logout">Logout</a>
-                        
-                    {% else %}
-                        <a href="/login" class="{% if request.path.startswith('/login') %}active{% endif %}">Login</a>
-                    {% endif %}
-                    {% if session.get('user_id') %}
-                    <div class="nav-icons">
-                        <a href="/notifications" class="nav-icon notifications-icon" aria-label="Notifications" title="Notifications">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell-dot-icon lucide-bell-dot"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M11.68 2.009A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673c-.824-.85-1.678-1.731-2.21-3.348"/><circle cx="18" cy="5" r="3"/></svg>
-                        </a>
-                        <a href="/profile" class="nav-icon profile-icon" aria-label="Profile" title="Profile">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round-icon lucide-user-round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
-                        </a>
-                    </div>
-                    {% endif %}
+            <div class="nav-right">
+                {% if session.get('user_id') %}
+                <div class="nav-icons">
+                    <a href="/notifications" class="nav-icon notifications-icon" aria-label="Notifications" title="Notifications">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell-dot-icon lucide-bell-dot"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M11.68 2.009A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673c-.824-.85-1.678-1.731-2.21-3.348"/><circle cx="18" cy="5" r="3"/></svg>
+                    </a>
+                    <a href="/profile" class="nav-icon profile-icon" aria-label="Profile" title="Profile">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round-icon lucide-user-round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+                    </a>
                 </div>
+                {% endif %}
+            </div>
+
+            <div class="nav-menu" id="navMenu">
+                <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home</a>
+                <a href="/tournaments" class="{% if request.path.startswith('/tournament') %}active{% endif %}">Tournaments</a>
+                <a href="/match" class="{% if request.path.startswith('/match') %}active{% endif %}">Matches</a>
+                <a href="/about" class="{% if request.path.startswith('/about') %}active{% endif %}">About</a>
+
+                {% if session.get('user_id') %}
+                    <a href="/redeem" class="{% if request.path.startswith('/redeem') %}active{% endif %}">Redeem</a>
+                    <a href="/support" class="{% if request.path.startswith('/support') %}active{% endif %}">Support</a>
+                    {% if session.get('is_admin') %}
+                    <a href="/admin" class="{% if request.path.startswith('/admin') %}active{% endif %}">Admin</a>
+                    {% endif %}
+                    <a href="/logout" class="nav-logout">Logout</a>
+                {% else %}
+                    <a href="/login" class="{% if request.path.startswith('/login') %}active{% endif %}">Login</a>
+                {% endif %}
+            </div>
 
         </nav>
     </header>
