@@ -114,6 +114,59 @@ nav {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
+    position: relative;
+}
+
+.nav-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: rgba(8, 12, 20, 0.97);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 1.25rem 1.5rem 1.5rem;
+    box-shadow: 0 30px 42px rgba(0, 0, 0, 0.35);
+    z-index: 1000;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.nav-menu.open {
+    display: flex;
+}
+
+.nav-menu a {
+    width: 100%;
+    text-align: left;
+    min-height: 48px;
+    padding: 0.85rem 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.nav-menu a.active {
+    color: #071018;
+    background: rgba(88, 208, 192, 0.9);
+}
+
+.nav-overlay-icons {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nav-icons {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    width: 100%;
 }
 
 
@@ -343,13 +396,43 @@ p a:hover {
 
 .logo-img { display: block; width: 32px; height: 32px; object-fit: contain; }
 
+.content-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 1rem;
+}
+
+.section-card p,
+.section-card ul {
+    color: var(--muted);
+    line-height: 1.75;
+}
+
 
 .nav-menu {
-    display: flex;
+    display: none;
     gap: 0.5rem;
     align-items: center;
-    flex: 1;
+    flex-direction: column;
+    width: 100%;
     min-width: 0;
+}
+
+
+.nav-menu.open {
+    display: flex;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: rgba(8, 12, 20, 0.95);
+    padding: 1.25rem 1.5rem 1.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 30px 50px rgba(0, 0, 0, 0.35);
+    z-index: 1000;
 }
 
 
@@ -381,8 +464,9 @@ p a:hover {
     display: flex;
     gap: 0.75rem;
     align-items: center;
-    margin-left: auto;
-    flex-shrink: 0;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    width: 100%;
 }
 
 
@@ -456,7 +540,7 @@ p a:hover {
 
 
 .nav-toggle {
-    display: none;
+    display: block;
     background: transparent;
     border: 0;
     color: var(--text-main);
@@ -877,10 +961,11 @@ p a:hover {
         top: 100%;
         left: 0;
         right: 0;
-        background: var(--panel);
-        padding: 1rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        background: rgba(8, 12, 20, 0.95);
+        padding: 1.25rem 1rem 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 14px 34px rgba(0,0,0,0.4);
+        z-index: 1000;
     }
     
     .nav-menu.open {
