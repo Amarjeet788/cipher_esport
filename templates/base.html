@@ -26,6 +26,7 @@
                     {% if session.get('user_id') %}
 
                         <a href="/profile" class="{% if request.path.startswith('/profile') %}active{% endif %}">Profile</a>
+                        <a href="/redeem" class="{% if request.path.startswith('/redeem') %}active{% endif %}">Redeem</a>
                         <a href="/notifications" class="{% if request.path.startswith('/notifications') %}active{% endif %}">Notifications</a>
                         <a href="/support" class="{% if request.path.startswith('/support') %}active{% endif %}">Support</a>
                         {% if session.get('is_admin') %}

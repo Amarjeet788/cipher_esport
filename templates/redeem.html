@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Redeem Coins{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Redeem rewards</span>
+            <h1>Redeem your coins</h1>
+            <p class="muted">Convert your tournament and match winnings into Google Play voucher codes.</p>
+        </div>
+    </div>
+
+    <section class="card redeem-card">
+        <div class="card-body">
+            <div class="redeem-balance">
+                <p class="eyebrow">Available balance</p>
+                <strong>{{ user.coins|default(0) }} coins</strong>
+                <p class="muted">1 coin = ₹0.10</p>
+            </div>
+
+            {% if error_message %}
+            <div class="alert alert-error">{{ error_message }}</div>
+            {% endif %}
+
+            <form method="POST" class="redeem-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="redeem-options">
+                    {% for reward in rewards %}
+                    <label class="redeem-option">
+                        <input type="radio" name="reward_option" value="{{ reward.label }}" {% if loop.first %}checked{% endif %}>
+                        <div>
+                            <strong>{{ reward.label }}</strong>
+                            <span>{{ reward.coins_cost }} coins</span>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn">Redeem selected code</button>
+            </form>
+
+            {% if selected_code %}
+            <div class="card redeem-result">
+                <p class="eyebrow">Your voucher code</p>
+                <strong>{{ selected_code }}</strong>
+                <p class="muted">Show this code at checkout or copy it to your account.</p>
+            </div>
+            {% endif %}
+
+            <div class="redeem-note">
+                <p><strong>Available voucher codes</strong></p>
+                <ul>
+                    <li>Google Play ₹30 — 300 coins</li>
+                    <li>Google Play ₹50 — 500 coins</li>
+                    <li>Google Play ₹100 — 1000 coins</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

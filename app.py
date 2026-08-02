@@ -155,7 +155,7 @@ def get_db_connection():
 
     try:
         connection = mysql.connector.connect(**kwargs)
-        cursor = connection.cursor()
+        cursor = connection.cursor(buffered=True)
         cursor.execute("SET time_zone = '+05:30'")
         cursor.close()
         return connection
@@ -166,6 +166,13 @@ def get_db_connection():
         # 3. Always delete the temp file from disk!
         if 'temp_ca_path' in locals() and os.path.exists(temp_ca_path):
             os.remove(temp_ca_path)
+
+def get_buffered_cursor(connection, dictionary=False):
+    """Return a buffered cursor for safe repeated queries on the same connection."""
+    if not connection or not hasattr(connection, 'cursor'):
+        return None
+    return connection.cursor(dictionary=dictionary, buffered=True)
+
 
 def safe_fetchone(cursor, default=None):
     """Return the next row from a cursor, or a default if the cursor lacks fetchone."""
@@ -232,7 +239,7 @@ def refresh_match_statuses(connection, matches, now=None):
     now = now or current_ist()
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         for match in matches:
             refresh_match_status(match, now=now)
             cursor.execute(
@@ -252,7 +259,7 @@ def sync_match_statuses(connection):
     """Keep persisted match statuses aligned with their scheduled start times."""
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         cursor.execute(
             """UPDATE matches
             SET status = CASE
@@ -362,7 +369,7 @@ def admin_required(f):
 
         cursor = None
         try:
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
             cursor.execute("SELECT is_admin FROM users WHERE id = %s LIMIT 1", (user_id,))
             user_row = safe_fetchone(cursor)
             if user_row and user_row.get('is_admin'):
@@ -391,7 +398,7 @@ def admin_login():
 
     cursor = None
     try:
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute("SELECT is_admin FROM users WHERE id = %s LIMIT 1", (user_id,))
         user_row = safe_fetchone(cursor)
         if user_row and user_row.get('is_admin'):
@@ -414,7 +421,7 @@ def ensure_registration_user_column(connection, table_name):
 
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         cursor.execute(f"SHOW COLUMNS FROM `{table_name}` LIKE 'user_id'")
         if safe_fetchone(cursor):
             return
@@ -435,7 +442,7 @@ def ensure_column(connection, table_name, column_name, column_definition):
 
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         cursor.execute(f"SHOW COLUMNS FROM `{table_name}` LIKE '{column_name}'")
         if safe_fetchone(cursor):
             return
@@ -457,10 +464,54 @@ def ensure_user_ign_columns(connection):
     ensure_unique_index(connection, 'users', 'unique_pubg_ign', 'pubg_ign')
 
 
+def ensure_user_coins_column(connection):
+    """Ensure the current user table has a coin wallet column."""
+    ensure_column(connection, 'users', 'coins', 'coins DECIMAL(10, 2) DEFAULT 0')
+
+
+def award_coins_to_result_participant(connection, event_type, event_id, participant, coin_reward):
+    """Credit coins to the event participant(s) after a result is published."""
+    if not connection or not participant or coin_reward is None:
+        return
+
+    cursor = None
+    try:
+        cursor = get_buffered_cursor(connection, dictionary=True)
+        if event_type == 'match':
+            cursor.execute(
+                "SELECT DISTINCT user_id FROM match_registrations "
+                "WHERE match_id = %s AND (player_ign = %s OR team_name = %s)",
+                (event_id, participant, participant),
+            )
+        else:
+            cursor.execute(
+                "SELECT DISTINCT tr.user_id FROM tournament_registrations tr "
+                "JOIN teams t ON t.id = tr.team_id "
+                "WHERE tr.tournament_id = %s AND t.team_name = %s",
+                (event_id, participant),
+            )
+        recipients = safe_fetchall(cursor)
+        for row in recipients:
+            user_id = row.get('user_id') if isinstance(row, dict) else row[0]
+            if not user_id:
+                continue
+            cursor.execute(
+                "UPDATE users SET coins = COALESCE(coins, 0) + %s WHERE id = %s",
+                (coin_reward, user_id),
+            )
+            if hasattr(connection, 'commit'):
+                connection.commit()
+    except Error as e:
+        print(f"Error awarding coins for result participant {participant}: {e}")
+    finally:
+        if cursor:
+            cursor.close()
+
+
 def ensure_unique_index(connection, table, index_name, column_name):
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         cursor.execute(f"SHOW INDEX FROM {table} WHERE Key_name = %s", (index_name,))
         if not safe_fetchone(cursor):
             cursor.execute(f"ALTER TABLE {table} ADD UNIQUE KEY {index_name} ({column_name})")
@@ -476,7 +527,7 @@ def ensure_unique_index(connection, table, index_name, column_name):
 def ensure_composite_unique_index(connection, table, index_name, columns):
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         cursor.execute(f"SHOW INDEX FROM {table} WHERE Key_name = %s", (index_name,))
         if not safe_fetchone(cursor):
             cursor.execute(f"ALTER TABLE {table} ADD UNIQUE KEY {index_name} ({', '.join(columns)})")
@@ -493,7 +544,7 @@ def ensure_results_table(connection):
     """Create the shared result table for matches and tournaments when needed."""
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS event_results (
                 id INT AUTO_INCREMENT PRIMARY KEY,
@@ -513,6 +564,7 @@ def ensure_results_table(connection):
             ('kill_points', 'DECIMAL(10, 2) DEFAULT NULL'),
             ('total_points', 'DECIMAL(10, 2) DEFAULT NULL'),
             ('prize', 'VARCHAR(100) DEFAULT NULL'),
+            ('coin_reward', 'DECIMAL(10, 2) DEFAULT NULL'),
             ('screenshot_url', 'VARCHAR(500) DEFAULT NULL'),
         ):
             ensure_column(connection, 'event_results', column, definition)
@@ -537,7 +589,7 @@ def ensure_team_tables(connection):
     """Create roster and notification tables for databases created before teams had members."""
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS team_members (
                 id INT AUTO_INCREMENT PRIMARY KEY,
@@ -585,7 +637,7 @@ def update_user_ign(connection, user_id, game, ign_value):
     column_name = 'pubg_ign' if game == 'PUBG' else 'freefire_ign'
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         cursor.execute(f"SELECT id FROM users WHERE {column_name} = %s AND id <> %s LIMIT 1", (ign_value, user_id))
         if safe_fetchone(cursor):
             return False
@@ -661,7 +713,7 @@ def home():
         cursor = None
         try:
             sync_match_statuses(connection)
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
             cursor.execute(
                 "SELECT id, username, freefire_ign, pubg_ign FROM users WHERE id = %s",
                 (session['user_id'],),
@@ -737,7 +789,7 @@ def admin():
         cursor = None
         try:
             sync_match_statuses(connection)
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
             
             # 1. Fetch Tournaments for Admin List
             cursor.execute(
@@ -799,7 +851,7 @@ def upload_result():
         cursor = None
         try:
             sync_match_statuses(connection)
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
             cursor.execute(
                 "SELECT id, title, game, mode, start_date FROM matches ORDER BY start_date DESC LIMIT %s",
                 (MAX_LIST_ITEMS,)
@@ -837,6 +889,7 @@ def upload_result():
     kill_points = request.form.get('kill_points', '').strip() or None
     total_points = request.form.get('total_points', '').strip() or None
     prize = request.form.get('prize', '').strip() or None
+    coin_reward = request.form.get('coin_reward', '').strip() or None
     screenshot_url = None
 
     if event_type not in ('match', 'tournament') or not event_id.isdigit() or not rank_position.isdigit() or not participant:
@@ -846,7 +899,7 @@ def upload_result():
     try:
         if kills is not None and int(kills) < 0:
             raise ValueError
-        for value in (placement_points, kill_points, total_points):
+        for value in (placement_points, kill_points, total_points, coin_reward):
             if value is not None and float(value) < 0:
                 raise ValueError
     except ValueError:
@@ -860,7 +913,7 @@ def upload_result():
     try:
         ensure_results_table(connection)
         ensure_team_tables(connection)
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         event_table = 'matches' if event_type == 'match' else 'tournaments'
         cursor.execute(
             f"SELECT id, start_date, status FROM {event_table} WHERE id = %s",
@@ -887,15 +940,21 @@ def upload_result():
         except ValueError as error:
             return str(error), 400
         cursor.close()
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         cursor.execute(
             """INSERT INTO event_results
             (event_type, event_id, rank_position, participant, score, notes, kills,
-             placement_points, kill_points, total_points, prize, screenshot_url)
+             placement_points, kill_points, total_points, prize, coin_reward, screenshot_url)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
             (event_type, int(event_id), int(rank_position), participant, score, notes,
-             kills, placement_points, kill_points, total_points, prize, screenshot_url)
+             kills, placement_points, kill_points, total_points, prize, coin_reward, screenshot_url)
         )
+        if coin_reward is not None:
+            coin_reward_value = float(coin_reward)
+        else:
+            coin_reward_value = None
+        if coin_reward_value and coin_reward_value > 0:
+            award_coins_to_result_participant(connection, event_type, int(event_id), participant, coin_reward_value)
         connection.commit()
     except Error as e:
         print(f"Database Error saving result: {e}")
@@ -928,7 +987,7 @@ def create_match():
             try:
                 ensure_column(connection, 'matches', 'room_id', "room_id VARCHAR(100) DEFAULT NULL")
                 ensure_column(connection, 'matches', 'room_pass', "room_pass VARCHAR(100) DEFAULT NULL")
-                cursor = connection.cursor()
+                cursor = get_buffered_cursor(connection)
                 sql = """
                     INSERT INTO matches (title, game, mode, max_participants, start_date, room_id, room_pass, status)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
@@ -966,7 +1025,7 @@ def create_tournament():
             cursor = None
             try:
                 ensure_column(connection, 'tournaments', 'mode', "mode ENUM('solo','duo','squad') NOT NULL DEFAULT 'solo'")
-                cursor = connection.cursor()
+                cursor = get_buffered_cursor(connection)
                 sql = """
                     INSERT INTO tournaments (title, game, mode, max_teams, start_date, room_id, room_pass, status)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, 'Upcoming')
@@ -1006,12 +1065,12 @@ def edit_tournament(tournament_id):
         room_pass = encrypt_room_password(room_pass)
 
         try:
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
             cursor.execute("SELECT start_date, status FROM tournaments WHERE id = %s", (tournament_id,))
             current = safe_fetchone(cursor) or {}
             if event_phase(current) == 'ongoing':
                 cursor.close()
-                cursor = connection.cursor()
+                cursor = get_buffered_cursor(connection)
                 cursor.execute("UPDATE tournaments SET room_id = %s, room_pass = %s WHERE id = %s", (room_id, room_pass, tournament_id))
                 connection.commit()
                 return redirect(url_for('tournament_details', tournament_id=tournament_id))
@@ -1019,7 +1078,7 @@ def edit_tournament(tournament_id):
                 return "This tournament is finished. Upload results instead of editing event details.", 400
             cursor.close()
             ensure_column(connection, 'tournaments', 'mode', "mode ENUM('solo','duo','squad') NOT NULL DEFAULT 'solo'")
-            cursor = connection.cursor()
+            cursor = get_buffered_cursor(connection)
             sql = """
                 UPDATE tournaments 
                 SET title = %s, game = %s, mode = %s, max_teams = %s, 
@@ -1038,7 +1097,7 @@ def edit_tournament(tournament_id):
 
     # GET logic (Read)
     try:
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
         tournament = safe_fetchone(cursor)
 
@@ -1071,7 +1130,7 @@ def edit_match(match_id):
     if request.method == 'GET':
         cursor = None
         try:
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
             cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
             match = safe_fetchone(cursor)
 
@@ -1110,14 +1169,14 @@ def edit_match(match_id):
 
         cursor = None
         try:
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
             cursor.execute("SELECT start_date, status FROM matches WHERE id = %s", (match_id,))
             current = safe_fetchone(cursor) or {}
             refresh_match_status(current)
             current_phase = current['phase']
             if current_phase == 'ongoing':
                 cursor.close()
-                cursor = connection.cursor()
+                cursor = get_buffered_cursor(connection)
                 cursor.execute("UPDATE matches SET room_id = %s, room_pass = %s WHERE id = %s", (room_id, room_pass, match_id))
                 connection.commit()
                 return redirect(url_for('matches'))
@@ -1157,7 +1216,7 @@ def get_tournaments():
     cursor = None
     try:
         sync_match_statuses(connection)
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute(
             "SELECT id, title, game, max_teams, start_date, status "
             f"FROM tournaments ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
@@ -1188,7 +1247,7 @@ def create_team():
             return "Team name is required.", 400
         try:
             ensure_team_tables(connection)
-            cursor = connection.cursor()
+            cursor = get_buffered_cursor(connection)
             cursor.execute("SELECT id FROM teams WHERE LOWER(team_name) = LOWER(%s) LIMIT 1", (team_name,))
             if safe_fetchone(cursor):
                 return "Team name is already taken.", 400
@@ -1214,7 +1273,7 @@ def create_team():
     try:
         ensure_team_tables(connection)
         sync_match_statuses(connection)
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute(
             "SELECT id, username, email FROM users WHERE id != %s ORDER BY username "
             f"LIMIT {MAX_LIST_ITEMS}",
@@ -1237,7 +1296,7 @@ def team_details(team_id):
     cursor = None
     try:
         ensure_team_tables(connection)
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute("SELECT t.*, u.username AS captain_name FROM teams t JOIN users u ON u.id = t.captain_id WHERE t.id = %s", (team_id,))
         team = safe_fetchone(cursor)
         if not team:
@@ -1309,7 +1368,7 @@ def notifications():
     cursor = None
     try:
         ensure_team_tables(connection)
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute(
             "SELECT id, notification_type, message, team_id, related_user_id, is_read, created_at "
             "FROM notifications WHERE user_id = %s ORDER BY created_at DESC "
@@ -1335,7 +1394,7 @@ def respond_team_invite(notification_id, action):
     cursor = None
     try:
         ensure_team_tables(connection)
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute("SELECT team_id FROM notifications WHERE id = %s AND user_id = %s AND notification_type = 'team_invite'", (notification_id, session['user_id']))
         invitation = safe_fetchone(cursor)
         if not invitation:
@@ -1362,7 +1421,7 @@ def respond_team_request(notification_id, action):
     cursor = None
     try:
         ensure_team_tables(connection)
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute(
             """SELECT n.team_id, n.related_user_id, t.captain_id
             FROM notifications n JOIN teams t ON t.id = n.team_id
@@ -1403,7 +1462,7 @@ def login():
         if connection:
             cursor = None
             try:
-                cursor = connection.cursor(dictionary=True)
+                cursor = get_buffered_cursor(connection, dictionary=True)
                 cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
                 user = safe_fetchone(cursor)
 
@@ -1437,7 +1496,7 @@ def matches():
     cursor = None
     try:
         sync_match_statuses(connection)
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute(
             "SELECT id, title, game, mode, max_participants, start_date, status, room_id, room_pass "
             f"FROM matches ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
@@ -1481,7 +1540,7 @@ def match_details(match_id):
         ensure_user_ign_columns(connection)
         ensure_team_tables(connection)
         sync_match_statuses(connection)
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
         match = safe_fetchone(cursor) or {}
         if not match:
@@ -1681,7 +1740,7 @@ def register():
         if connection:
             cursor = None
             try:
-                cursor = connection.cursor()
+                cursor = get_buffered_cursor(connection)
                 cursor.execute("SELECT id FROM users WHERE email = %s", (email,))
                 if safe_fetchone(cursor):
                     error_message = "Email already registered."
@@ -1712,7 +1771,7 @@ def register_team_for_tournament(tournament_id):
     try:
         ensure_registration_user_column(connection, 'tournament_registrations')
         ensure_team_tables(connection)
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute("SELECT start_date, status FROM tournaments WHERE id = %s", (tournament_id,))
         tournament = safe_fetchone(cursor)
         if not tournament:
@@ -1777,7 +1836,7 @@ def profile():
             ensure_registration_user_column(connection, 'match_registrations')
             ensure_user_ign_columns(connection)
 
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
 
             if request.method == 'POST':
                 freefire_ign = request.form.get('freefire_ign', '').strip()
@@ -1790,7 +1849,8 @@ def profile():
                     connection.commit()
                 return redirect(url_for('profile'))
 
-            cursor.execute("SELECT id, username, email, created_at, freefire_ign, pubg_ign FROM users WHERE id = %s", (user_id,))
+            ensure_user_coins_column(connection)
+            cursor.execute("SELECT id, username, email, created_at, freefire_ign, pubg_ign, COALESCE(coins, 0) AS coins FROM users WHERE id = %s", (user_id,))
             user = safe_fetchone(cursor)
 
             cursor.execute(
@@ -1842,6 +1902,57 @@ def profile():
     )
 
 
+@app.route('/redeem', methods=['GET', 'POST'])
+@login_required
+def redeem():
+    connection = get_db_connection()
+    if not connection:
+        return "Database connection failure.", 500
+
+    rewards = [
+        {'label': 'Google Play ₹30', 'coins_cost': 300, 'code': 'GP30OFFXX1'},
+        {'label': 'Google Play ₹50', 'coins_cost': 500, 'code': 'GP50OFFXX2'},
+        {'label': 'Google Play ₹100', 'coins_cost': 1000, 'code': 'GP100OFFXX3'},
+    ]
+    selected_code = None
+    error_message = None
+
+    cursor = None
+    try:
+        ensure_user_coins_column(connection)
+        cursor = get_buffered_cursor(connection, dictionary=True)
+        cursor.execute("SELECT id, username, COALESCE(coins, 0) AS coins FROM users WHERE id = %s", (session['user_id'],))
+        user = safe_fetchone(cursor)
+        if not user:
+            return "User not found.", 404
+
+        if request.method == 'POST':
+            selected = request.form.get('reward_option')
+            option = next((opt for opt in rewards if opt['label'] == selected), None)
+            if not option:
+                error_message = 'Please select a valid reward option.'
+            elif float(user['coins']) < option['coins_cost']:
+                error_message = 'Not enough coins to redeem this reward.'
+            else:
+                cursor.execute(
+                    "UPDATE users SET coins = coins - %s WHERE id = %s",
+                    (option['coins_cost'], session['user_id']),
+                )
+                if hasattr(connection, 'commit'):
+                    connection.commit()
+                selected_code = option['code']
+                user['coins'] = float(user['coins']) - option['coins_cost']
+    except Error as e:
+        print(f"Redeem error: {e}")
+        error_message = 'Unable to process redemption right now.'
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+    return render_template('redeem.html', user=user, rewards=rewards, selected_code=selected_code, error_message=error_message)
+
+
 @app.route('/support')
 @login_required
 def support():
@@ -1853,7 +1964,7 @@ def support():
     if connection:
         cursor = None
         try:
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
             cursor.execute(f"""
                 SELECT st.id, st.subject, st.description, st.status, st.reported_at
                 FROM support_tickets st
@@ -1891,7 +2002,7 @@ def admin_support():
     if connection:
         cursor = None
         try:
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
             cursor.execute(f"""
                 SELECT st.id, st.subject, st.status, st.reported_at, u.username, st.description
                 FROM support_tickets st
@@ -1933,7 +2044,7 @@ def reply_to_support_ticket(ticket_id):
 
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         cursor.execute("""
             INSERT INTO support_ticket_replies (ticket_id, user_id, message)
             VALUES (%s, %s, %s)
@@ -1970,7 +2081,7 @@ def submit_ticket():
     
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = get_buffered_cursor(connection)
         sql = "INSERT INTO support_tickets (user_id, subject, description) VALUES (%s, %s, %s)"
         cursor.execute(sql, (user_id, subject, description))
         connection.commit()
@@ -1991,7 +2102,7 @@ def teams_list():
     if connection:
         cursor = None
         try:
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
             search = request.args.get('q', '').strip()
             query = """
                 SELECT t.id, t.team_name, t.game_preference, t.captain_id, u.username,
@@ -2025,7 +2136,7 @@ def request_team_join(team_id):
     cursor = None
     try:
         ensure_team_tables(connection)
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute("SELECT id, team_name, captain_id FROM teams WHERE id = %s", (team_id,))
         team = safe_fetchone(cursor)
         if not team:
@@ -2067,7 +2178,7 @@ def tournament_details(tournament_id):
     if connection:
         cursor = None
         try:
-            cursor = connection.cursor(dictionary=True)
+            cursor = get_buffered_cursor(connection, dictionary=True)
             cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
             tournament = safe_fetchone(cursor)
             decrypt_event_credentials(tournament)
@@ -2127,7 +2238,7 @@ def tournaments():
     
     cursor = None
     try:
-        cursor = connection.cursor(dictionary=True)
+        cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute(
             """
             SELECT t.*, COUNT(tr.id) AS registered_count
