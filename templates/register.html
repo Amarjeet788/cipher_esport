@@ -6,7 +6,11 @@
 <div class="form-container">
     <div class="form-header">
         <h2>Join the Battle</h2>
-        <p class="muted">Create an account to register for tournaments</p>
+        <p class="muted">Create an account to register for tournaments and connect with competitive players across our community.</p>
+    </div>
+    <div class="card" style="margin-bottom: 1rem;">
+        <h3>Why register?</h3>
+        <p class="muted">Registration gives you access to event signups, team management, match history, and in-game profile updates. Keep your account secure and your tournament entries ready.</p>
     </div>
     {% if error_message %}
     <div class="card" style="margin-bottom: 1rem; border-left: 4px solid var(--accent-1);">
@@ -26,6 +30,16 @@
         </div>
         <button type="submit" class="btn btn-full">Sign Up</button>
     </form>
+    <div class="card" style="margin-top: 1.5rem;">
+        <h3>Registration rules</h3>
+        <ul class="muted" style="padding-left: 1.25rem; margin: 0;">
+            <li>Use a valid email address and a strong password to protect your account.</li>
+            <li>Fill in your in-game name accurately so tournament organizers can confirm your entry.</li>
+            <li>One account per player; duplicate or bot accounts may be rejected.</li>
+            <li>Register before the event deadline and check the match schedule carefully.</li>
+            <li>Follow fair play, respect opponents, and avoid abusive language in community spaces.</li>
+        </ul>
+    </div>
     <p class="form-footer">Already have an account? <a href="/login">Login here</a></p>
 </div>
 {% endblock %}

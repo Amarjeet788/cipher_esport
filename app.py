@@ -768,6 +768,10 @@ def home():
     )
 
 
+@app.route('/about')
+def about():
+    return render_template('about.html')
+
 @app.route('/privacy-policy')
 def privacy_policy():
     return render_template('privacy_policy.html')
