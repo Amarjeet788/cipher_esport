@@ -17,7 +17,10 @@
     <header>
         <nav>
         <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navMenu">☰</button>
-            <a href="/" class="logo"><span class="logo-mark">C</span><span>Cipher Esport</span></a>
+            <a href="/" class="logo">
+                <img src="{{ url_for('static', filename='images/webiste logo.png') }}" alt="Cipher Esport logo" class="logo-img">
+                <span>Cipher Esport</span>
+            </a>
                 <div class="nav-menu" id="navMenu">
                     <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home</a>
                     <a href="/tournaments" class="{% if request.path.startswith('/tournament') %}active{% endif %}">Tournaments</a>
