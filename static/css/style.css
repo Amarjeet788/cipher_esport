@@ -372,6 +372,83 @@ p a:hover {
 }
 
 
+.nav-icons {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-left: auto;
+}
+
+
+.nav-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    text-decoration: none;
+    color: var(--text-main);
+    border: 1px solid rgba(88, 208, 192, 0.12);
+    position: relative;
+    cursor: pointer;
+}
+
+
+.nav-icon:hover {
+    background: rgba(88, 208, 192, 0.12);
+    border-color: rgba(88, 208, 192, 0.4);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(88, 208, 192, 0.15);
+}
+
+
+.nav-icon:active {
+    transform: translateY(0);
+}
+
+
+.nav-icon.active {
+    background: rgba(88, 208, 192, 0.15);
+    border-color: var(--accent-1);
+    color: var(--accent-1);
+}
+
+
+.nav-icon svg {
+    width: 22px;
+    height: 22px;
+    transition: all 0.3s ease;
+}
+
+
+.nav-icon:hover svg {
+    filter: drop-shadow(0 0 4px rgba(88, 208, 192, 0.3));
+}
+
+
+.notifications-icon::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 10px;
+    height: 10px;
+    background: var(--danger);
+    border-radius: 50%;
+    border: 2px solid rgba(16, 28, 39, 0.9);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+
+.notifications-icon.has-notifications::before {
+    opacity: 1;
+}
+
+
 .nav-toggle {
     display: none;
     background: transparent;
@@ -761,7 +838,7 @@ p a:hover {
     }
 
     nav {
-        justify-content: flex-start;
+        justify-content: space-between;
         position: relative;
     }
 
@@ -770,6 +847,22 @@ p a:hover {
         margin-left: 0.5rem;
     }
 
+
+    .nav-icons {
+        display: flex;
+        gap: 0.5rem;
+        order: -1;
+    }
+
+    .nav-icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .nav-icon svg {
+        width: 20px;
+        height: 20px;
+    }
 
     /* Mobile Menu Logic */
     .nav-menu {

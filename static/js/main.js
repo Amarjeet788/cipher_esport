@@ -86,8 +86,28 @@
         });
     }
 
+    function initNavIcons() {
+        const profileIcon = document.querySelector('.profile-icon');
+        const notificationsIcon = document.querySelector('.notifications-icon');
+        
+        if (profileIcon && window.location.pathname.startsWith('/profile')) {
+            profileIcon.classList.add('active');
+        }
+        
+        if (notificationsIcon && window.location.pathname.startsWith('/notifications')) {
+            notificationsIcon.classList.add('active');
+        }
+
+        // Check for unread notifications (you can update this based on your backend logic)
+        // For now, this shows how to add the notification badge
+        if (notificationsIcon && document.body.dataset.hasNotifications === 'true') {
+            notificationsIcon.classList.add('has-notifications');
+        }
+    }
+
     initRoomTimer();
     initNavigation();
+    initNavIcons();
     initTabs();
     initEventSearch();
 })();

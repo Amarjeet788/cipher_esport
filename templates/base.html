@@ -25,9 +25,7 @@
 
                     {% if session.get('user_id') %}
 
-                        <a href="/profile" class="{% if request.path.startswith('/profile') %}active{% endif %}">Profile</a>
                         <a href="/redeem" class="{% if request.path.startswith('/redeem') %}active{% endif %}">Redeem</a>
-                        <a href="/notifications" class="{% if request.path.startswith('/notifications') %}active{% endif %}">Notifications</a>
                         <a href="/support" class="{% if request.path.startswith('/support') %}active{% endif %}">Support</a>
                         {% if session.get('is_admin') %}
                         <a href="/admin" class="{% if request.path.startswith('/admin') %}active{% endif %}">Admin</a>
@@ -38,6 +36,17 @@
                         <a href="/login" class="{% if request.path.startswith('/login') %}active{% endif %}">Login</a>
                     {% endif %}
                 </div>
+
+                {% if session.get('user_id') %}
+                <div class="nav-icons">
+                    <a href="/notifications" class="nav-icon notifications-icon" aria-label="Notifications" title="Notifications">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell-dot-icon lucide-bell-dot"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M11.68 2.009A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673c-.824-.85-1.678-1.731-2.21-3.348"/><circle cx="18" cy="5" r="3"/></svg>
+                    </a>
+                    <a href="/profile" class="nav-icon profile-icon" aria-label="Profile" title="Profile">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round-icon lucide-user-round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+                    </a>
+                </div>
+                {% endif %}
 
         </nav>
     </header>
