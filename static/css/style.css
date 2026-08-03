@@ -558,12 +558,18 @@ p a:hover {
     font-size: 1.75rem;
     cursor: pointer;
     padding: 0.5rem;
+    margin-right: 0;
+    flex-shrink: 0;
 }
 
 .nav-left {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 0.35rem;
+}
+
+.logo {
+    margin-left: 0;
 }
 
 
@@ -951,9 +957,12 @@ p a:hover {
 
 
     .logo {
-        margin-left: 0.5rem;
+        margin-left: 0;
     }
 
+    .nav-left {
+        gap: 0.25rem;
+    }
 
     .nav-icons {
         display: flex;
