@@ -569,7 +569,7 @@ def test_edit_match_rejects_invalid_data(monkeypatch):
     assert not connection.committed
 
 
-def test_admin_can_delete_match(monkeypatch):
+def test_admin_cannot_delete_match(monkeypatch):
     class FakeCursor:
         def __init__(self):
             self.executed_sql = []
@@ -604,8 +604,60 @@ def test_admin_can_delete_match(monkeypatch):
             session["is_admin"] = True
         response = client.post("/admin/delete-match/1", follow_redirects=False)
 
-    assert response.status_code == 302
-    assert response.headers["Location"].endswith("/admin")
+    assert response.status_code == 403
+    assert not connection.committed
+
+
+def test_ongoing_match_edit_rejects_invalid_room_credentials(monkeypatch):
+    class FakeCursor:
+        def __init__(self):
+            self.executed_sql = []
+
+        def execute(self, sql, params=None):
+            self.executed_sql.append((sql, params))
+
+        def fetchone(self):
+            return {"start_date": "2026-07-25 20:00:00", "status": "Ongoing"}
+
+        def fetchall(self):
+            return []
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def __init__(self):
+            self.committed = False
+
+        def cursor(self, dictionary=True):
+            return FakeCursor()
+
+        def commit(self):
+            self.committed = True
+
+        def close(self):
+            pass
+
+    connection = FakeConnection()
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: connection)
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+            session["username"] = "tester"
+            session["is_admin"] = True
+        response = client.post(
+            "/admin/edit-match/1",
+            data={
+                "room_id": "x" * 101,
+                "room_pass": "secret",
+            },
+            follow_redirects=False,
+        )
+
+    assert response.status_code == 400
+    assert not connection.committed
 
 
 def test_bulk_results_upload_accepts_multiple_rows(monkeypatch):

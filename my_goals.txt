@@ -1,0 +1,9 @@
+This is a esport website made for players who want to imporve their gaming skills.
+This website allow players to join custom rooms of free fire and pubg and play for win.
+This website serves two copetetive mode:
+1. match
+This is a simple and fasted mode offered by our website here player join to the match plays a room and got rewarded
+
+2. tournament
+this is a complex mode it goes with different phases of the game eg: qualifiers, semifinals and finals
+it 

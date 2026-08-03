@@ -201,6 +201,20 @@ def validate_match_payload(form_data):
     }
 
 
+def validate_room_credentials_payload(form_data):
+    """Validate optional room credentials for ongoing match updates."""
+    room_id = (form_data.get('room_id') or '').strip() or None
+    room_pass = (form_data.get('room_pass') or '').strip() or None
+    if room_id is not None and len(room_id) > 100:
+        raise ValueError('Room ID is too long.')
+    if room_pass is not None and len(room_pass) > 100:
+        raise ValueError('Room password is too long.')
+    return {
+        'room_id': room_id,
+        'room_pass': room_pass,
+    }
+
+
 def get_db_connection():
     
     """Establishes a connection to the MySQL database."""
@@ -1027,8 +1041,9 @@ def upload_result():
             connection.close()
 
     bulk_results_raw = request.form.get('bulk_results', '').strip()
+    bulk_results_requested = bool(bulk_results_raw)
     result_rows = []
-    if bulk_results_raw:
+    if bulk_results_requested:
         try:
             result_rows = parse_bulk_result_rows(bulk_results_raw)
         except ValueError as error:
@@ -1134,17 +1149,18 @@ def upload_result():
                 return "Event not found.", 404
             if event_phase(event) != 'finished':
                 return "Results can only be uploaded after 30 minutes from the event start time.", 400
-            cursor.execute(
-                "SELECT id, rank_position FROM event_results "
-                "WHERE event_type = %s AND event_id = %s "
-                "AND (rank_position = %s OR participant = %s) LIMIT 1",
-                (event_type, event_id, int(rank_position), participant),
-            )
-            existing_result = safe_fetchone(cursor)
-            if existing_result:
-                if existing_result.get('rank_position') == int(rank_position):
-                    return "That placement already has a published result.", 409
-                return "That participant already has a published result for this event.", 409
+            if not bulk_results_requested:
+                cursor.execute(
+                    "SELECT id, rank_position FROM event_results "
+                    "WHERE event_type = %s AND event_id = %s "
+                    "AND (rank_position = %s OR participant = %s) LIMIT 1",
+                    (event_type, event_id, int(rank_position), participant),
+                )
+                existing_result = safe_fetchone(cursor)
+                if existing_result:
+                    if existing_result.get('rank_position') == int(rank_position):
+                        return "That placement already has a published result.", 409
+                    return "That participant already has a published result for this event.", 409
 
             screenshot_url = None
             try:
@@ -1389,9 +1405,12 @@ def edit_match(match_id):
             refresh_match_status(current)
             current_phase = current.get('phase') or event_phase(current)
             if current_phase == 'ongoing':
-                room_id = (request.form.get('room_id') or '').strip() or None
-                room_pass = (request.form.get('room_pass') or '').strip() or None
-                room_pass = encrypt_room_password(room_pass)
+                try:
+                    room_payload = validate_room_credentials_payload(request.form)
+                except ValueError as error:
+                    return str(error), 400
+                room_id = room_payload.get('room_id')
+                room_pass = encrypt_room_password(room_payload.get('room_pass'))
                 cursor.close()
                 cursor = get_buffered_cursor(connection)
                 cursor.execute("UPDATE matches SET room_id = %s, room_pass = %s WHERE id = %s", (room_id, room_pass, match_id))
@@ -1445,23 +1464,7 @@ def edit_match(match_id):
 @login_required
 @admin_required
 def delete_match(match_id):
-    connection = get_db_connection()
-    if not connection:
-        return "Database Connection Error", 500
-
-    cursor = None
-    try:
-        cursor = get_buffered_cursor(connection)
-        cursor.execute("DELETE FROM matches WHERE id = %s", (match_id,))
-        connection.commit()
-        return redirect(url_for('admin'))
-    except Error as e:
-        print(f"Database Error deleting match: {e}")
-        return "Failed to delete match.", 500
-    finally:
-        if cursor:
-            cursor.close()
-        connection.close()
+    return "You do not have permission to delete matches.", 403
 
 @app.route('/api/tournaments', methods=['GET'])
 def get_tournaments():
