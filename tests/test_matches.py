@@ -496,3 +496,175 @@ def test_match_detail_page_uses_room_countdown_markup(monkeypatch):
     assert response.status_code == 200
     assert b'data-start-date="2026-07-25 20:00:00"' in response.data
     assert b'data-has-room="true"' in response.data
+
+
+def test_create_match_page_does_not_show_room_credentials():
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+            session["username"] = "tester"
+            session["is_admin"] = True
+        response = client.get("/admin/create-match")
+
+    assert response.status_code == 200
+    assert b'name="room_id"' not in response.data
+    assert b'name="room_pass"' not in response.data
+
+
+def test_edit_match_rejects_invalid_data(monkeypatch):
+    class FakeCursor:
+        def __init__(self):
+            self.executed_sql = []
+
+        def execute(self, sql, params=None):
+            self.executed_sql.append((sql, params))
+
+        def fetchone(self):
+            return {"start_date": "2026-07-25 20:00:00", "status": "Upcoming"}
+
+        def fetchall(self):
+            return []
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def __init__(self):
+            self.committed = False
+
+        def cursor(self, dictionary=True):
+            return FakeCursor()
+
+        def commit(self):
+            self.committed = True
+
+        def close(self):
+            pass
+
+    connection = FakeConnection()
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: connection)
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+            session["username"] = "tester"
+            session["is_admin"] = True
+        response = client.post(
+            "/admin/edit-match/1",
+            data={
+                "title": "",
+                "game": "FreeFire",
+                "mode": "solo",
+                "max_participants": "0",
+                "start_date": "2026-07-25T20:00",
+                "status": "Upcoming",
+            },
+            follow_redirects=False,
+        )
+
+    assert response.status_code == 400
+    assert not connection.committed
+
+
+def test_admin_can_delete_match(monkeypatch):
+    class FakeCursor:
+        def __init__(self):
+            self.executed_sql = []
+
+        def execute(self, sql, params=None):
+            self.executed_sql.append((sql, params))
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def __init__(self):
+            self.committed = False
+
+        def cursor(self, dictionary=True):
+            return FakeCursor()
+
+        def commit(self):
+            self.committed = True
+
+        def close(self):
+            pass
+
+    connection = FakeConnection()
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: connection)
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+            session["username"] = "tester"
+            session["is_admin"] = True
+        response = client.post("/admin/delete-match/1", follow_redirects=False)
+
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/admin")
+
+
+def test_bulk_results_upload_accepts_multiple_rows(monkeypatch):
+    class FakeCursor:
+        def __init__(self):
+            self.executed_sql = []
+            self._insert_count = 0
+
+        def execute(self, sql, params=None):
+            self.executed_sql.append((sql, params))
+            if sql.startswith("SELECT id, start_date, status FROM matches"):
+                return None
+            if "SELECT id, rank_position FROM event_results" in sql:
+                return None
+            if sql.strip().startswith("INSERT INTO event_results"):
+                self._insert_count += 1
+                return None
+
+        def fetchone(self):
+            return {"id": 1, "start_date": "2026-07-25 20:00:00", "status": "Finished"}
+
+        def fetchall(self):
+            return []
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def __init__(self):
+            self.committed = False
+            self.cursor_obj = FakeCursor()
+
+        def cursor(self, dictionary=True):
+            return self.cursor_obj
+
+        def commit(self):
+            self.committed = True
+
+        def close(self):
+            pass
+
+    connection = FakeConnection()
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: connection)
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+            session["username"] = "tester"
+            session["is_admin"] = True
+        response = client.post(
+            "/admin/results",
+            data={
+                "event_type": "match",
+                "event_id": "1",
+                "bulk_results": "1|Alpha|10\n2|Beta|20",
+            },
+            follow_redirects=False,
+        )
+
+    assert response.status_code == 302
+    assert connection.cursor_obj._insert_count == 2

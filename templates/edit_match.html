@@ -33,9 +33,6 @@
         <input type="number" id="max_participants" name="max_participants" value="{{ match.max_participants }}" min="2" max="100" required>
 
         <label for="start_date" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Start Date & Time</label>
-        <input type="number" id="max_participants" name="max_participants" value="{{ match.max_participants }}" min="2" max="100" required>
-
-        <label for="start_date" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Start Date & Time</label>
         <input type="datetime-local" id="start_date" name="start_date" value="{{ match.start_date }}" required>
 
         <label for="status" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Status</label>
@@ -46,7 +43,6 @@
         </select>
 
         {% if match.phase == 'ongoing' %}
-        <!-- Room Details (Optional) -->
         <label for="room_id" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Custom Room ID (Optional)</label>
         <input type="text" id="room_id" name="room_id" value="{{ match.room_id or '' }}">
 

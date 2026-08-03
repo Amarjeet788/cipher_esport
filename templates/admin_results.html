@@ -27,8 +27,8 @@
                             {% for tournament in finished_tournaments %}<option value="{{ tournament.id }}">Tournament {{ tournament.id }} - {{ tournament.title }}</option>{% endfor %}
                         </select>
                     </label>
-                    <label>Place<input type="number" name="rank_position" min="1" required></label>
-                    <label>Participant<input type="text" name="participant" list="result-participants" maxlength="150" required></label>
+                    <label>Place<input type="number" name="rank_position" min="1"></label>
+                    <label>Participant<input type="text" name="participant" list="result-participants" maxlength="150"></label>
                     <label>Score<input type="text" name="score" maxlength="50"></label>
                     <label>Kills<input type="number" name="kills" min="0"></label>
                     <label>Placement points<input type="number" step="0.01" name="placement_points" min="0"></label>
@@ -42,6 +42,9 @@
                     {% for match in finished_matches %}{% for participant in result_participant_options.get(('match', match.id), []) %}<option value="{{ participant }}"></option>{% endfor %}{% endfor %}
                     {% for tournament in finished_tournaments %}{% for participant in result_participant_options.get(('tournament', tournament.id), []) %}<option value="{{ participant }}"></option>{% endfor %}{% endfor %}
                 </datalist>
+                <label>Bulk results (optional)
+                    <textarea name="bulk_results" rows="6" placeholder="Use one line per result as: placement|participant|score"></textarea>
+                </label>
                 <button type="submit" class="btn">Publish result</button>
             </form>
         </div>
