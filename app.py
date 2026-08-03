@@ -3,6 +3,7 @@ import datetime
 import secrets
 import base64
 import hashlib
+import json
 from functools import wraps
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session, abort, send_from_directory
 import mysql.connector
@@ -206,6 +207,73 @@ def format_datetime_for_input(value):
         date_part, time_part = normalized.split(' ', 1)
         return f"{date_part}T{time_part[:5]}"
     return normalized
+
+
+def default_bracket_plan():
+    """Return the default bracket structure shown to admins."""
+    return [
+        {'type': 'qualifier', 'title': 'Qualifier 1', 'status': 'upcoming'},
+        {'type': 'qualifier', 'title': 'Qualifier 2', 'status': 'upcoming'},
+        {'type': 'semifinal', 'title': 'Semi Final', 'status': 'upcoming'},
+        {'type': 'final', 'title': 'Final', 'status': 'upcoming'},
+    ]
+
+
+def parse_bracket_config(value):
+    """Parse bracket data from the DB or from a form payload."""
+    if isinstance(value, (list, tuple)):
+        return [dict(item) for item in value]
+    if not value:
+        return default_bracket_plan()
+    try:
+        parsed = json.loads(value)
+    except (TypeError, ValueError):
+        return default_bracket_plan()
+    if isinstance(parsed, list):
+        return parsed
+    return default_bracket_plan()
+
+
+def serialize_bracket_config(plan):
+    """Serialize bracket data for database storage."""
+    if not plan:
+        return json.dumps(default_bracket_plan())
+    return json.dumps(plan)
+
+
+def build_bracket_plan(form_data):
+    """Build a bracket plan from the admin form inputs."""
+    qualifier_titles = []
+    raw_qualifiers = (form_data.get('qualifier_rounds') or '').strip()
+    for segment in raw_qualifiers.split(','):
+        title = segment.strip()
+        if title:
+            qualifier_titles.append(title)
+    if not qualifier_titles:
+        qualifier_titles = ['Qualifier 1']
+
+    semifinal_title = (form_data.get('semifinal_name') or 'Semi Final').strip() or 'Semi Final'
+    final_title = (form_data.get('final_name') or 'Final').strip() or 'Final'
+
+    plan = []
+    for title in qualifier_titles:
+        plan.append({'type': 'qualifier', 'title': title, 'status': 'upcoming'})
+    plan.append({'type': 'semifinal', 'title': semifinal_title, 'status': 'upcoming'})
+    plan.append({'type': 'final', 'title': final_title, 'status': 'upcoming'})
+    return plan
+
+
+def build_bracket_form_context(bracket_plan=None):
+    """Convert a bracket plan into form-friendly values for create/edit template fields."""
+    plan = parse_bracket_config(bracket_plan)
+    qualifier_titles = [item.get('title', '') for item in plan if item.get('type') == 'qualifier']
+    semifinal_title = next((item.get('title', 'Semi Final') for item in plan if item.get('type') == 'semifinal'), 'Semi Final')
+    final_title = next((item.get('title', 'Final') for item in plan if item.get('type') == 'final'), 'Final')
+    return {
+        'qualifier_rounds': ', '.join(qualifier_titles),
+        'semifinal_name': semifinal_title,
+        'final_name': final_title,
+    }
 
 
 def event_phase(event, now=None):
@@ -1029,12 +1097,14 @@ def create_tournament():
             cursor = None
             try:
                 ensure_column(connection, 'tournaments', 'mode', "mode ENUM('solo','duo','squad') NOT NULL DEFAULT 'solo'")
+                ensure_column(connection, 'tournaments', 'bracket_config', 'bracket_config TEXT DEFAULT NULL')
+                bracket_plan = build_bracket_plan(request.form)
                 cursor = get_buffered_cursor(connection)
                 sql = """
-                    INSERT INTO tournaments (title, game, mode, max_teams, start_date, room_id, room_pass, status)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, 'Upcoming')
+                    INSERT INTO tournaments (title, game, mode, max_teams, start_date, room_id, room_pass, status, bracket_config)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, 'Upcoming', %s)
                 """
-                cursor.execute(sql, (title, game, mode, max_teams, start_date, room_id, room_pass))
+                cursor.execute(sql, (title, game, mode, max_teams, start_date, room_id, room_pass, serialize_bracket_config(bracket_plan)))
                 connection.commit()
                 return redirect(url_for('tournaments'))
             except Error as e:
@@ -1045,7 +1115,7 @@ def create_tournament():
                     cursor.close()
                 connection.close()
 
-    return render_template('create_tournament.html')
+    return render_template('create_tournament.html', bracket_context=build_bracket_form_context())
 
 @app.route('/admin/edit-tournament/<int:tournament_id>', methods=['GET', 'POST'])
 @login_required
@@ -1082,14 +1152,16 @@ def edit_tournament(tournament_id):
                 return "This tournament is finished. Upload results instead of editing event details.", 400
             cursor.close()
             ensure_column(connection, 'tournaments', 'mode', "mode ENUM('solo','duo','squad') NOT NULL DEFAULT 'solo'")
+            ensure_column(connection, 'tournaments', 'bracket_config', 'bracket_config TEXT DEFAULT NULL')
+            bracket_plan = build_bracket_plan(request.form)
             cursor = get_buffered_cursor(connection)
             sql = """
                 UPDATE tournaments 
                 SET title = %s, game = %s, mode = %s, max_teams = %s, 
-                    start_date = %s, room_id = %s, room_pass = %s, status = %s
+                    start_date = %s, room_id = %s, room_pass = %s, status = %s, bracket_config = %s
                 WHERE id = %s
             """
-            cursor.execute(sql, (title, game, mode, max_teams, start_date, room_id, room_pass, status, tournament_id))
+            cursor.execute(sql, (title, game, mode, max_teams, start_date, room_id, room_pass, status, serialize_bracket_config(bracket_plan), tournament_id))
             connection.commit()
             return redirect(url_for('tournament_details', tournament_id=tournament_id))
         except Error as e:
@@ -1112,8 +1184,9 @@ def edit_tournament(tournament_id):
 
         if tournament.get('start_date'):
             tournament['start_date'] = format_datetime_for_input(tournament['start_date'])
+        tournament['bracket_plan'] = parse_bracket_config(tournament.get('bracket_config'))
 
-        return render_template('edit_tournament.html', tournament=tournament)
+        return render_template('edit_tournament.html', tournament=tournament, bracket_context=build_bracket_form_context(tournament.get('bracket_config')))
     except Error as e:
         print(f"Database Error: {e}")
         return "Error loading tournament details", 500
@@ -2219,8 +2292,7 @@ def tournament_details(tournament_id):
     if not tournament:
         return "Tournament not found", 404
 
-    roadmap = build_tournament_roadmap(tournament, has_results=bool(results))
-        
+    tournament['bracket_plan'] = parse_bracket_config(tournament.get('bracket_config'))
     return render_template(
         'tournament.html',
         tournament=tournament,

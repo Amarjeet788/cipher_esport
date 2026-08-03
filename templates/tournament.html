@@ -30,6 +30,23 @@
             </div>
         </section>
 
+        {% if tournament.bracket_plan %}
+        <section class="bracket-card" aria-label="Tournament bracket plan">
+            <div class="section-heading">
+                <div><span class="eyebrow">Bracket plan</span><h3>Stage flow</h3></div>
+            </div>
+            <div class="bracket-list">
+                {% for stage in tournament.bracket_plan %}
+                <div class="bracket-item bracket-{{ stage.type }}">
+                    <span class="bracket-badge">{{ stage.type|replace('_', ' ')|title }}</span>
+                    <strong>{{ stage.title }}</strong>
+                    <small>{{ stage.status|title }}</small>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
         <!-- Room Details Section -->
         <div class="card room-details-card">
             <div class="section-heading"><div><span class="eyebrow">Live access</span><h3>Game room</h3></div><span class="room-icon">KEY</span></div>

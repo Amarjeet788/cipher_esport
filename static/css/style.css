@@ -358,6 +358,17 @@ nav {
 .roadmap-active { border-color: rgba(245, 184, 91, 0.45); background: rgba(245, 184, 91, 0.07); }
 .roadmap-active .roadmap-marker { border-color: var(--accent-2); color: var(--accent-2); box-shadow: 0 0 0 4px rgba(245, 184, 91, 0.1); }
 
+.bracket-card { margin: 1.5rem 0 0; padding: 1.25rem; border-radius: var(--radius); border: 1px solid rgba(88, 208, 192, 0.16); background: linear-gradient(135deg, rgba(88, 208, 192, 0.08), rgba(16, 28, 39, 0.92)); }
+.bracket-list { display: grid; gap: 0.75rem; margin-top: 1rem; }
+.bracket-item { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.9rem 1rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(0, 0, 0, 0.18); }
+.bracket-item strong { flex: 1; }
+.bracket-item small { color: var(--muted); text-transform: capitalize; }
+.bracket-badge { padding: 0.3rem 0.6rem; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--accent-1); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.bracket-qualifier .bracket-badge { color: var(--accent-2); }
+.bracket-semifinal .bracket-badge { color: var(--accent-1); }
+.bracket-final .bracket-badge { color: #ffd27c; }
+.bracket-builder small { display: block; margin-top: 0.35rem; }
+
 @media (max-width: 640px) {
     .registered-table {
         min-width: 520px;
