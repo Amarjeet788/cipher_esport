@@ -80,10 +80,10 @@
 
         const eventTypeSelect = document.querySelector('select[name="event_type"]');
         const eventIdSelect = document.querySelector('select[name="event_id"]');
-        const resultsDatalist = document.getElementById('result-participants');
+        const participantSelect = document.getElementById('result-participants');
         const refreshNote = document.querySelector('.refresh-note');
 
-        if (!eventTypeSelect || !eventIdSelect || !resultsDatalist) return;
+        if (!eventTypeSelect || !eventIdSelect || !participantSelect) return;
 
         refreshButton.addEventListener('click', async function () {
             const eventType = eventTypeSelect.value;
@@ -106,11 +106,12 @@
                     throw new Error('No participants returned.');
                 }
 
-                resultsDatalist.innerHTML = '';
+                participantSelect.innerHTML = '<option value="" disabled selected>Select participant</option>';
                 data.participants.forEach((participant) => {
                     const option = document.createElement('option');
                     option.value = participant;
-                    resultsDatalist.appendChild(option);
+                    option.textContent = participant;
+                    participantSelect.appendChild(option);
                 });
 
                 if (refreshNote) {
