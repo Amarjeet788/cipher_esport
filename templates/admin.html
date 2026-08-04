@@ -43,6 +43,10 @@
                             {% for tournament in finished_tournaments %}<option value="{{ tournament.id }}">{{ tournament.id }} - {{ tournament.title }}</option>{% endfor %}
                         </select>
                     </label>
+                    <div class="refresh-row">
+                        <button type="button" id="refresh-participants" class="btn btn-ghost">Refresh participants</button>
+                        <span class="refresh-note muted">Reload participants after selecting the event.</span>
+                    </div>
                     <label>Place<input type="number" name="rank_position" min="1" placeholder="1"></label>
                     <label>Participant<input type="text" name="participant" list="result-participants" maxlength="150" placeholder="Team or player name"></label>
                     <label>Score<input type="text" name="score" maxlength="50" placeholder="e.g. 25 pts"></label>

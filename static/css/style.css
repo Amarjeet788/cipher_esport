@@ -312,6 +312,18 @@ nav {
 .result-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1rem; }
 .result-form-grid label { color: var(--muted); font-size: 0.9rem; font-weight: 700; }
 .result-form-grid input, .result-form-grid select { width: 100%; min-height: 44px; margin: 0.45rem 0 1rem; padding: 0 0.75rem; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; background: rgba(0, 0, 0, 0.4); color: var(--text-main); font: inherit; }
+.refresh-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    margin: 0.35rem 0 1rem;
+}
+.refresh-row .refresh-note {
+    color: var(--muted);
+    font-size: 0.92rem;
+}
 
 .logo { display: inline-flex; align-items: center; gap: 0.55rem; font-family: "Space Grotesk", sans-serif; }
 .logo-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; background: var(--accent-1); color: #071018; font-weight: 700; }

@@ -74,6 +74,60 @@
         });
     }
 
+    function initAdminResultRefresh() {
+        const refreshButton = document.getElementById('refresh-participants');
+        if (!refreshButton) return;
+
+        const eventTypeSelect = document.querySelector('select[name="event_type"]');
+        const eventIdSelect = document.querySelector('select[name="event_id"]');
+        const resultsDatalist = document.getElementById('result-participants');
+        const refreshNote = document.querySelector('.refresh-note');
+
+        if (!eventTypeSelect || !eventIdSelect || !resultsDatalist) return;
+
+        refreshButton.addEventListener('click', async function () {
+            const eventType = eventTypeSelect.value;
+            const eventId = eventIdSelect.value;
+            if (!eventType || !eventId) return;
+
+            refreshButton.disabled = true;
+            refreshButton.textContent = 'Refreshing...';
+            if (refreshNote) {
+                refreshNote.textContent = 'Refreshing participants…';
+            }
+
+            try {
+                const response = await fetch(`/admin/results/participants?event_type=${encodeURIComponent(eventType)}&event_id=${encodeURIComponent(eventId)}`);
+                if (!response.ok) {
+                    throw new Error('Unable to refresh participants.');
+                }
+                const data = await response.json();
+                if (!data.participants) {
+                    throw new Error('No participants returned.');
+                }
+
+                resultsDatalist.innerHTML = '';
+                data.participants.forEach((participant) => {
+                    const option = document.createElement('option');
+                    option.value = participant;
+                    resultsDatalist.appendChild(option);
+                });
+
+                if (refreshNote) {
+                    refreshNote.textContent = `Loaded ${data.participants.length} participant(s).`;
+                }
+            } catch (error) {
+                if (refreshNote) {
+                    refreshNote.textContent = 'Failed to refresh participants. Please try again.';
+                }
+                console.error(error);
+            } finally {
+                refreshButton.disabled = false;
+                refreshButton.textContent = 'Refresh participants';
+            }
+        });
+    }
+
     function initEventSearch() {
         const input = document.querySelector('[data-event-search]');
         if (!input) return;
@@ -109,5 +163,6 @@
     initNavigation();
     initNavIcons();
     initTabs();
+    initAdminResultRefresh();
     initEventSearch();
 })();

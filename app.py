@@ -849,6 +849,52 @@ def result_participants(cursor, finished_matches, finished_tournaments):
     return participants
 
 
+def result_participants_for_event(cursor, event_type, event_id):
+    """Return participant names for a single finished event."""
+    if event_type == 'match':
+        cursor.execute(
+            "SELECT DISTINCT COALESCE(NULLIF(team_name, ''), player_ign) AS participant "
+            "FROM match_registrations WHERE match_id = %s ORDER BY participant",
+            (event_id,),
+        )
+    elif event_type == 'tournament':
+        cursor.execute(
+            "SELECT DISTINCT t.team_name AS participant "
+            "FROM tournament_registrations tr "
+            "JOIN teams t ON t.id = tr.team_id "
+            "WHERE tr.tournament_id = %s ORDER BY participant",
+            (event_id,),
+        )
+    else:
+        return []
+
+    return [row['participant'] for row in safe_fetchall(cursor)]
+
+
+@app.route('/admin/results/participants', methods=['GET'])
+@login_required
+@admin_required
+def refresh_result_participants():
+    event_type = (request.args.get('event_type') or '').strip()
+    event_id = (request.args.get('event_id') or '').strip()
+    if event_type not in ('match', 'tournament') or not event_id.isdigit():
+        return jsonify({'error': 'Invalid event type or event ID.'}), 400
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'Database connection failed.'}), 500
+
+    cursor = None
+    try:
+        cursor = get_buffered_cursor(connection, dictionary=True)
+        participants = result_participants_for_event(cursor, event_type, int(event_id))
+        return jsonify({'participants': participants})
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+
 # --- Routes ---
 
 @app.route('/')
