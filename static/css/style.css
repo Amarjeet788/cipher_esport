@@ -64,8 +64,24 @@ footer p {
     margin: 0 0 0.5rem;
 }
 
-footer a {
+.footer-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.footer-links a {
     font-size: 0.85rem;
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.footer-links a + a::before {
+    content: '|';
+    color: var(--muted);
+    margin-right: 0.5rem;
 }
 
 .policy-card {

@@ -14,31 +14,79 @@
         <button class="tab-button" type="button" data-tab-target="matches-ongoing">Ongoing</button>
         <button class="tab-button" type="button" data-tab-target="matches-finished">Finished</button>
     </div>
-    {% for phase in ('upcoming', 'ongoing', 'finished') %}
-    <div id="matches-{{ phase }}" class="tab-panel {% if phase == 'upcoming' %}is-active{% endif %}" {% if phase != 'upcoming' %}hidden{% endif %} role="tabpanel">
-    <div class="tournament-grid">
-        {% for match in matches if match.phase == phase %}
-        <article class="card tournament-card event-card" data-search="{{ match.title }} {{ match.game }} {{ match.mode }} {{ match.status }}">
-            <div class="card-header">
-                <h3>{{ match.title }}</h3>
-                <span class="badge badge-{{ match.status }}">{{ match.status }}</span>
+    <div id="matches-upcoming" class="tab-panel is-active" role="tabpanel">
+        <div class="tournament-grid">
+            {% for match in upcoming_matches %}
+            <article class="card tournament-card event-card" data-search="{{ match.title }} {{ match.game }} {{ match.mode }} {{ match.status }}">
+                <div class="card-header">
+                    <h3>{{ match.title }}</h3>
+                    <span class="badge badge-{{ match.status }}">{{ match.status }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="event-meta"><span>{{ match.game }}</span><span>{{ match.mode|title }}</span></div>
+                    <div class="event-capacity"><strong>{{ match.registered_count|default(0) }}</strong><span>/ {{ match.max_participants }} players joined</span></div>
+                    <p class="event-date">Starts {{ match.start_date }}</p>
+                </div>
+                <div class="card-footer">
+                    <a href="/match/{{ match.id }}" class="btn btn-full">View Details</a>
+                </div>
+            </article>
+            {% else %}
+            <div class="no-data">
+                <p>No upcoming matches scheduled yet. Check back soon!</p>
             </div>
-            <div class="card-body">
-                <div class="event-meta"><span>{{ match.game }}</span><span>{{ match.mode|title }}</span></div>
-                <div class="event-capacity"><strong>{{ match.registered_count|default(0) }}</strong><span>/ {{ match.max_participants }} players joined</span></div>
-                <p class="event-date">{% if phase == 'finished' %}Finished{% else %}Starts {{ match.start_date }}{% endif %}</p>
-            </div>
-            <div class="card-footer">
-                <a href="/match/{{ match.id }}" class="btn btn-full">View Details</a>
-            </div>
-        </article>
-        {% else %}
-        <div class="no-data">
-            <p>No matches scheduled yet. Check back soon!</p>
+            {% endfor %}
         </div>
-        {% endfor %}
     </div>
+
+    <div id="matches-ongoing" class="tab-panel" hidden role="tabpanel">
+        <div class="tournament-grid">
+            {% for match in ongoing_matches %}
+            <article class="card tournament-card event-card" data-search="{{ match.title }} {{ match.game }} {{ match.mode }} {{ match.status }}">
+                <div class="card-header">
+                    <h3>{{ match.title }}</h3>
+                    <span class="badge badge-{{ match.status }}">{{ match.status }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="event-meta"><span>{{ match.game }}</span><span>{{ match.mode|title }}</span></div>
+                    <div class="event-capacity"><strong>{{ match.registered_count|default(0) }}</strong><span>/ {{ match.max_participants }} players joined</span></div>
+                    <p class="event-date">Live now</p>
+                </div>
+                <div class="card-footer">
+                    <a href="/match/{{ match.id }}" class="btn btn-full">View Details</a>
+                </div>
+            </article>
+            {% else %}
+            <div class="no-data">
+                <p>No ongoing matches right now. Check back soon!</p>
+            </div>
+            {% endfor %}
+        </div>
     </div>
-    {% endfor %}
+
+    <div id="matches-finished" class="tab-panel" hidden role="tabpanel">
+        <div class="tournament-grid">
+            {% for match in finished_matches %}
+            <article class="card tournament-card event-card" data-search="{{ match.title }} {{ match.game }} {{ match.mode }} {{ match.status }}">
+                <div class="card-header">
+                    <h3>{{ match.title }}</h3>
+                    <span class="badge badge-{{ match.status }}">{{ match.status }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="event-meta"><span>{{ match.game }}</span><span>{{ match.mode|title }}</span></div>
+                    <div class="event-capacity"><strong>{{ match.registered_count|default(0) }}</strong><span>/ {{ match.max_participants }} players joined</span></div>
+                    <p class="event-date">Finished</p>
+                </div>
+                <div class="card-footer">
+                    <a href="/match/{{ match.id }}" class="btn btn-full">View Details</a>
+                </div>
+            </article>
+            {% else %}
+            <div class="no-data">
+                <p>No finished matches found yet.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
 </div>
 {% endblock %}

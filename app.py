@@ -1819,7 +1819,8 @@ def matches():
         )
         all_matches = safe_fetchall(cursor)
 
-        refresh_match_statuses(connection, all_matches)
+        now = current_ist()
+        refresh_match_statuses(connection, all_matches, now=now)
         for match in all_matches:
             cursor.execute(
                 "SELECT COUNT(*) AS registered_count FROM match_registrations WHERE match_id = %s",
@@ -1828,7 +1829,25 @@ def matches():
             count_row = safe_fetchone(cursor) or {}
             match['registered_count'] = int(count_row.get('registered_count') or 0)
 
-        return render_template('matches.html', matches=all_matches)
+        upcoming_matches = sorted(
+            (m for m in all_matches if m['phase'] == 'upcoming'),
+            key=lambda m: (m['start_date'] - now).total_seconds()
+        )
+        ongoing_matches = sorted(
+            (m for m in all_matches if m['phase'] == 'ongoing'),
+            key=lambda m: (now - m['start_date']).total_seconds()
+        )
+        finished_matches = sorted(
+            (m for m in all_matches if m['phase'] == 'finished'),
+            key=lambda m: (now - m['start_date']).total_seconds()
+        )
+
+        return render_template(
+            'matches.html',
+            upcoming_matches=upcoming_matches,
+            ongoing_matches=ongoing_matches,
+            finished_matches=finished_matches,
+        )
     except Error as e:
         print(f"Error: {e}")
         return "Failed to load matches.", 500

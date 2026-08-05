@@ -42,7 +42,6 @@
                 <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home</a>
                 <a href="/tournaments" class="{% if request.path.startswith('/tournament') %}active{% endif %}">Tournaments</a>
                 <a href="/match" class="{% if request.path.startswith('/match') %}active{% endif %}">Matches</a>
-                <a href="/about" class="{% if request.path.startswith('/about') %}active{% endif %}">About</a>
 
                 {% if session.get('user_id') %}
                     <a href="/support" class="{% if request.path.startswith('/support') %}active{% endif %}">Support</a>
