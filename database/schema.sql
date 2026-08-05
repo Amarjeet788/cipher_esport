@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS event_results (
     placement_points DECIMAL(10, 2) DEFAULT NULL,
     kill_points DECIMAL(10, 2) DEFAULT NULL,
     total_points DECIMAL(10, 2) DEFAULT NULL,
-    prize VARCHAR(100) DEFAULT NULL,
+    coin_reward VARCHAR(100) DEFAULT NULL,
     screenshot_url VARCHAR(500) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_event_results (event_type, event_id),

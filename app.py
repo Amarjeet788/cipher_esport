@@ -9,16 +9,9 @@ from flask import Flask, render_template, request, jsonify, redirect, url_for, s
 import mysql.connector
 from mysql.connector import Error
 from werkzeug.security import generate_password_hash, check_password_hash
-try:
-    from cryptography.fernet import Fernet, InvalidToken
-except ImportError:
-    Fernet = None
-
-    class InvalidToken(Exception):
-        pass
+from cryptography.fernet import Fernet, InvalidToken
 from dotenv import load_dotenv
 from config import Config
-import tempfile
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -238,27 +231,11 @@ def get_db_connection():
     
     """Establishes a connection to the MySQL database."""
 
-    kwargs = {
-            'host':app.config['DB_HOST'],
-            'user':app.config['DB_USER'],
-            'password':app.config['DB_PASSWORD'],
-            'database':app.config['DB_NAME']
-    }
-
-    if app.config['DB_NAME'] == 'defaultdb':
-        kwargs['port'] = app.config['DB_PORT']
-        kwargs['ssl_verify_cert'] = True
-        ca_cert_content = app.config['SSL_CA']
-        with tempfile.NamedTemporaryFile(mode="w+", delete=False, suffix=".pem") as temp_ca:
-            temp_ca.write(ca_cert_content)
-            temp_ca.flush()
-            temp_ca_path = temp_ca.name
-
-        kwargs['ssl_ca'] = temp_ca_path
-        
-
     try:
-        connection = mysql.connector.connect(**kwargs)
+        connection = mysql.connector.connect(host=app.config['DB_HOST'],
+                                            user=app.config['DB_USER'],
+                                            password=app.config['DB_PASSWORD'],
+                                            database=app.config['DB_NAME'])
         cursor = connection.cursor(buffered=True)
         cursor.execute("SET time_zone = '+05:30'")
         cursor.close()
@@ -266,10 +243,6 @@ def get_db_connection():
     except Error as e:
         print(f"Error connecting to MySQL: {e}")
         return None
-    finally:
-        # 3. Always delete the temp file from disk!
-        if 'temp_ca_path' in locals() and os.path.exists(temp_ca_path):
-            os.remove(temp_ca_path)
 
 def get_buffered_cursor(connection, dictionary=False):
     """Return a buffered cursor for safe repeated queries on the same connection."""
@@ -1066,7 +1039,6 @@ def admin():
         teams=teams,
     )
 
-
 @app.route('/admin/results', methods=['GET', 'POST'])
 @login_required
 @admin_required
@@ -1108,48 +1080,48 @@ def upload_result():
     bulk_results_raw = request.form.get('bulk_results', '').strip()
     bulk_results_requested = bool(bulk_results_raw)
     result_rows = []
+    
     if bulk_results_requested:
         try:
-            result_rows = parse_bulk_result_rows(bulk_results_raw)
-        except ValueError as error:
-            return str(error), 400
+            # Assumes pipe-delimited bulk layout: rank_position | participant | kills | coin_reward
+            raw_lines = bulk_results_raw.split('\n')
+            for line in raw_lines:
+                parts = [p.strip() for p in line.split('|')]
+                if len(parts) >= 4:
+                    result_rows.append({
+                        'rank_position': parts[0],
+                        'participant': parts[1],
+                        'kills': parts[2] or '0',
+                        'coin_reward': parts[3] or None
+                    })
+        except Exception as error:
+            return "Invalid bulk format.", 400
     else:
         event_type = request.form.get('event_type', '').strip()
         event_id = request.form.get('event_id', '').strip()
         rank_position = request.form.get('rank_position', '').strip()
         participant = request.form.get('participant', '').strip()
-        score = request.form.get('score', '').strip() or None
-        notes = request.form.get('notes', '').strip() or None
-        kills = request.form.get('kills', '').strip() or None
-        placement_points = request.form.get('placement_points', '').strip() or None
-        kill_points = request.form.get('kill_points', '').strip() or None
-        total_points = request.form.get('total_points', '').strip() or None
-        prize = request.form.get('prize', '').strip() or None
+        kills = request.form.get('kills', '').strip() or '0'
         coin_reward = request.form.get('coin_reward', '').strip() or None
+
         if event_type not in ('match', 'tournament') or not event_id.isdigit() or not rank_position.isdigit() or not participant:
             return "Event, placement, and participant are required.", 400
         if int(rank_position) < 1 or len(participant) > 150:
             return "Placement and participant are invalid.", 400
         try:
-            if kills is not None and int(kills) < 0:
+            if int(kills) < 0:
                 raise ValueError
-            for value in (placement_points, kill_points, total_points, coin_reward):
-                if value is not None and float(value) < 0:
-                    raise ValueError
+            if coin_reward is not None and float(coin_reward) < 0:
+                raise ValueError
         except ValueError:
-            return "Scores must be non-negative numbers.", 400
+            return "Kills and coin rewards must be non-negative numbers.", 400
+
         result_rows.append({
             'event_type': event_type,
             'event_id': int(event_id),
             'rank_position': int(rank_position),
             'participant': participant,
-            'score': score,
-            'notes': notes,
-            'kills': kills,
-            'placement_points': placement_points,
-            'kill_points': kill_points,
-            'total_points': total_points,
-            'prize': prize,
+            'kills': int(kills),
             'coin_reward': coin_reward,
         })
 
@@ -1165,6 +1137,8 @@ def upload_result():
         ensure_results_table(connection)
         ensure_team_tables(connection)
         cursor = get_buffered_cursor(connection, dictionary=True)
+        
+        processed_rows = []
         for result_row in result_rows:
             event_type = result_row.get('event_type') or request.form.get('event_type', '').strip()
             event_id_raw = result_row.get('event_id')
@@ -1174,35 +1148,34 @@ def upload_result():
                 event_id = int(event_id_raw)
             except (TypeError, ValueError):
                 return "Event is required.", 400
-            rank_position = result_row.get('rank_position')
+
+            try:
+                rank_position = int(result_row.get('rank_position'))
+                kills = int(result_row.get('kills', 0))
+            except (TypeError, ValueError):
+                return "Placement and kills must be valid numbers.", 400
+
             participant = result_row.get('participant')
-            score = result_row.get('score')
-            notes = result_row.get('notes')
-            kills = result_row.get('kills')
-            placement_points = result_row.get('placement_points')
-            kill_points = result_row.get('kill_points')
-            total_points = result_row.get('total_points')
-            prize = result_row.get('prize')
             coin_reward = result_row.get('coin_reward')
 
             if event_type not in ('match', 'tournament') or event_id < 1:
                 return "Event is required.", 400
-            if participant is None or len(participant) > 150:
+            if participant is None or len(participant) > 150 or rank_position < 1:
                 return "Placement and participant are invalid.", 400
-            try:
-                rank_position = int(rank_position)
-            except (TypeError, ValueError):
-                return "Placement and participant are invalid.", 400
-            if rank_position < 1:
-                return "Placement and participant are invalid.", 400
-            try:
-                if kills is not None and int(kills) < 0:
-                    raise ValueError
-                for value in (placement_points, kill_points, total_points, coin_reward):
-                    if value is not None and float(value) < 0:
-                        raise ValueError
-            except ValueError:
-                return "Scores must be non-negative numbers.", 400
+            if kills < 0:
+                return "Kills cannot be negative.", 400
+
+            # Free Fire Official Points Calculation Logic
+            if rank_position == 1:
+                placement_points = 12.0
+            elif rank_position == 2:
+                placement_points = 9.0
+            else:
+                placement_points = float(max(0, 9 - (rank_position - 2)))
+
+            kill_points = float(kills) # 1 point per kill
+            total_points = placement_points + kill_points
+            score = str(total_points)
 
             event_table = 'matches' if event_type == 'match' else 'tournaments'
             cursor.execute(
@@ -1214,20 +1187,34 @@ def upload_result():
                 return "Event not found.", 404
             if event_phase(event) != 'finished':
                 return "Results can only be uploaded for finished events.", 400
+
             if not bulk_results_requested:
                 cursor.execute(
                     "SELECT id, rank_position FROM event_results "
                     "WHERE event_type = %s AND event_id = %s "
                     "AND (rank_position = %s OR participant = %s) LIMIT 1",
-                    (event_type, event_id, int(rank_position), participant),
+                    (event_type, event_id, rank_position, participant),
                 )
                 existing_result = safe_fetchone(cursor)
                 if existing_result:
-                    if existing_result.get('rank_position') == int(rank_position):
+                    if existing_result.get('rank_position') == rank_position:
                         return "That placement already has a published result.", 409
                     return "That participant already has a published result for this event.", 409
 
-        # Save the uploaded screenshot once for the entire request (if provided)
+            processed_rows.append({
+                'event_type': event_type,
+                'event_id': event_id,
+                'rank_position': rank_position,
+                'participant': participant,
+                'score': score,
+                'notes': None,
+                'kills': kills,
+                'placement_points': placement_points,
+                'kill_points': kill_points,
+                'total_points': total_points,
+                'coin_reward': coin_reward
+            })
+
         screenshot_url = None
         try:
             uploaded_file = request.files.get('screenshot')
@@ -1238,22 +1225,22 @@ def upload_result():
 
         cursor.close()
         cursor = get_buffered_cursor(connection)
-        cursor.execute(
-            """INSERT INTO event_results
-            (event_type, event_id, rank_position, participant, score, notes, kills,
-             placement_points, kill_points, total_points, prize, coin_reward, screenshot_url)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-            (event_type, event_id, int(rank_position), participant, score, notes,
-             kills, placement_points, kill_points, total_points, prize, coin_reward, screenshot_url)
-        )
-        if coin_reward is not None:
-            coin_reward_value = float(coin_reward)
-        else:
-            coin_reward_value = None
-        if coin_reward_value and coin_reward_value > 0:
-            award_coins_to_result_participant(connection, event_type, event_id, participant, coin_reward_value)
+        
+        for row in processed_rows:
+            cursor.execute(
+                """INSERT INTO event_results
+                (event_type, event_id, rank_position, participant, score, notes, kills,
+                 placement_points, kill_points, total_points, prize, coin_reward, screenshot_url)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NULL, %s, %s)""",
+                (row['event_type'], row['event_id'], row['rank_position'], row['participant'],
+                 row['score'], row['notes'], row['kills'], row['placement_points'],
+                 row['kill_points'], row['total_points'], row['coin_reward'], screenshot_url)
+            )
+            coin_reward_val = float(row['coin_reward']) if row['coin_reward'] is not None else 0.0
+            if coin_reward_val > 0:
+                award_coins_to_result_participant(connection, row['event_type'], row['event_id'], row['participant'], coin_reward_val)
+
         cursor.close()
-        cursor = get_buffered_cursor(connection, dictionary=True)
         connection.commit()
     except Error as e:
         print(f"Database Error saving result: {e}")
@@ -1970,7 +1957,7 @@ def match_details(match_id):
         if match:
             ensure_results_table(connection)
             cursor.execute(
-                f"SELECT rank_position, participant, score, notes, kills, placement_points, kill_points, total_points, prize, screenshot_url FROM event_results WHERE event_type = 'match' AND event_id = %s ORDER BY rank_position ASC, id ASC LIMIT {MAX_DETAIL_ITEMS}",
+                f"SELECT rank_position, participant, score, notes, kills, placement_points, kill_points, total_points, coin_reward, screenshot_url FROM event_results WHERE event_type = 'match' AND event_id = %s ORDER BY rank_position ASC, id ASC LIMIT {MAX_DETAIL_ITEMS}",
                 (match_id,)
             )
             raw_results = safe_fetchall(cursor)
@@ -2010,7 +1997,7 @@ def match_details(match_id):
                     'kills': kp,
                     'placement_points': placement_points_calc,
                     'total_points': total_calc,
-                    'prize': row.get('prize'),
+                    'coin_reward': row.get('coin_reward'),
                     'screenshot_url': row.get('screenshot_url')
                 })
 
@@ -2664,5 +2651,5 @@ if __name__ == '__main__':
     app.run(
         host=os.getenv('HOST', '127.0.0.1'),
         port=int(os.getenv('APP_PORT', '5000')),
-        debug=os.getenv('FLASK_DEBUG', '0').lower() in ('1', 'true', 'yes'),
+        debug=True,
     )

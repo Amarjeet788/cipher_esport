@@ -15,8 +15,13 @@ class Config:
     # Database Configuration
     DB_HOST = os.getenv('HOST')
     DB_NAME = os.getenv('DATABASE')
-    DB_USER = os.getenv('USER')
-    DB_PORT = os.getenv('PORT')
+    DB_USER = "root"
     DB_PASSWORD = os.getenv('PASSWORD')
-    SSL_CA = os.getenv("ca_content")
-    ssl_mode = os.getenv("VERIFY_CA")
+
+if __name__ == '__main__':
+    config = Config()
+    print("Database Configuration:")
+    print(f"DB_HOST: {config.DB_HOST}")
+    print(f"DB_NAME: {config.DB_NAME}")
+    print(f"DB_USER: {config.DB_USER}")
+    print(f"DB_PASSWORD: {config.DB_PASSWORD}")

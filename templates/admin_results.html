@@ -6,7 +6,7 @@
 <div class="page-container">
     <div class="page-header">
         <h1>Upload results</h1>
-        <p class="muted">Publish one placement for a finished match or tournament.</p>
+        <p class="muted">Publish placement results with automated Free Fire scoring.</p>
     </div>
 
     {% if finished_matches or finished_tournaments %}
@@ -31,7 +31,7 @@
                         <button type="button" id="refresh-participants" class="btn btn-ghost">Refresh participants</button>
                         <span class="refresh-note muted">Click to reload participants after selecting the correct event.</span>
                     </div>
-                    <label>Place<input type="number" name="rank_position" min="1"></label>
+                    <label>Place<input type="number" name="rank_position" min="1" required></label>
                     <label>Participant
                         <select id="result-participants" name="participant" required>
                             <option value="" disabled selected>Select participant</option>
@@ -43,12 +43,7 @@
                             {% endfor %}{% endfor %}
                         </select>
                     </label>
-                    <label>Score<input type="text" name="score" maxlength="50"></label>
-                    <label>Kills<input type="number" name="kills" min="0"></label>
-                    <label>Placement points<input type="number" step="0.01" name="placement_points" min="0"></label>
-                    <label>Kill points<input type="number" step="0.01" name="kill_points" min="0"></label>
-                    <label>Total points<input type="number" step="0.01" name="total_points" min="0"></label>
-                    <label>Prize<input type="text" name="prize" maxlength="100"></label>
+                    <label>Kills<input type="number" name="kills" min="0" value="0"></label>
                     <label>Coin reward<input type="number" step="0.01" name="coin_reward" min="0" placeholder="Enter coins to award"></label>
                 </div>
 
@@ -64,12 +59,7 @@
                             <tr>
                                 <th>Place</th>
                                 <th>Participant</th>
-                                <th>Score</th>
                                 <th>Kills</th>
-                                <th>Placement pts</th>
-                                <th>Kill pts</th>
-                                <th>Total</th>
-                                <th>Prize</th>
                                 <th>Coins</th>
                                 <th></th>
                             </tr>
@@ -80,111 +70,87 @@
                 <label style="margin-top:1rem; display:block;">Match screenshot (applies to all rows)
                     <input type="file" name="screenshot" id="screenshot-input" accept="image/jpeg,image/png,image/webp">
                 </label>
-                </div>
-                <script>
-                    (function () {
-                        const addButton = document.getElementById('add-to-list');
-                        const publishButton = document.getElementById('publish-results');
-                        const pendingBody = document.getElementById('pending-results-body');
-                        const pendingTable = document.getElementById('pending-results-table');
-                        const bulkHidden = document.getElementById('bulk_results_hidden');
-                        const form = document.querySelector('.result-upload-form');
-                        const screenshotInput = document.getElementById('screenshot-input');
-
-                        const rows = [];
-
-                        function renderRows() {
-                            pendingBody.innerHTML = '';
-                            if (!rows.length) {
-                                pendingTable.style.display = 'none';
-                                return;
-                            }
-                            pendingTable.style.display = '';
-                            rows.forEach((r, idx) => {
-                                const tr = document.createElement('tr');
-                                tr.innerHTML = `
-                                    <td>${r.rank_position}</td>
-                                    <td>${r.participant}</td>
-                                    <td>${r.score || '-'}</td>
-                                    <td>${r.kills || '-'}</td>
-                                    <td>${r.placement_points || '-'}</td>
-                                    <td>${r.kill_points || '-'}</td>
-                                    <td>${r.total_points || '-'}</td>
-                                    <td>${r.prize || '-'}</td>
-                                    <td>${r.coin_reward || '-'}</td>
-                                    <td><button type="button" data-idx="${idx}" class="btn btn-ghost remove-row">Remove</button></td>
-                                `;
-                                pendingBody.appendChild(tr);
-                            });
-                        }
-
-                        addButton.addEventListener('click', function () {
-                            const formData = new FormData(form);
-                            const event_type = (formData.get('event_type') || '').toString();
-                            const event_id = (formData.get('event_id') || '').toString();
-                            const rank_position = (formData.get('rank_position') || '').toString().trim();
-                            const participant = (formData.get('participant') || '').toString().trim();
-                            if (!rank_position || !participant) {
-                                alert('Place and Participant are required to add to the list.');
-                                return;
-                            }
-                            const row = {
-                                rank_position: rank_position,
-                                participant: participant,
-                                score: (formData.get('score') || '').toString().trim() || null,
-                                kills: (formData.get('kills') || '').toString().trim() || null,
-                                placement_points: (formData.get('placement_points') || '').toString().trim() || null,
-                                kill_points: (formData.get('kill_points') || '').toString().trim() || null,
-                                total_points: (formData.get('total_points') || '').toString().trim() || null,
-                                prize: (formData.get('prize') || '').toString().trim() || null,
-                                coin_reward: (formData.get('coin_reward') || '').toString().trim() || null,
-                            };
-                            rows.push(row);
-                            renderRows();
-                        });
-
-                        pendingBody.addEventListener('click', function (ev) {
-                            if (ev.target && ev.target.matches('.remove-row')) {
-                                const idx = Number(ev.target.getAttribute('data-idx'));
-                                if (!Number.isNaN(idx)) {
-                                    rows.splice(idx, 1);
-                                    renderRows();
-                                }
-                            }
-                        });
-
-                        form.addEventListener('submit', function (ev) {
-                            if (!rows.length) {
-                                // If no rows collected, allow single-row submit as before
-                                return;
-                            }
-                            // require a match-level screenshot when publishing multiple rows
-                            if (rows.length && screenshotInput && screenshotInput.files.length === 0) {
-                                ev.preventDefault();
-                                alert('Please upload a match screenshot before publishing multiple results.');
-                                return;
-                            }
-                            // Build extended bulk format lines
-                            const lines = rows.map(r => [
-                                r.rank_position,
-                                r.participant,
-                                r.score || '',
-                                r.kills || '',
-                                r.placement_points || '',
-                                r.kill_points || '',
-                                r.total_points || '',
-                                r.prize || '',
-                                r.coin_reward || ''
-                            ].join('|'));
-                            bulkHidden.value = lines.join('\n');
-
-                            // Let the form submit normally; server will parse bulk_results and the optional screenshot
-                        });
-                    })();
-                </script>
             </form>
         </div>
     </div>
+    <script>
+        (function () {
+            const addButton = document.getElementById('add-to-list');
+            const pendingBody = document.getElementById('pending-results-body');
+            const pendingTable = document.getElementById('pending-results-table');
+            const bulkHidden = document.getElementById('bulk_results_hidden');
+            const form = document.querySelector('.result-upload-form');
+            const screenshotInput = document.getElementById('screenshot-input');
+
+            const rows = [];
+
+            function renderRows() {
+                pendingBody.innerHTML = '';
+                if (!rows.length) {
+                    pendingTable.style.display = 'none';
+                    return;
+                }
+                pendingTable.style.display = '';
+                rows.forEach((r, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${r.rank_position}</td>
+                        <td>${r.participant}</td>
+                        <td>${r.kills || '0'}</td>
+                        <td>${r.coin_reward || '-'}</td>
+                        <td><button type="button" data-idx="${idx}" class="btn btn-ghost remove-row">Remove</button></td>
+                    `;
+                    pendingBody.appendChild(tr);
+                });
+            }
+
+            addButton.addEventListener('click', function () {
+                const formData = new FormData(form);
+                const rank_position = (formData.get('rank_position') || '').toString().trim();
+                const participant = (formData.get('participant') || '').toString().trim();
+                if (!rank_position || !participant) {
+                    alert('Place and Participant are required to add to the list.');
+                    return;
+                }
+                const row = {
+                    rank_position: rank_position,
+                    participant: participant,
+                    kills: (formData.get('kills') || '0').toString().trim(),
+                    coin_reward: (formData.get('coin_reward') || '').toString().trim() || null,
+                };
+                rows.push(row);
+                renderRows();
+            });
+
+            pendingBody.addEventListener('click', function (ev) {
+                if (ev.target && ev.target.matches('.remove-row')) {
+                    const idx = Number(ev.target.getAttribute('data-idx'));
+                    if (!Number.isNaN(idx)) {
+                        rows.splice(idx, 1);
+                        renderRows();
+                    }
+                }
+            });
+
+            form.addEventListener('submit', function (ev) {
+                if (!rows.length) {
+                    return;
+                }
+                if (rows.length && screenshotInput && screenshotInput.files.length === 0) {
+                    ev.preventDefault();
+                    alert('Please upload a match screenshot before publishing multiple results.');
+                    return;
+                }
+                const lines = rows.map(r => [
+                    r.rank_position,
+                    r.participant,
+                    r.kills || '0',
+                    r.coin_reward || ''
+                ].join('|'));
+                bulkHidden.value = lines.join('\n');
+            });
+        })();
+    </script>
     {% else %}
     <div class="card section-card"><div class="card-body"><p class="muted">There are no finished events ready for results yet.</p></div></div>
     {% endif %}

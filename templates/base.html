@@ -45,7 +45,6 @@
                 <a href="/about" class="{% if request.path.startswith('/about') %}active{% endif %}">About</a>
 
                 {% if session.get('user_id') %}
-                    <a href="/redeem" class="{% if request.path.startswith('/redeem') %}active{% endif %}">Redeem</a>
                     <a href="/support" class="{% if request.path.startswith('/support') %}active{% endif %}">Support</a>
                     {% if session.get('is_admin') %}
                     <a href="/admin" class="{% if request.path.startswith('/admin') %}active{% endif %}">Admin</a>

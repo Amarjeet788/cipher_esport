@@ -142,11 +142,11 @@
                         <thead>
                             <tr>
                                 <th></th>
-                                <th>Participant (IGN)</th>
+                                <th>Participant</th>
                                 <th>K.P</th>
                                 <th>P.P</th>
                                 <th>SCORE</th>
-                                <th>Prize</th>
+                                <th>Coins 🪙</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -157,7 +157,7 @@
                                 <td>{{ result.kills if result.kills is not none else 0 }}</td>
                                 <td>{{ result.placement_points }}</td>
                                 <td>{{ result.total_points }}</td>
-                                <td>{{ result.prize or '-' }}</td>
+                                <td>{{ result.coin_reward or '-' }} 🪙</td>
                             </tr>
                             {% endfor %}
                         </tbody>

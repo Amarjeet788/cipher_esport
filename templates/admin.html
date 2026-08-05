@@ -21,61 +21,6 @@
     <div class="dashboard-sections">
 
     <!-- Result Upload Section -->
-    {% if finished_matches or finished_tournaments %}
-    <div class="card section-card result-upload-card">
-        <div class="card-header">
-            <h3 class="accent-text">Upload results</h3>
-            <p class="muted">Add one placement at a time. Results appear on the event detail page.</p>
-        </div>
-        <div class="card-body">
-            <form method="POST" action="{{ url_for('upload_result') }}" class="result-upload-form" enctype="multipart/form-data">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                <div class="result-form-grid">
-                    <label>Event type
-                        <select name="event_type" required>
-                            {% if finished_matches %}<option value="match">Match</option>{% endif %}
-                            {% if finished_tournaments %}<option value="tournament">Tournament</option>{% endif %}
-                        </select>
-                    </label>
-                    <label>Event
-                        <select name="event_id" required>
-                            {% for match in finished_matches %}<option value="{{ match.id }}">{{ match.id }} - {{ match.title }}</option>{% endfor %}
-                            {% for tournament in finished_tournaments %}<option value="{{ tournament.id }}">{{ tournament.id }} - {{ tournament.title }}</option>{% endfor %}
-                        </select>
-                    </label>
-                    <div class="refresh-row">
-                        <button type="button" id="refresh-participants" class="btn btn-ghost">Refresh participants</button>
-                        <span class="refresh-note muted">Reload participants after selecting the event.</span>
-                    </div>
-                    <label>Place<input type="number" name="rank_position" min="1" placeholder="1"></label>
-                    <label>Participant
-                        <select id="result-participants" name="participant" required>
-                            <option value="" disabled selected>Select participant</option>
-                            {% for match in finished_matches %}{% for participant in result_participant_options.get(('match', match.id), []) %}
-                            <option value="{{ participant }}">{{ participant }}</option>
-                            {% endfor %}{% endfor %}
-                            {% for tournament in finished_tournaments %}{% for participant in result_participant_options.get(('tournament', tournament.id), []) %}
-                            <option value="{{ participant }}">{{ participant }}</option>
-                            {% endfor %}{% endfor %}
-                        </select>
-                    </label>
-                    <label>Score<input type="text" name="score" maxlength="50" placeholder="e.g. 25 pts"></label>
-                    <label>Kills<input type="number" name="kills" min="0" placeholder="0"></label>
-                    <label>Placement points<input type="number" step="0.01" name="placement_points" min="0" placeholder="0"></label>
-                    <label>Kill points<input type="number" step="0.01" name="kill_points" min="0" placeholder="0"></label>
-                    <label>Total points<input type="number" step="0.01" name="total_points" min="0" placeholder="0"></label>
-                    <label>Prize<input type="text" name="prize" maxlength="100" placeholder="Optional"></label>
-                    <label>Screenshot<input type="file" name="screenshot" accept="image/jpeg,image/png,image/webp"></label>
-                </div>
-                <label>Bulk results (optional)
-                    <textarea name="bulk_results" rows="6" placeholder="Use one line per result as: placement|participant|score"></textarea>
-                </label>
-
-                <button type="submit" class="btn">Publish result</button>
-            </form>
-        </div>
-    </div>
-    {% endif %}
 
     <!-- Tournament Management Section -->
     <div class="card section-card">

@@ -20,15 +20,17 @@
                 <h2>{{ user.username }}</h2>
                 <p class="muted">{{ user.email }}</p>
             </div>
-            <div class="profile-balance">
-                <span class="eyebrow">Coin balance</span>
-                <strong>{{ user.coins|default(0) }} coins</strong>
-                <p class="muted">1 coin = ₹0.10</p>
-            </div>
         </div>
         <div class="profile-joined">
             <span class="eyebrow">Member since</span>
             <strong>{{ user.created_at }}</strong>
+        </div>
+        <div class="profile-joined">
+            <div class="profile-balance">
+                <span class="eyebrow">Coin balance</span>
+                <strong>{{ user.coins|default(0) }} coins</strong>
+                <a href="/redeem" class="muted">Reedem</a>
+            </div>
         </div>
     </section>
 
