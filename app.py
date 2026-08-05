@@ -150,11 +150,27 @@ def parse_bulk_result_rows(raw_value):
         participant = parts[1]
         if not participant:
             raise ValueError(f'Bulk result line {line_number} must include a participant.')
+
+        # Support extended bulk format:
+        # rank|participant|score|kills|placement_points|kill_points|total_points|prize|coin_reward
         score = parts[2] if len(parts) > 2 and parts[2] else None
+        kills = parts[3] if len(parts) > 3 and parts[3] else None
+        placement_points = parts[4] if len(parts) > 4 and parts[4] else None
+        kill_points = parts[5] if len(parts) > 5 and parts[5] else None
+        total_points = parts[6] if len(parts) > 6 and parts[6] else None
+        prize = parts[7] if len(parts) > 7 and parts[7] else None
+        coin_reward = parts[8] if len(parts) > 8 and parts[8] else None
+
         rows.append({
             'rank_position': rank_position,
             'participant': participant,
             'score': score,
+            'kills': kills,
+            'placement_points': placement_points,
+            'kill_points': kill_points,
+            'total_points': total_points,
+            'prize': prize,
+            'coin_reward': coin_reward,
         })
     if not rows:
         raise ValueError('Bulk results input is empty.')
@@ -1230,14 +1246,14 @@ def upload_result():
             (event_type, event_id, int(rank_position), participant, score, notes,
              kills, placement_points, kill_points, total_points, prize, coin_reward, screenshot_url)
         )
-            if coin_reward is not None:
-                coin_reward_value = float(coin_reward)
-            else:
-                coin_reward_value = None
-            if coin_reward_value and coin_reward_value > 0:
-                award_coins_to_result_participant(connection, event_type, event_id, participant, coin_reward_value)
-            cursor.close()
-            cursor = get_buffered_cursor(connection, dictionary=True)
+        if coin_reward is not None:
+            coin_reward_value = float(coin_reward)
+        else:
+            coin_reward_value = None
+        if coin_reward_value and coin_reward_value > 0:
+            award_coins_to_result_participant(connection, event_type, event_id, participant, coin_reward_value)
+        cursor.close()
+        cursor = get_buffered_cursor(connection, dictionary=True)
         connection.commit()
     except Error as e:
         print(f"Database Error saving result: {e}")
@@ -1957,7 +1973,49 @@ def match_details(match_id):
                 f"SELECT rank_position, participant, score, notes, kills, placement_points, kill_points, total_points, prize, screenshot_url FROM event_results WHERE event_type = 'match' AND event_id = %s ORDER BY rank_position ASC, id ASC LIMIT {MAX_DETAIL_ITEMS}",
                 (match_id,)
             )
-            results = safe_fetchall(cursor)
+            raw_results = safe_fetchall(cursor)
+
+            # Compute placement points and kill points per the requested rules:
+            # rank 1 -> 12, rank 2 -> 9, rank >=3 -> max(0, 11 - rank)
+            # kill points = kills (1 kill = 1 point). Total = placement + kill
+            results = []
+            for row in raw_results:
+                try:
+                    rank = int(row.get('rank_position') or 0)
+                except Exception:
+                    rank = 0
+                if rank == 1:
+                    placement_points_calc = 12
+                elif rank == 2:
+                    placement_points_calc = 9
+                else:
+                    placement_points_calc = max(0, 11 - rank)
+                # determine kill points from `kills` if present, otherwise fall back to stored kill_points
+                kp = 0
+                if row.get('kills') is not None:
+                    try:
+                        kp = int(row.get('kills'))
+                    except Exception:
+                        kp = 0
+                elif row.get('kill_points') is not None:
+                    try:
+                        kp = int(float(row.get('kill_points')))
+                    except Exception:
+                        kp = 0
+
+                total_calc = placement_points_calc + kp
+                results.append({
+                    'rank_position': rank,
+                    'participant': row.get('participant'),
+                    'kills': kp,
+                    'placement_points': placement_points_calc,
+                    'total_points': total_calc,
+                    'prize': row.get('prize'),
+                    'screenshot_url': row.get('screenshot_url')
+                })
+
+            # Sort by total score descending, then rank ascending as tiebreaker
+            results.sort(key=lambda r: (-r.get('total_points', 0), r.get('rank_position', 9999)))
             if session.get('user_id'):
                 cursor.execute(
                     "SELECT id FROM match_registrations WHERE match_id = %s AND user_id = %s LIMIT 1",
@@ -2065,7 +2123,8 @@ def match_details(match_id):
         user_teams=user_teams,
         team_members=team_members,
         results=results,
-        match_phase=match_phase
+        match_phase=match_phase,
+        match_screenshot=(next((r.get('screenshot_url') for r in results if r.get('screenshot_url')), None) if results else None)
     )
 
 @app.route('/register', methods=['GET', 'POST'])

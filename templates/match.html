@@ -141,34 +141,34 @@
                     <table class="registered-table result-table">
                         <thead>
                             <tr>
-                                <th>Place</th>
-                                <th>Participant</th>
-                                <th>Score</th>
-                                <th>Kills</th>
-                                <th>Placement pts</th>
-                                <th>Kill pts</th>
-                                <th>Total</th>
+                                <th></th>
+                                <th>Participant (IGN)</th>
+                                <th>K.P</th>
+                                <th>P.P</th>
+                                <th>SCORE</th>
                                 <th>Prize</th>
-                                <th>Coins</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for result in results %}
                             <tr>
-                                <td>#{{ result.rank_position }}</td>
+                                <td>#{{ loop.index }}</td>
                                 <td>{{ result.participant }}</td>
-                                <td>{{ result.score or '-' }}</td>
-                                <td>{{ result.kills if result.kills is not none else '-' }}</td>
-                                <td>{{ result.placement_points if result.placement_points is not none else '-' }}</td>
-                                <td>{{ result.kill_points if result.kill_points is not none else '-' }}</td>
-                                <td>{{ result.total_points if result.total_points is not none else '-' }}</td>
+                                <td>{{ result.kills if result.kills is not none else 0 }}</td>
+                                <td>{{ result.placement_points }}</td>
+                                <td>{{ result.total_points }}</td>
                                 <td>{{ result.prize or '-' }}</td>
-                                <td>{{ result.coin_reward if result.coin_reward is not none else '-' }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
+                {% if match_screenshot %}
+                <div class="match-screenshot" style="margin-top:1rem;">
+                    <h4>Match screenshot</h4>
+                    <img src="{{ match_screenshot }}" alt="Match screenshot" style="max-width:100%; height:auto; border:1px solid #ddd; padding:4px;">
+                </div>
+                {% endif %}
                 {% else %}
                 <p class="muted">Results will appear here after the match is complete.</p>
                 {% endif %}
