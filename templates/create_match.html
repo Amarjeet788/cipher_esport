@@ -23,8 +23,11 @@
             <option value="squad">Squad</option>
         </select>
 
-        <label for="max_participants">Max Participants</label>
-        <input type="number" id="max_participants" name="max_participants" required>
+        <div id="max_participants_section">
+            <label for="max_participants">Max Participants</label>
+            <input type="number" id="max_participants" name="max_participants" required min="2">
+            <p id="freefire_participants_hint" class="muted" hidden>FreeFire events use fixed room slot counts: Solo = 48, Duo = 24, Squad = 12.</p>
+        </div>
 
         <label for="start_date">Start Date</label>
         <input type="datetime-local" id="start_date" name="start_date" required>
@@ -35,6 +38,43 @@
             <option value="Ongoing">Ongoing</option>
             <option value="Finished">Finished</option>
         </select>
+
+        <script>
+            (function () {
+                const gameSelect = document.getElementById('game');
+                const modeSelect = document.getElementById('mode');
+                const maxParticipantsSection = document.getElementById('max_participants_section');
+                const maxParticipantsInput = document.getElementById('max_participants');
+                const freefireHint = document.getElementById('freefire_participants_hint');
+
+                const freefireSlots = {
+                    solo: 48,
+                    duo: 24,
+                    squad: 12
+                };
+
+                function updateMaxParticipants() {
+                    const game = gameSelect.value;
+                    const mode = modeSelect.value;
+                    if (game === 'FreeFire') {
+                        // For FreeFire we use fixed team counts per mode and hide the numeric input
+                        // Solo: 48 player slots, Duo: 24 team slots (48 players), Squad: 12 team slots (48 players)
+                        maxParticipantsInput.value = freefireSlots[mode] || 48;
+                        // hide the visible input but keep it enabled so the value submits with the form
+                        maxParticipantsSection.style.display = 'none';
+                        freefireHint.hidden = false;
+                    } else {
+                        // For other games allow manual entry
+                        maxParticipantsSection.style.display = '';
+                        freefireHint.hidden = true;
+                    }
+                }
+
+                gameSelect.addEventListener('change', updateMaxParticipants);
+                modeSelect.addEventListener('change', updateMaxParticipants);
+                updateMaxParticipants();
+            })();
+        </script>
 
         <button type="submit" class="btn">Create Match</button>
     </form>

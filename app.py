@@ -182,7 +182,10 @@ def validate_match_payload(form_data):
         max_participants = int(max_participants_raw)
     except (TypeError, ValueError):
         raise ValueError('Max participants must be a whole number.')
-    if max_participants < 2:
+    if game == 'FreeFire':
+        freefire_participants = {'solo': 48, 'duo': 24, 'squad': 12}
+        max_participants = freefire_participants[mode]
+    elif max_participants < 2:
         raise ValueError('Max participants must be at least 2.')
     try:
         datetime.datetime.fromisoformat(start_date.replace('Z', '+00:00'))
@@ -1194,7 +1197,7 @@ def upload_result():
             if not event:
                 return "Event not found.", 404
             if event_phase(event) != 'finished':
-                return "Results can only be uploaded after 30 minutes from the event start time.", 400
+                return "Results can only be uploaded for finished events.", 400
             if not bulk_results_requested:
                 cursor.execute(
                     "SELECT id, rank_position FROM event_results "
@@ -1208,21 +1211,25 @@ def upload_result():
                         return "That placement already has a published result.", 409
                     return "That participant already has a published result for this event.", 409
 
-            screenshot_url = None
-            try:
-                screenshot_url = save_result_upload(request.files.get('screenshot'))
-            except ValueError as error:
-                return str(error), 400
-            cursor.close()
-            cursor = get_buffered_cursor(connection)
-            cursor.execute(
-                """INSERT INTO event_results
-                (event_type, event_id, rank_position, participant, score, notes, kills,
-                 placement_points, kill_points, total_points, prize, coin_reward, screenshot_url)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-                (event_type, event_id, int(rank_position), participant, score, notes,
-                 kills, placement_points, kill_points, total_points, prize, coin_reward, screenshot_url)
-            )
+        # Save the uploaded screenshot once for the entire request (if provided)
+        screenshot_url = None
+        try:
+            uploaded_file = request.files.get('screenshot')
+            if uploaded_file:
+                screenshot_url = save_result_upload(uploaded_file)
+        except ValueError as error:
+            return str(error), 400
+
+        cursor.close()
+        cursor = get_buffered_cursor(connection)
+        cursor.execute(
+            """INSERT INTO event_results
+            (event_type, event_id, rank_position, participant, score, notes, kills,
+             placement_points, kill_points, total_points, prize, coin_reward, screenshot_url)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            (event_type, event_id, int(rank_position), participant, score, notes,
+             kills, placement_points, kill_points, total_points, prize, coin_reward, screenshot_url)
+        )
             if coin_reward is not None:
                 coin_reward_value = float(coin_reward)
             else:
@@ -1870,22 +1877,50 @@ def match_details(match_id):
             if safe_fetchone(cursor):
                 return "You have already registered for this match.", 400
 
+            cursor.execute(
+                "SELECT player_slot FROM match_registrations WHERE match_id = %s",
+                (match_id,)
+            )
+            used_slots = {int(row.get('player_slot') or 0) for row in safe_fetchall(cursor)}
+            slot_count = 1 if mode == 'solo' else (2 if mode == 'duo' else 4)
+
+            # Determine the total player-slot capacity for this match.
+            # For FreeFire we treat the stored `max_participants` as the team count
+            # for non-solo modes (so duo=24, squad=12) and the actual player slot
+            # capacity is teams * players-per-team (e.g. 24 * 2 = 48).
+            try:
+                raw_max = int(match.get('max_participants') or 0)
+            except Exception:
+                raw_max = 0
+
+            if match.get('game') == 'FreeFire' and mode != 'solo':
+                slot_capacity = raw_max * slot_count
+            else:
+                slot_capacity = raw_max
+
+            # Build list of available player slots (1-based)
+            available_slots = [slot for slot in range(1, slot_capacity + 1) if slot not in used_slots]
+
             if mode == 'solo':
                 player_ign = request.form.get('player_ign', '').strip()
                 if not player_ign:
                     return "IGN is required for solo registration.", 400
                 if not update_user_ign(connection, user_id, match.get('game'), player_ign):
                     return "That in-game name is already in use for this game.", 400
+                if not available_slots:
+                    return "Match is full.", 400
                 cursor.execute(
                     "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot, user_id) VALUES (%s, %s, %s, %s, %s, %s)",
-                    (match_id, mode, None, player_ign, 1, user_id)
+                    (match_id, mode, None, player_ign, available_slots[0], user_id)
                 )
             else:
                 team_id = request.form.get('team_id', '').strip()
-                slot_count = 2 if mode == 'duo' else 4
                 selected_ids = request.form.getlist('player_ids')
                 if not team_id.isdigit() or len(selected_ids) != slot_count or len(set(selected_ids)) != slot_count:
                     return f"Select exactly {slot_count} players for this {mode} team.", 400
+                if len(available_slots) < slot_count:
+                    return "Not enough available player slots for this match.", 400
+                assigned_slots = available_slots[:slot_count]
                 cursor.execute("""
                     SELECT t.team_name, tm.user_id, u.username, u.freefire_ign, u.pubg_ign
                     FROM teams t JOIN team_members tm ON tm.team_id = t.id
@@ -1909,7 +1944,7 @@ def match_details(match_id):
                     player_ign = player.get(ign_column) or player.get('username')
                     cursor.execute(
                         "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot, user_id, team_id) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                        (match_id, mode, team_name, player_ign, index, player['user_id'], int(team_id))
+                        (match_id, mode, team_name, player_ign, assigned_slots[index - 1], player['user_id'], int(team_id))
                     )
 
             if hasattr(connection, 'commit'):
