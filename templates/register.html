@@ -4,25 +4,13 @@
 
 {% block content %}
 <div class="form-container">
-    <div class="form-header">
-        <h2>Join the Battle</h2>
-        <p class="muted">Create an account to register for tournaments and connect with competitive players across our community.</p>
-        <p class="muted">Your account gives you access to tournaments, team registration, match schedules, and support resources designed for serious esports participation.</p>
-    </div>
-    <div class="card" style="margin-bottom: 1rem;">
-        <h3>How registration works</h3>
-        <p class="muted">Sign up with your email, then complete your profile with accurate in-game names. After registration, you can join teams, view open tournaments, and manage event entries from your dashboard.</p>
-    </div>
-    <div class="card" style="margin-bottom: 1rem;">
-        <h3>Why register?</h3>
-        <p class="muted">Registration gives you access to event signups, team management, match history, and in-game profile updates. Keep your account secure and your tournament entries ready.</p>
-    </div>
     {% if error_message %}
     <div class="form-alert" role="alert" aria-live="polite">
         <span aria-hidden="true">⚠</span>
         <div><strong>Registration issue</strong>{{ error_message }}</div>
     </div>
     {% endif %}
+    <h3>Regiser for Cipher Esport</h3>
     <form action="/register" method="POST">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
@@ -36,7 +24,21 @@
         </div>
         <button type="submit" class="btn btn-full">Sign Up</button>
     </form>
-    <div class="card" style="margin-top: 1.5rem;">
+    <p class="form-footer">Already have an account? <a href="/login">Login here</a></p>
+    <div class="card" style="margin-top: 1.5rem; margin-bottom: 1rem;">
+        <h2>Join the Battle</h2>
+        <p class="muted">Create an account to register for tournaments and connect with competitive players across our community.</p>
+        <p class="muted">Your account gives you access to tournaments, team registration, match schedules, and support resources designed for serious esports participation.</p>
+    </div>
+    <div class="card" style="margin-bottom: 1rem; margin-bottom: 1rem;">
+        <h3>How registration works</h3>
+        <p class="muted">Sign up with your email, then complete your profile with accurate in-game names. After registration, you can join teams, view open tournaments, and manage event entries from your dashboard.</p>
+    </div>
+    <div class="card" style="margin-bottom: 1rem; margin-bottom: 1rem;">
+        <h3>Why register?</h3>
+        <p class="muted">Registration gives you access to event signups, team management, match history, and in-game profile updates. Keep your account secure and your tournament entries ready.</p>
+    </div>
+    <div class="card" style="margin-top: 1.5rem; margin-bottom: 1rem;">
         <h3>Registration rules</h3>
         <ul class="muted" style="padding-left: 1.25rem; margin: 0;">
             <li>Use a valid email address and a strong password to protect your account.</li>
@@ -46,11 +48,10 @@
             <li>Follow fair play, respect opponents, and avoid abusive language in community spaces.</li>
         </ul>
     </div>
-    <div class="card" style="margin-top: 1.5rem;">
+    <div class="card" style="margin-top: 1.5rem; margin-bottom: 1rem;">
         <h3>What happens next</h3>
         <p class="muted">After registration, verify your email and complete your profile. Then browse available tournaments, register for matches, and manage your team roster from the dashboard.</p>
         <p class="muted">We’ll keep you informed of upcoming event deadlines, and the support team is ready to assist if you need help with registration or account access.</p>
     </div>
-    <p class="form-footer">Already have an account? <a href="/login">Login here</a></p>
 </div>
 {% endblock %}
