@@ -24,7 +24,7 @@
             <div class="alert alert-error">{{ error_message }}</div>
             {% endif %}
 
-            <form method="POST" class="redeem-form">
+            <form method="POST" class="redeem-form" id="redeem-form">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                 <div class="redeem-options">
                     {% for reward in rewards %}
@@ -33,11 +33,14 @@
                         <div>
                             <strong>{{ reward.label }}</strong>
                             <span>{{ reward.coins_cost }} coins</span>
+                            <small>{{ reward.available_count }} available</small>
                         </div>
                     </label>
+                    {% else %}
+                    <p class="muted">No vouchers are currently available for redemption.</p>
                     {% endfor %}
                 </div>
-                <button type="submit" class="btn">Redeem selected code</button>
+                <button type="submit" class="btn redeem-submit" id="redeem-submit">Redeem selected code</button>
             </form>
 
             {% if selected_code %}
@@ -49,14 +52,25 @@
             {% endif %}
 
             <div class="redeem-note">
-                <p><strong>Available voucher codes</strong></p>
+                <p><strong>How redemption works</strong></p>
                 <ul>
-                    <li>Google Play ₹30 — 300 coins</li>
-                    <li>Google Play ₹50 — 500 coins</li>
-                    <li>Google Play ₹100 — 1000 coins</li>
+                    <li>Each reward uses a unique voucher from the admin-managed pool.</li>
+                    <li>Voucher codes are marked as used after a successful redemption.</li>
+                    <li>Admins can add more codes from the dashboard whenever needed.</li>
                 </ul>
             </div>
         </div>
     </section>
 </div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.getElementById('redeem-form');
+        const button = document.getElementById('redeem-submit');
+        if (!form || !button) return;
+        form.addEventListener('submit', function () {
+            button.disabled = true;
+            button.textContent = 'Processing...';
+        });
+    });
+</script>
 {% endblock %}

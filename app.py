@@ -619,6 +619,126 @@ def ensure_user_coins_column(connection):
     ensure_column(connection, 'users', 'coins', 'coins DECIMAL(10, 2) DEFAULT 0')
 
 
+def ensure_redeem_voucher_table(connection):
+    """Ensure the voucher pool table exists for redeeming rewards."""
+    if not connection or not hasattr(connection, 'cursor'):
+        return
+
+    cursor = None
+    try:
+        cursor = get_buffered_cursor(connection)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS redeem_vouchers (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                label VARCHAR(100) NOT NULL,
+                code VARCHAR(100) NOT NULL UNIQUE,
+                coins_cost DECIMAL(10, 2) NOT NULL,
+                status ENUM('available', 'used') NOT NULL DEFAULT 'available',
+                user_id INT DEFAULT NULL,
+                redeemed_at TIMESTAMP NULL DEFAULT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_redeem_status_cost (status, coins_cost),
+                CONSTRAINT fk_redeem_voucher_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+            ) ENGINE=InnoDB
+        """)
+        if hasattr(connection, 'commit'):
+            connection.commit()
+    except Error as e:
+        print(f"Error ensuring redeem voucher table: {e}")
+    finally:
+        if cursor:
+            cursor.close()
+
+
+def get_redeem_reward_options(connection):
+    """Return reward options that still have available codes in the pool."""
+    if not connection:
+        return []
+
+    ensure_redeem_voucher_table(connection)
+    cursor = None
+    try:
+        cursor = get_buffered_cursor(connection, dictionary=True)
+        cursor.execute(
+            "SELECT label, coins_cost, COUNT(*) AS available_count "
+            "FROM redeem_vouchers WHERE status = 'available' "
+            "GROUP BY label, coins_cost ORDER BY coins_cost ASC"
+        )
+        rows = safe_fetchall(cursor)
+        return [
+            {
+                'label': row['label'],
+                'coins_cost': float(row['coins_cost']),
+                'available_count': int(row['available_count'] or 0),
+            }
+            for row in rows
+        ]
+    except Error as e:
+        print(f"Error loading redeem rewards: {e}")
+        return []
+    finally:
+        if cursor:
+            cursor.close()
+
+
+def allocate_redeem_voucher(connection, cursor, user_id, selected_label, coins_cost):
+    """Reserve a redeem voucher for the selected reward inside a transaction."""
+    try:
+        if not connection or not cursor:
+            return None, None, 'Unable to process redemption right now.'
+
+        if hasattr(connection, 'start_transaction'):
+            connection.start_transaction()
+
+        cursor.execute(
+            "SELECT id, COALESCE(coins, 0) AS coins FROM users WHERE id = %s FOR UPDATE",
+            (user_id,),
+        )
+        user_row = safe_fetchone(cursor)
+        if not user_row:
+            if hasattr(connection, 'rollback'):
+                connection.rollback()
+            return None, None, 'User not found.'
+
+        balance = float(user_row.get('coins', 0) if isinstance(user_row, dict) else user_row[1])
+        if balance < float(coins_cost):
+            if hasattr(connection, 'rollback'):
+                connection.rollback()
+            return None, balance, 'Not enough coins to redeem this reward.'
+
+        cursor.execute(
+            "SELECT id, code FROM redeem_vouchers "
+            "WHERE status = 'available' AND label = %s AND coins_cost = %s "
+            "ORDER BY id LIMIT 1 FOR UPDATE",
+            (selected_label, float(coins_cost)),
+        )
+        voucher_row = safe_fetchone(cursor)
+        if not voucher_row:
+            if hasattr(connection, 'rollback'):
+                connection.rollback()
+            return None, balance, 'No redeem codes are available for this reward right now.'
+
+        voucher_id = voucher_row.get('id', 0) if isinstance(voucher_row, dict) else voucher_row[0]
+        voucher_code = voucher_row.get('code') if isinstance(voucher_row, dict) else voucher_row[1]
+
+        cursor.execute(
+            "UPDATE users SET coins = COALESCE(coins, 0) - %s WHERE id = %s",
+            (float(coins_cost), user_id),
+        )
+        cursor.execute(
+            "UPDATE redeem_vouchers SET status = 'used', user_id = %s, redeemed_at = NOW() WHERE id = %s",
+            (user_id, voucher_id),
+        )
+        if hasattr(connection, 'commit'):
+            connection.commit()
+        return voucher_code, balance - float(coins_cost), None
+    except Error as e:
+        print(f"Redeem allocation error: {e}")
+        if hasattr(connection, 'rollback'):
+            connection.rollback()
+        return None, None, 'Unable to process redemption right now.'
+
+
 def award_coins_to_result_participant(connection, event_type, event_id, participant, coin_reward):
     """Credit coins to the event participant(s) after a result is published."""
     if not connection or not participant or coin_reward is None:
@@ -1015,6 +1135,10 @@ def admin():
 
         result_participant_options = result_participants(cursor, finished_matches, finished_tournaments)
 
+        cursor.execute("SELECT COUNT(*) AS total FROM redeem_vouchers WHERE status = 'available'")
+        available_voucher_row = safe_fetchone(cursor) or {}
+        available_voucher_count = int(available_voucher_row.get('total') or 0)
+
         return render_template(
             'admin.html',
             tournaments=tournaments,
@@ -1023,6 +1147,7 @@ def admin():
             finished_tournaments=finished_tournaments,
             result_participant_options=result_participant_options,
             teams=teams,
+            available_voucher_count=available_voucher_count,
         )
     finally:
         if cursor:
@@ -2301,6 +2426,7 @@ def profile():
     user_id = session['user_id']
     connection = get_db_connection()
     user = None
+    error_message = None
     teams = []
     tournament_registrations = []
     match_registrations = []
@@ -2388,22 +2514,21 @@ def redeem():
     if not connection:
         return "Database connection failure.", 500
 
-    rewards = [
-        {'label': 'Google Play ₹30', 'coins_cost': 300, 'code': 'GP30OFFXX1'},
-        {'label': 'Google Play ₹50', 'coins_cost': 500, 'code': 'GP50OFFXX2'},
-        {'label': 'Google Play ₹100', 'coins_cost': 1000, 'code': 'GP100OFFXX3'},
-    ]
+    rewards = []
     selected_code = None
     error_message = None
 
     cursor = None
     try:
         ensure_user_coins_column(connection)
+        ensure_redeem_voucher_table(connection)
         cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute("SELECT id, username, COALESCE(coins, 0) AS coins FROM users WHERE id = %s", (session['user_id'],))
         user = safe_fetchone(cursor)
         if not user:
             return "User not found.", 404
+
+        rewards = get_redeem_reward_options(connection)
 
         if request.method == 'POST':
             selected = request.form.get('reward_option')
@@ -2413,14 +2538,16 @@ def redeem():
             elif float(user['coins']) < option['coins_cost']:
                 error_message = 'Not enough coins to redeem this reward.'
             else:
-                cursor.execute(
-                    "UPDATE users SET coins = coins - %s WHERE id = %s",
-                    (option['coins_cost'], session['user_id']),
+                selected_code, balance_after_redeem, error_message = allocate_redeem_voucher(
+                    connection,
+                    cursor,
+                    session['user_id'],
+                    option['label'],
+                    option['coins_cost'],
                 )
-                if hasattr(connection, 'commit'):
-                    connection.commit()
-                selected_code = option['code']
-                user['coins'] = float(user['coins']) - option['coins_cost']
+                if selected_code:
+                    user['coins'] = balance_after_redeem
+                    rewards = get_redeem_reward_options(connection)
     except Error as e:
         print(f"Redeem error: {e}")
         error_message = 'Unable to process redemption right now.'
@@ -2430,6 +2557,72 @@ def redeem():
         connection.close()
 
     return render_template('redeem.html', user=user, rewards=rewards, selected_code=selected_code, error_message=error_message)
+
+
+@app.route('/admin/redeem-codes', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def admin_redeem_codes():
+    connection = get_db_connection()
+    if not connection:
+        return render_template('admin_redeem_codes.html', vouchers=[], error_message='Database connection failure.'), 500
+
+    cursor = None
+    error_message = None
+    success_message = None
+    vouchers = []
+
+    try:
+        ensure_user_coins_column(connection)
+        ensure_redeem_voucher_table(connection)
+        cursor = get_buffered_cursor(connection, dictionary=True)
+
+        if request.method == 'POST':
+            label = request.form.get('label', '').strip()
+            code = request.form.get('code', '').strip()
+            coins_cost_raw = request.form.get('coins_cost', '').strip()
+            quantity_raw = request.form.get('quantity', '1').strip()
+
+            if not label or not code or not coins_cost_raw:
+                error_message = 'Label, code, and coins cost are required.'
+            else:
+                try:
+                    coins_cost = float(coins_cost_raw)
+                    quantity = max(1, int(quantity_raw))
+                except ValueError:
+                    error_message = 'Enter a valid coins cost and quantity.'
+                else:
+                    for index in range(quantity):
+                        insert_code = code if quantity == 1 else f"{code}-{index + 1}"
+                        cursor.execute(
+                            "INSERT INTO redeem_vouchers (label, code, coins_cost) VALUES (%s, %s, %s)",
+                            (label, insert_code, coins_cost),
+                        )
+                    if hasattr(connection, 'commit'):
+                        connection.commit()
+                    success_message = f'Added {quantity} voucher code(s) for {label}.'
+
+        cursor.execute("""
+            SELECT rv.id, rv.label, rv.code, rv.coins_cost, rv.status, rv.user_id, u.username, rv.redeemed_at, rv.created_at
+            FROM redeem_vouchers rv
+            LEFT JOIN users u ON u.id = rv.user_id
+            ORDER BY rv.status ASC, rv.coins_cost ASC, rv.id DESC
+        """)
+        vouchers = safe_fetchall(cursor)
+    except Error as e:
+        print(f"Error managing redeem codes: {e}")
+        error_message = 'Unable to load redeem codes right now.'
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+    return render_template(
+        'admin_redeem_codes.html',
+        vouchers=vouchers,
+        error_message=error_message,
+        success_message=success_message,
+    )
 
 
 @app.route('/support')

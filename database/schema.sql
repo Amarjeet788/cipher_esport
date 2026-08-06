@@ -156,3 +156,17 @@ CREATE TABLE IF NOT EXISTS support_ticket_replies (
     FOREIGN KEY (ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- Redeem vouchers pool for reward redemptions
+CREATE TABLE IF NOT EXISTS redeem_vouchers (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    label VARCHAR(100) NOT NULL,
+    code VARCHAR(100) NOT NULL UNIQUE,
+    coins_cost DECIMAL(10, 2) NOT NULL,
+    status ENUM('available', 'used') NOT NULL DEFAULT 'available',
+    user_id INT DEFAULT NULL,
+    redeemed_at TIMESTAMP NULL DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_redeem_status_cost (status, coins_cost),
+    CONSTRAINT fk_redeem_voucher_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);

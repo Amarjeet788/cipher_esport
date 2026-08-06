@@ -16,6 +16,8 @@
         <a class="btn btn-ghost" href="#match-management">Update live rooms</a>
         <a class="btn btn-ghost" href="{{ url_for('upload_result') }}">Upload results</a>
         <a class="btn btn-ghost" href="{{ url_for('admin_support') }}">Support tickets</a>
+        <a class="btn btn-ghost" href="{{ url_for('admin_redeem_codes') }}">Redeem codes</a>
+        <div class="muted">Available vouchers: {{ available_voucher_count|default(0) }}</div>
     </nav>
 
     <div class="dashboard-sections">
