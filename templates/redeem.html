@@ -3,74 +3,153 @@
 {% block title %}Redeem Coins{% endblock %}
 
 {% block content %}
-<div class="page-container">
-    <div class="page-header">
+<div class="page-container" style="max-width: 1200px; margin: 2rem auto; padding: 0 1.25rem; width: 100%; box-sizing: border-box; font-family: 'DM Sans', ui-sans-serif, sans-serif; color: #f8fbff;">
+    
+    <!-- PAGE HEADER -->
+    <div class="page-header" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding: 0.5rem 0 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
         <div>
-            <span class="eyebrow">Redeem rewards</span>
-            <h1>Redeem your coins</h1>
-            <p class="muted">Convert your tournament and match winnings into Google Play voucher codes.</p>
+            <span class="eyebrow" style="display: block; color: #aeb9c9; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.35rem; font-weight: 700;">Redeem rewards</span>
+            <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.03em; color: #f8fbff; font-size: 2rem; font-weight: 700;">Redeem your coins</h1>
+            <p class="muted" style="margin: 0.35rem 0 0; color: #aeb9c9; font-size: 0.9rem; line-height: 1.5;">Convert your tournament and match winnings into Google Play voucher codes.</p>
         </div>
     </div>
 
-    <section class="card redeem-card">
-        <div class="card-body">
-            <div class="redeem-balance">
-                <p class="eyebrow">Available balance</p>
-                <strong>{{ user.coins|default(0) }} coins</strong>
-                <p class="muted">1 coin = ₹0.10</p>
+    <!-- MAIN CARD CONTAINER -->
+    <section class="card redeem-card" style="margin-top: 1.5rem; background: linear-gradient(135deg, rgba(79, 172, 254, 0.1), rgba(3, 11, 19, 0.95)); padding: 1.75rem; border-radius: 12px; border: 1px solid rgba(79, 172, 254, 0.2); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); display: flex; flex-direction: column; gap: 0.75rem;">
+        <div class="card-body" style="display: flex; flex-direction: column;">
+            
+            <!-- COIN BALANCE BANNER -->
+            <div class="redeem-balance" style="display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem 1.1rem; border-radius: 14px; background: rgba(255, 255, 255, 0.06); margin-bottom: 1.25rem;">
+                <p class="eyebrow" style="margin: 0; color: #aeb9c9; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;">Available balance</p>
+                <strong style="font-size: 1.5rem; color: #58d0c0; font-weight: 800; display: block;">{{ user.coins|default(0) }} coins</strong>
+                <p class="muted" style="margin: 0; color: #aeb9c9; font-size: 0.85rem;">1 coin = ₹0.10</p>
             </div>
 
+            <!-- ERROR ALERT -->
             {% if error_message %}
-            <div class="alert alert-error">{{ error_message }}</div>
+            <div class="alert alert-error" style="padding: 0.85rem 1rem; border-radius: 10px; background: rgba(244, 124, 124, 0.16); border: 1px solid rgba(244, 124, 124, 0.3); color: #f47c7c; margin-bottom: 1.25rem; font-size: 0.9rem; font-weight: 600;">
+                {{ error_message }}
+            </div>
             {% endif %}
 
-            <form method="POST" class="redeem-form" id="redeem-form">
+            <!-- REDEEM FORM -->
+            <form method="POST" class="redeem-form" id="redeem-form" style="margin: 0;">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                <div class="redeem-options">
+                
+                <div class="redeem-options" style="display: grid; gap: 0.9rem; margin-bottom: 1.25rem;">
                     {% for reward in rewards %}
-                    <label class="redeem-option">
-                        <input type="radio" name="reward_option" value="{{ reward.label }}" {% if loop.first %}checked{% endif %}>
-                        <div>
-                            <strong>{{ reward.label }}</strong>
-                            <span>{{ reward.coins_cost }} coins</span>
-                            <small>{{ reward.available_count }} available</small>
+                    <label class="redeem-option-card" style="display: flex; align-items: center; gap: 0.8rem; padding: 1rem 1.1rem; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); cursor: pointer; transition: all 0.2s ease;">
+                        <input type="radio" name="reward_option" value="{{ reward.label }}" {% if loop.first %}checked{% endif %} style="accent-color: #58d0c0; width: 1.1rem; height: 1.1rem; cursor: pointer; margin: 0;">
+                        <div style="display: flex; flex-direction: column; gap: 0.2rem;">
+                            <strong style="color: #f8fbff; font-size: 1rem; font-weight: 700;">{{ reward.label }}</strong>
+                            <span style="color: #aeb9c9; font-size: 0.875rem;">{{ reward.coins_cost }} coins</span>
+                            <small style="color: #f5b85b; font-size: 0.8rem; font-weight: 700;">{{ reward.available_count }} available</small>
                         </div>
                     </label>
                     {% else %}
-                    <p class="muted">No vouchers are currently available for redemption.</p>
+                    <p class="muted" style="margin: 0; color: #aeb9c9; font-size: 0.9rem;">No vouchers are currently available for redemption.</p>
                     {% endfor %}
                 </div>
-                <button type="submit" class="btn redeem-submit" id="redeem-submit">Redeem selected code</button>
+
+                <button type="submit" class="btn redeem-submit" id="redeem-submit" style="display: inline-flex; align-items: center; justify-content: center; width: 100%; gap: 0.6rem; padding: 0 20px; min-height: 48px; border-radius: 10px; font-weight: 700; text-decoration: none; border: none; cursor: pointer; font-size: 1rem; background: #58d0c0; color: #071018; box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3); transition: transform 0.15s, box-shadow 0.15s, background 0.2s;">
+                    Redeem selected code
+                </button>
             </form>
 
+            <!-- VOUCHER RESULT WITH COPY BUTTON -->
             {% if selected_code %}
-            <div class="card redeem-result">
-                <p class="eyebrow">Your voucher code</p>
-                <strong>{{ selected_code }}</strong>
-                <p class="muted">Show this code at checkout or copy it to your account.</p>
+            <div class="card redeem-result" style="margin-top: 1.25rem; padding: 1.25rem; border-radius: 12px; border: 1px solid rgba(88, 208, 192, 0.3); background: rgba(88, 208, 192, 0.08); display: flex; flex-direction: column; gap: 0.5rem;">
+                <p class="eyebrow" style="margin: 0; color: #aeb9c9; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;">Your voucher code</p>
+                
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: rgba(0, 0, 0, 0.25); padding: 0.75rem 1rem; border-radius: 8px; border: 1px dashed rgba(88, 208, 192, 0.4);">
+                    <strong id="voucher-code" style="font-size: 1.35rem; color: #f5b85b; letter-spacing: 0.08em; font-family: monospace; word-break: break-all;">{{ selected_code }}</strong>
+                    
+                    <button type="button" id="copy-btn" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.9rem; border-radius: 6px; font-weight: 700; font-size: 0.85rem; border: 1px solid #58d0c0; background: rgba(88, 208, 192, 0.15); color: #58d0c0; cursor: pointer; transition: all 0.2s ease; white-space: nowrap;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 2 2 0 1-1-2V4a2 2 2 0 0 1 2-2h9a2 2 2 0 0 1 2 2v1"></path></svg>
+                        <span>Copy Code</span>
+                    </button>
+                </div>
+                
+                <p class="muted" style="margin: 0; color: #aeb9c9; font-size: 0.85rem;">Show this code at checkout or copy it to your account.</p>
             </div>
             {% endif %}
 
-            <div class="redeem-note">
-                <p><strong>How redemption works</strong></p>
-                <ul>
-                    <li>Each reward uses a unique voucher from the admin-managed pool.</li>
-                    <li>Voucher codes are marked as used after a successful redemption.</li>
-                    <li>Admins can add more codes from the dashboard whenever needed.</li>
+            <!-- REDEEM INSTRUCTIONS NOTE -->
+            <div class="redeem-note" style="margin-top: 1.25rem; padding: 1rem 1.1rem; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06);">
+                <p style="margin: 0; color: #f8fbff; font-size: 0.95rem;"><strong style="font-weight: 700;">How redemption works</strong></p>
+                <ul style="margin: 0.55rem 0 0; padding-left: 1.2rem; color: #aeb9c9; font-size: 0.875rem; line-height: 1.6;">
+                    <li style="margin-bottom: 0.35rem;">Each reward uses a unique voucher from the admin-managed pool.</li>
+                    <li style="margin-bottom: 0.35rem;">Voucher codes are marked as used after a successful redemption.</li>
+                    <li style="margin-bottom: 0;">Admins can add more codes from the dashboard whenever needed.</li>
                 </ul>
             </div>
+
         </div>
     </section>
 </div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // --- 1. Form Submit Processing State ---
         const form = document.getElementById('redeem-form');
         const button = document.getElementById('redeem-submit');
-        if (!form || !button) return;
-        form.addEventListener('submit', function () {
-            button.disabled = true;
-            button.textContent = 'Processing...';
+        if (form && button) {
+            form.addEventListener('submit', function () {
+                button.disabled = true;
+                button.style.opacity = '0.7';
+                button.style.cursor = 'wait';
+                button.textContent = 'Processing...';
+            });
+        }
+
+        // --- 2. Dynamic Option Card Highlighting ---
+        const radioInputs = document.querySelectorAll('input[name="reward_option"]');
+        function updateOptionStyles() {
+            radioInputs.forEach(input => {
+                const card = input.closest('.redeem-option-card');
+                if (!card) return;
+                if (input.checked) {
+                    card.style.borderColor = '#58d0c0';
+                    card.style.background = 'rgba(88, 208, 192, 0.12)';
+                    card.style.boxShadow = '0 0 12px rgba(88, 208, 192, 0.15)';
+                } else {
+                    card.style.borderColor = 'rgba(255, 255, 255, 0.14)';
+                    card.style.background = 'rgba(255, 255, 255, 0.04)';
+                    card.style.boxShadow = 'none';
+                }
+            });
+        }
+
+        radioInputs.forEach(input => {
+            input.addEventListener('change', updateOptionStyles);
         });
+        updateOptionStyles(); // Initial highlighting check on load
+
+        // --- 3. Copy Voucher Code to Clipboard ---
+        const copyBtn = document.getElementById('copy-btn');
+        const voucherCode = document.getElementById('voucher-code');
+
+        if (copyBtn && voucherCode) {
+            copyBtn.addEventListener('click', function () {
+                const codeText = voucherCode.textContent.trim();
+                navigator.clipboard.writeText(codeText).then(function () {
+                    const labelSpan = copyBtn.querySelector('span');
+                    const originalText = labelSpan ? labelSpan.textContent : 'Copy Code';
+
+                    copyBtn.style.background = '#58d0c0';
+                    copyBtn.style.color = '#071018';
+                    if (labelSpan) labelSpan.textContent = 'Copied!';
+
+                    setTimeout(function () {
+                        copyBtn.style.background = 'rgba(88, 208, 192, 0.15)';
+                        copyBtn.style.color = '#58d0c0';
+                        if (labelSpan) labelSpan.textContent = originalText;
+                    }, 2000);
+                }).catch(function (err) {
+                    console.error('Failed to copy code: ', err);
+                });
+            });
+        }
     });
 </script>
 {% endblock %}
