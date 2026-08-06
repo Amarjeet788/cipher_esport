@@ -544,7 +544,7 @@ def admin_login():
     user_id = session.get('user_id')
     connection = get_db_connection()
     if not connection:
-        return "Database connection failed", 500
+        return render_template('admin.html', error_message='Database connection failed'), 500
 
     cursor = None
     try:
@@ -555,10 +555,10 @@ def admin_login():
             session['is_admin'] = True
             next_url = request.args.get('next') or url_for('admin')
             return redirect(next_url)
-        return "Unauthorized: you are not an admin.", 403
+        return render_template('admin.html', error_message='Unauthorized: you are not an admin.'), 403
     except Error as e:
         print(f"DB error during admin_login: {e}")
-        return "Database error", 500
+        return render_template('admin.html', error_message='Database error'), 500
     finally:
         if cursor:
             cursor.close()
@@ -976,68 +976,58 @@ def privacy_policy():
 @login_required
 @admin_required
 def admin():
-    """Renders the admin dashboard, fetching tournaments, matches, and teams."""
     connection = get_db_connection()
-    tournaments = []
-    matches = []
-    finished_matches = []
-    finished_tournaments = []
-    teams = []
-    result_participant_options = {}
+    if not connection:
+        return render_template('admin.html', error_message='Database connection failure.'), 500
 
-    if connection:
-        cursor = None
-        try:
-            sync_match_statuses(connection)
-            cursor = get_buffered_cursor(connection, dictionary=True)
-            
-            # 1. Fetch Tournaments for Admin List
-            cursor.execute(
-                "SELECT id, title, game, max_teams, start_date, status, room_id, room_pass "
-                f"FROM tournaments ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
-            )
-            tournaments = safe_fetchall(cursor)
+    cursor = None
+    try:
+        ensure_team_tables(connection)
+        sync_match_statuses(connection)
 
-            # 2. Fetch Matches for Admin List
-            cursor.execute(
-                "SELECT id, title, game, mode, max_participants, start_date, status, room_id, room_pass "
-                f"FROM matches ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
-            )
-            matches = safe_fetchall(cursor)
-            refresh_match_statuses(connection, matches)
+        cursor = get_buffered_cursor(connection, dictionary=True)
+        cursor.execute(
+            "SELECT id, title, game, mode, start_date, status FROM tournaments ORDER BY start_date DESC LIMIT %s",
+            (MAX_LIST_ITEMS,),
+        )
+        tournaments = safe_fetchall(cursor)
 
-            finished_matches = [match for match in matches if match['phase'] == 'finished']
-            finished_tournaments = [tournament for tournament in tournaments if event_phase(tournament) == 'finished']
-            result_participant_options = result_participants(cursor, finished_matches, finished_tournaments)
+        cursor.execute(
+            "SELECT id, title, game, mode, start_date, status FROM matches ORDER BY start_date DESC LIMIT %s",
+            (MAX_LIST_ITEMS,),
+        )
+        matches = safe_fetchall(cursor)
+        refresh_match_statuses(connection, matches)
 
-            # 3. Fetch Teams for Admin List
-            cursor.execute(
-                "SELECT t.id, t.team_name, u.username, t.game_preference "
-                "FROM teams t JOIN users u ON u.id = t.captain_id "
-                f"ORDER BY t.created_at DESC LIMIT {MAX_LIST_ITEMS}"
-            )
-            teams = safe_fetchall(cursor)
+        for tournament in tournaments:
+            tournament['phase'] = event_phase(tournament)
 
-        finally:
-            if cursor:
-                cursor.close()
-            connection.close()
-    else:
-        # Handle database connection failure gracefully
-        tournaments = []
-        matches = []
-        teams = []
+        finished_matches = [match for match in matches if match.get('phase') == 'finished']
+        finished_tournaments = [tournament for tournament in tournaments if tournament.get('phase') == 'finished']
 
-    # Pass the fetched data to admin.html
-    return render_template(
-        'admin.html',
-        tournaments=tournaments,
-        matches=matches,
-        finished_matches=finished_matches,
-        finished_tournaments=finished_tournaments,
-        result_participant_options=result_participant_options,
-        teams=teams,
-    )
+        cursor.execute(
+            "SELECT t.id, t.team_name, t.game_preference, u.username "
+            "FROM teams t JOIN users u ON u.id = t.captain_id "
+            "ORDER BY t.team_name LIMIT %s",
+            (MAX_LIST_ITEMS,),
+        )
+        teams = safe_fetchall(cursor)
+
+        result_participant_options = result_participants(cursor, finished_matches, finished_tournaments)
+
+        return render_template(
+            'admin.html',
+            tournaments=tournaments,
+            matches=matches,
+            finished_matches=finished_matches,
+            finished_tournaments=finished_tournaments,
+            result_participant_options=result_participant_options,
+            teams=teams,
+        )
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
 
 @app.route('/admin/results', methods=['GET', 'POST'])
 @login_required
@@ -1046,7 +1036,7 @@ def upload_result():
     if request.method == 'GET':
         connection = get_db_connection()
         if not connection:
-            return "Database connection failure.", 500
+            return render_template('admin_results.html', error_message='Database connection failure.', finished_matches=[], finished_tournaments=[], result_participant_options=[]), 500
         cursor = None
         try:
             sync_match_statuses(connection)
@@ -1095,7 +1085,34 @@ def upload_result():
                         'coin_reward': parts[3] or None
                     })
         except Exception as error:
-            return "Invalid bulk format.", 400
+            # Re-render admin results page with the error
+            connection = get_db_connection()
+            if not connection:
+                return render_template('admin_results.html', error_message='Database connection failure.', finished_matches=[], finished_tournaments=[], result_participant_options=[]), 500
+            cursor = None
+            try:
+                sync_match_statuses(connection)
+                cursor = get_buffered_cursor(connection, dictionary=True)
+                cursor.execute(
+                    "SELECT id, title, game, mode, start_date FROM matches ORDER BY start_date DESC LIMIT %s",
+                    (MAX_LIST_ITEMS,)
+                )
+                matches = safe_fetchall(cursor)
+                refresh_match_statuses(connection, matches)
+                cursor.execute(
+                    "SELECT id, title, game, start_date FROM tournaments ORDER BY start_date DESC LIMIT %s",
+                    (MAX_LIST_ITEMS,)
+                )
+                tournaments = safe_fetchall(cursor)
+                for tournament in tournaments:
+                    tournament['phase'] = event_phase(tournament)
+                finished_matches = [match for match in matches if match['phase'] == 'finished']
+                finished_tournaments = [tournament for tournament in tournaments if tournament['phase'] == 'finished']
+                return render_template('admin_results.html', finished_matches=finished_matches, finished_tournaments=finished_tournaments, result_participant_options=result_participants(cursor, finished_matches, finished_tournaments), error_message='Invalid bulk format.')
+            finally:
+                if cursor:
+                    cursor.close()
+                connection.close()
     else:
         event_type = request.form.get('event_type', '').strip()
         event_id = request.form.get('event_id', '').strip()
@@ -1105,16 +1122,17 @@ def upload_result():
         coin_reward = request.form.get('coin_reward', '').strip() or None
 
         if event_type not in ('match', 'tournament') or not event_id.isdigit() or not rank_position.isdigit() or not participant:
-            return "Event, placement, and participant are required.", 400
+            # render admin results with error
+            return render_template('admin_results.html', error_message='Event, placement, and participant are required.'), 400
         if int(rank_position) < 1 or len(participant) > 150:
-            return "Placement and participant are invalid.", 400
+            return render_template('admin_results.html', error_message='Placement and participant are invalid.'), 400
         try:
             if int(kills) < 0:
                 raise ValueError
             if coin_reward is not None and float(coin_reward) < 0:
                 raise ValueError
         except ValueError:
-            return "Kills and coin rewards must be non-negative numbers.", 400
+            return render_template('admin_results.html', error_message='Kills and coin rewards must be non-negative numbers.'), 400
 
         result_rows.append({
             'event_type': event_type,
@@ -1126,11 +1144,11 @@ def upload_result():
         })
 
     if not result_rows:
-        return "No results were provided.", 400
+        return render_template('admin_results.html', error_message='No results were provided.'), 400
 
     connection = get_db_connection()
     if not connection:
-        return "Database connection failure.", 500
+        return render_template('admin_results.html', error_message='Database connection failure.'), 500
 
     cursor = None
     try:
@@ -1147,23 +1165,23 @@ def upload_result():
             try:
                 event_id = int(event_id_raw)
             except (TypeError, ValueError):
-                return "Event is required.", 400
+                return render_template('admin_results.html', error_message='Event is required.'), 400
 
             try:
                 rank_position = int(result_row.get('rank_position'))
                 kills = int(result_row.get('kills', 0))
             except (TypeError, ValueError):
-                return "Placement and kills must be valid numbers.", 400
+                return render_template('admin_results.html', error_message='Placement and kills must be valid numbers.'), 400
 
             participant = result_row.get('participant')
             coin_reward = result_row.get('coin_reward')
 
             if event_type not in ('match', 'tournament') or event_id < 1:
-                return "Event is required.", 400
+                return render_template('admin_results.html', error_message='Event is required.'), 400
             if participant is None or len(participant) > 150 or rank_position < 1:
-                return "Placement and participant are invalid.", 400
+                return render_template('admin_results.html', error_message='Placement and participant are invalid.'), 400
             if kills < 0:
-                return "Kills cannot be negative.", 400
+                return render_template('admin_results.html', error_message='Kills cannot be negative.'), 400
 
             # Free Fire Official Points Calculation Logic
             if rank_position == 1:
@@ -1184,9 +1202,9 @@ def upload_result():
             )
             event = safe_fetchone(cursor)
             if not event:
-                return "Event not found.", 404
+                return render_template('admin_results.html', error_message='Event not found.'), 404
             if event_phase(event) != 'finished':
-                return "Results can only be uploaded for finished events.", 400
+                return render_template('admin_results.html', error_message='Results can only be uploaded for finished events.'), 400
 
             if not bulk_results_requested:
                 cursor.execute(
@@ -1198,8 +1216,8 @@ def upload_result():
                 existing_result = safe_fetchone(cursor)
                 if existing_result:
                     if existing_result.get('rank_position') == rank_position:
-                        return "That placement already has a published result.", 409
-                    return "That participant already has a published result for this event.", 409
+                        return render_template('admin_results.html', error_message='That placement already has a published result.'), 409
+                    return render_template('admin_results.html', error_message='That participant already has a published result for this event.'), 409
 
             processed_rows.append({
                 'event_type': event_type,
@@ -1221,7 +1239,7 @@ def upload_result():
             if uploaded_file:
                 screenshot_url = save_result_upload(uploaded_file)
         except ValueError as error:
-            return str(error), 400
+            return render_template('admin_results.html', error_message=str(error)), 400
 
         cursor.close()
         cursor = get_buffered_cursor(connection)
@@ -1244,7 +1262,7 @@ def upload_result():
         connection.commit()
     except Error as e:
         print(f"Database Error saving result: {e}")
-        return "Failed to save result.", 500
+        return render_template('admin_results.html', error_message='Failed to save result.'), 500
     finally:
         if cursor:
             cursor.close()
@@ -1256,11 +1274,13 @@ def upload_result():
 @login_required
 @admin_required
 def create_match():
+    error_message = None
     if request.method == 'POST':
         try:
             payload = validate_match_payload(request.form)
         except ValueError as error:
-            return str(error), 400
+            error_message = str(error)
+            return render_template('create_match.html', error_message=error_message)
 
         connection = get_db_connection()
         if connection:
@@ -1288,18 +1308,19 @@ def create_match():
                 return redirect(url_for('matches'))
             except Error as e:
                 print(f"Database Error: {e}")
-                return "Failed to create match.", 500
+                error_message = "Failed to create match."
             finally:
                 if cursor:
                     cursor.close()
                 connection.close()
 
-    return render_template('create_match.html')
+    return render_template('create_match.html', error_message=error_message)
 
 @app.route('/admin/create-tournament', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def create_tournament():
+    error_message = None
     if request.method == 'POST':
         title = request.form.get('title')
         game = request.form.get('game')
@@ -1328,13 +1349,13 @@ def create_tournament():
                 return redirect(url_for('tournaments'))
             except Error as e:
                 print(f"Database Error: {e}")
-                return "Failed to create tournament.", 500
+                error_message = "Failed to create tournament."
             finally:
                 if cursor:
                     cursor.close()
                 connection.close()
 
-    return render_template('create_tournament.html', bracket_context=build_bracket_form_context())
+    return render_template('create_tournament.html', error_message=error_message, bracket_context=build_bracket_form_context())
 
 @app.route('/admin/edit-tournament/<int:tournament_id>', methods=['GET', 'POST'])
 @login_required
@@ -1342,7 +1363,9 @@ def create_tournament():
 def edit_tournament(tournament_id):
     connection = get_db_connection()
     if not connection:
-        return "Database Connection Error", 500
+        return render_template('edit_tournament.html', tournament={'id': tournament_id}, error_message='Database Connection Error'), 500
+
+    error_message = None
 
     # POST logic (Update)
     if request.method == 'POST':
@@ -1368,27 +1391,41 @@ def edit_tournament(tournament_id):
                 connection.commit()
                 return redirect(url_for('tournament_details', tournament_id=tournament_id))
             if event_phase(current) == 'finished':
-                return "This tournament is finished. Upload results instead of editing event details.", 400
-            cursor.close()
-            ensure_column(connection, 'tournaments', 'mode', "mode ENUM('solo','duo','squad') NOT NULL DEFAULT 'solo'")
-            ensure_column(connection, 'tournaments', 'bracket_config', 'bracket_config TEXT DEFAULT NULL')
-            bracket_plan = build_bracket_plan(request.form)
-            cursor = get_buffered_cursor(connection)
-            sql = """
-                UPDATE tournaments 
-                SET title = %s, game = %s, mode = %s, max_teams = %s, 
-                    start_date = %s, room_id = %s, room_pass = %s, status = %s, bracket_config = %s
-                WHERE id = %s
-            """
-            cursor.execute(sql, (title, game, mode, max_teams, start_date, room_id, room_pass, status, serialize_bracket_config(bracket_plan), tournament_id))
-            connection.commit()
-            return redirect(url_for('tournament_details', tournament_id=tournament_id))
+                error_message = "This tournament is finished. Upload results instead of editing event details."
+            else:
+                cursor.close()
+                ensure_column(connection, 'tournaments', 'mode', "mode ENUM('solo','duo','squad') NOT NULL DEFAULT 'solo'")
+                ensure_column(connection, 'tournaments', 'bracket_config', 'bracket_config TEXT DEFAULT NULL')
+                bracket_plan = build_bracket_plan(request.form)
+                cursor = get_buffered_cursor(connection)
+                sql = """
+                    UPDATE tournaments 
+                    SET title = %s, game = %s, mode = %s, max_teams = %s, 
+                        start_date = %s, room_id = %s, room_pass = %s, status = %s, bracket_config = %s
+                    WHERE id = %s
+                """
+                cursor.execute(sql, (title, game, mode, max_teams, start_date, room_id, room_pass, status, serialize_bracket_config(bracket_plan), tournament_id))
+                connection.commit()
+                return redirect(url_for('tournament_details', tournament_id=tournament_id))
         except Error as e:
             print(f"Database Error: {e}")
-            return "Failed to update tournament.", 500
+            error_message = "Failed to update tournament."
         finally:
             cursor.close()
             connection.close()
+
+        tournament = {
+            'id': tournament_id,
+            'title': request.form.get('title', ''),
+            'game': request.form.get('game', ''),
+            'mode': request.form.get('mode', 'solo'),
+            'max_teams': request.form.get('max_teams', ''),
+            'start_date': request.form.get('start_date', ''),
+            'status': request.form.get('status', 'Upcoming'),
+            'room_id': request.form.get('room_id', ''),
+            'room_pass': request.form.get('room_pass', ''),
+        }
+        return render_template('edit_tournament.html', tournament=tournament, error_message=error_message, bracket_context=build_bracket_form_context())
 
     # GET logic (Read)
     try:
@@ -1397,7 +1434,7 @@ def edit_tournament(tournament_id):
         tournament = safe_fetchone(cursor)
 
         if not tournament:
-            return "Tournament not found", 404
+            return render_template('edit_tournament.html', tournament={'id': tournament_id}, error_message='Tournament not found'), 404
 
         decrypt_event_credentials(tournament)
 
@@ -1408,7 +1445,7 @@ def edit_tournament(tournament_id):
         return render_template('edit_tournament.html', tournament=tournament, bracket_context=build_bracket_form_context(tournament.get('bracket_config')))
     except Error as e:
         print(f"Database Error: {e}")
-        return "Error loading tournament details", 500
+        return render_template('edit_tournament.html', tournament={'id': tournament_id}, error_message='Error loading tournament details'), 500
     finally:
         cursor.close()
         connection.close()
@@ -1420,7 +1457,9 @@ def edit_match(match_id):
     """Handles editing a specific match record."""
     connection = get_db_connection()
     if not connection:
-        return "Database Connection Error", 500
+        return render_template('edit_match.html', match={'id': match_id}, error_message='Database Connection Error'), 500
+
+    error_message = None
 
     # GET request: Fetch the existing match details
     if request.method == 'GET':
@@ -1431,7 +1470,7 @@ def edit_match(match_id):
             match = safe_fetchone(cursor)
 
             if not match:
-                return "Match not found", 404
+                return render_template('edit_match.html', match={'id': match_id}, error_message='Match not found'), 404
 
             decrypt_event_credentials(match)
 
@@ -1441,11 +1480,11 @@ def edit_match(match_id):
             if match.get('start_date'):
                 match['start_date'] = format_datetime_for_input(match['start_date'])
 
-            return render_template('edit_match.html', match=match)
+            return render_template('edit_match.html', match=match, error_message=error_message)
 
         except Error as e:
             print(f"Database Error during GET: {e}")
-            return "Error loading match details", 500
+            return render_template('edit_match.html', match={'id': match_id}, error_message='Error loading match details'), 500
         finally:
             if cursor:
                 cursor.close()
@@ -1464,63 +1503,78 @@ def edit_match(match_id):
                 try:
                     room_payload = validate_room_credentials_payload(request.form)
                 except ValueError as error:
-                    return str(error), 400
-                room_id = room_payload.get('room_id')
-                room_pass = encrypt_room_password(room_payload.get('room_pass'))
-                cursor.close()
-                cursor = get_buffered_cursor(connection)
-                cursor.execute("UPDATE matches SET room_id = %s, room_pass = %s WHERE id = %s", (room_id, room_pass, match_id))
-                connection.commit()
-                return redirect(url_for('matches'))
-            if current_phase == 'finished':
-                return "This match is finished. Upload results instead of editing event details.", 400
+                    error_message = str(error)
+                else:
+                    room_id = room_payload.get('room_id')
+                    room_pass = encrypt_room_password(room_payload.get('room_pass'))
+                    cursor.close()
+                    cursor = get_buffered_cursor(connection)
+                    cursor.execute("UPDATE matches SET room_id = %s, room_pass = %s WHERE id = %s", (room_id, room_pass, match_id))
+                    connection.commit()
+                    return redirect(url_for('matches'))
+            elif current_phase == 'finished':
+                error_message = "This match is finished. Upload results instead of editing event details."
+            else:
+                try:
+                    payload = validate_match_payload(request.form)
+                except ValueError as error:
+                    error_message = str(error)
+                else:
+                    cursor.close()
 
-            try:
-                payload = validate_match_payload(request.form)
-            except ValueError as error:
-                return str(error), 400
-
-            cursor.close()
-
-            ensure_column(connection, 'matches', 'room_id', "room_id VARCHAR(100) DEFAULT NULL")
-            ensure_column(connection, 'matches', 'room_pass', "room_pass VARCHAR(100) DEFAULT NULL")
-            
-            sql = """
-                UPDATE matches 
-                SET title = %s, game = %s, mode = %s, max_participants = %s, 
-                    start_date = %s, room_id = %s, room_pass = %s, status = %s
-                WHERE id = %s
-            """
-            room_pass = encrypt_room_password(payload.get('room_pass'))
-            cursor = get_buffered_cursor(connection)
-            cursor.execute(sql, (
-                payload['title'],
-                payload['game'],
-                payload['mode'],
-                payload['max_participants'],
-                payload['start_date'],
-                payload.get('room_id'),
-                room_pass,
-                payload['status'],
-                match_id,
-            ))
-            connection.commit()
-            return redirect(url_for('matches'))
+                    ensure_column(connection, 'matches', 'room_id', "room_id VARCHAR(100) DEFAULT NULL")
+                    ensure_column(connection, 'matches', 'room_pass', "room_pass VARCHAR(100) DEFAULT NULL")
+                    
+                    sql = """
+                        UPDATE matches 
+                        SET title = %s, game = %s, mode = %s, max_participants = %s, 
+                            start_date = %s, room_id = %s, room_pass = %s, status = %s
+                        WHERE id = %s
+                    """
+                    room_pass = encrypt_room_password(payload.get('room_pass'))
+                    cursor = get_buffered_cursor(connection)
+                    cursor.execute(sql, (
+                        payload['title'],
+                        payload['game'],
+                        payload['mode'],
+                        payload['max_participants'],
+                        payload['start_date'],
+                        payload.get('room_id'),
+                        room_pass,
+                        payload['status'],
+                        match_id,
+                    ))
+                    connection.commit()
+                    return redirect(url_for('matches'))
         except Error as e:
             print(f"Database Error during POST: {e}")
-            return "Failed to update match.", 500
+            error_message = "Failed to update match."
         finally:
             if cursor:
                 cursor.close()
             connection.close()
 
-    return "Error processing request", 500
+        match = {
+            'id': match_id,
+            'title': request.form.get('title', ''),
+            'game': request.form.get('game', ''),
+            'mode': request.form.get('mode', 'solo'),
+            'max_participants': request.form.get('max_participants', ''),
+            'start_date': request.form.get('start_date', ''),
+            'status': request.form.get('status', 'Upcoming'),
+            'room_id': request.form.get('room_id', ''),
+            'room_pass': request.form.get('room_pass', ''),
+            'phase': current_phase if 'current_phase' in locals() else 'upcoming',
+        }
+        return render_template('edit_match.html', match=match, error_message=error_message)
+
+    return render_template('edit_match.html', match={'id': match_id}, error_message='Error processing request'), 500
 
 @app.route('/admin/delete-match/<int:match_id>', methods=['POST'])
 @login_required
 @admin_required
 def delete_match(match_id):
-    return "You do not have permission to delete matches.", 403
+    return render_template('admin.html', error_message='You do not have permission to delete matches.'), 403
 
 @app.route('/api/tournaments', methods=['GET'])
 def get_tournaments():
@@ -1551,40 +1605,45 @@ def get_tournaments():
 def create_team():
     connection = get_db_connection()
     if not connection:
-        return "Database connection failure.", 500
+        return render_template('create_team.html', users=[], error_message='Database connection failure.'), 500
 
+    error_message = None
     cursor = None
     if request.method == 'POST':
         team_name = request.form.get('team_name', '').strip()
         captain_id = session['user_id']
         game = request.form.get('game_preference', 'FreeFire')
         if not team_name:
-            connection.close()
-            return "Team name is required.", 400
-        try:
-            ensure_team_tables(connection)
-            cursor = get_buffered_cursor(connection)
-            cursor.execute("SELECT id FROM teams WHERE LOWER(team_name) = LOWER(%s) LIMIT 1", (team_name,))
-            if safe_fetchone(cursor):
-                return "Team name is already taken.", 400
-            cursor.execute(
-                "INSERT INTO teams (team_name, captain_id, game_preference) VALUES (%s, %s, %s)",
-                (team_name, captain_id, game)
-            )
-            team_id = cursor.lastrowid
-            cursor.execute(
-                "INSERT INTO team_members (team_id, user_id, status, invited_by) VALUES (%s, %s, 'accepted', %s)",
-                (team_id, captain_id, captain_id)
-            )
-            connection.commit()
-            return redirect(url_for('team_details', team_id=team_id))
-        except Error as e:
-            print(f"Error: {e}")
-            return "Failed to create team. Team name might be taken.", 400
-        finally:
-            if cursor:
-                cursor.close()
-            connection.close()
+            error_message = "Team name is required."
+        else:
+            try:
+                ensure_team_tables(connection)
+                cursor = get_buffered_cursor(connection)
+                cursor.execute("SELECT id FROM teams WHERE LOWER(team_name) = LOWER(%s) LIMIT 1", (team_name,))
+                if safe_fetchone(cursor):
+                    error_message = "Team name is already taken."
+                else:
+                    cursor.execute(
+                        "INSERT INTO teams (team_name, captain_id, game_preference) VALUES (%s, %s, %s)",
+                        (team_name, captain_id, game)
+                    )
+                    team_id = cursor.lastrowid
+                    cursor.execute(
+                        "INSERT INTO team_members (team_id, user_id, status, invited_by) VALUES (%s, %s, 'accepted', %s)",
+                        (team_id, captain_id, captain_id)
+                    )
+                    connection.commit()
+                    return redirect(url_for('team_details', team_id=team_id))
+            except Error as e:
+                print(f"Error: {e}")
+                error_message = "Failed to create team. Team name might be taken."
+            finally:
+                if cursor:
+                    cursor.close()
+                connection.close()
+
+        if error_message:
+            return render_template('create_team.html', users=[], error_message=error_message)
 
     try:
         ensure_team_tables(connection)
@@ -1600,7 +1659,7 @@ def create_team():
         if cursor:
             cursor.close()
         connection.close()
-    return render_template('create_team.html', users=users)
+    return render_template('create_team.html', users=users, error_message=error_message)
 
 
 @app.route('/team/<int:team_id>', methods=['GET', 'POST'])
@@ -1608,47 +1667,53 @@ def create_team():
 def team_details(team_id):
     connection = get_db_connection()
     if not connection:
-        return "Database connection failure.", 500
+        return render_template('team.html', team={'id': team_id}, error_message='Database connection failure.'), 500
     cursor = None
+    error_message = None
     try:
         ensure_team_tables(connection)
         cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute("SELECT t.*, u.username AS captain_name FROM teams t JOIN users u ON u.id = t.captain_id WHERE t.id = %s", (team_id,))
         team = safe_fetchone(cursor)
         if not team:
-            return "Team not found", 404
+            return render_template('team.html', team={'id': team_id}, error_message='Team not found'), 404
         cursor.execute("SELECT status FROM team_members WHERE team_id = %s AND user_id = %s", (team_id, session['user_id']))
         current_membership = safe_fetchone(cursor)
         is_captain = team['captain_id'] == session['user_id']
         if not is_captain and not current_membership:
-            return "You are not a member of this team.", 403
+            return render_template('team.html', team=team, error_message='You are not a member of this team.'), 403
 
         if request.method == 'POST':
             if not is_captain:
-                return "Only the captain can invite players.", 403
-            player_id = request.form.get('user_id', '').strip()
-            if not player_id.isdigit() or int(player_id) == team['captain_id']:
-                return "Select a valid player.", 400
-            cursor.execute("SELECT COUNT(*) AS total FROM team_members WHERE team_id = %s AND status IN ('pending', 'accepted')", (team_id,))
-            member_count = int((safe_fetchone(cursor) or {}).get('total') or 0)
-            if member_count >= 8:
-                return "A team can have a maximum of 8 players.", 400
-            cursor.execute("SELECT id FROM users WHERE id = %s", (int(player_id),))
-            if not safe_fetchone(cursor):
-                return "Selected player is not a valid user.", 400
-            cursor.execute("SELECT id FROM team_members WHERE team_id = %s AND user_id = %s", (team_id, int(player_id)))
-            if safe_fetchone(cursor):
-                return "That player already has an invitation or membership.", 400
-            cursor.execute(
-                "INSERT INTO team_members (team_id, user_id, status, invited_by) VALUES (%s, %s, 'pending', %s)",
-                (team_id, int(player_id), session['user_id'])
-            )
-            cursor.execute(
-                "INSERT INTO notifications (user_id, notification_type, message, team_id) VALUES (%s, 'team_invite', %s, %s)",
-                (int(player_id), f"You have been invited to join {team['team_name']}.", team_id)
-            )
-            connection.commit()
-            return redirect(url_for('team_details', team_id=team_id))
+                error_message = "Only the captain can invite players."
+            else:
+                player_id = request.form.get('user_id', '').strip()
+                if not player_id.isdigit() or int(player_id) == team['captain_id']:
+                    error_message = "Select a valid player."
+                else:
+                    cursor.execute("SELECT COUNT(*) AS total FROM team_members WHERE team_id = %s AND status IN ('pending', 'accepted')", (team_id,))
+                    member_count = int((safe_fetchone(cursor) or {}).get('total') or 0)
+                    if member_count >= 8:
+                        error_message = "A team can have a maximum of 8 players."
+                    else:
+                        cursor.execute("SELECT id FROM users WHERE id = %s", (int(player_id),))
+                        if not safe_fetchone(cursor):
+                            error_message = "Selected player is not a valid user."
+                        else:
+                            cursor.execute("SELECT id FROM team_members WHERE team_id = %s AND user_id = %s", (team_id, int(player_id)))
+                            if safe_fetchone(cursor):
+                                error_message = "That player already has an invitation or membership."
+                            else:
+                                cursor.execute(
+                                    "INSERT INTO team_members (team_id, user_id, status, invited_by) VALUES (%s, %s, 'pending', %s)",
+                                    (team_id, int(player_id), session['user_id'])
+                                )
+                                cursor.execute(
+                                    "INSERT INTO notifications (user_id, notification_type, message, team_id) VALUES (%s, 'team_invite', %s, %s)",
+                                    (int(player_id), f"You have been invited to join {team['team_name']}.", team_id)
+                                )
+                                connection.commit()
+                                return redirect(url_for('team_details', team_id=team_id))
 
         cursor.execute(f"""
             SELECT tm.user_id, tm.status, u.username, u.email
@@ -1668,7 +1733,7 @@ def team_details(team_id):
                     (team['captain_id'], term, term),
                 )
                 users = safe_fetchall(cursor)
-        return render_template('team.html', team=team, members=members, users=users, is_captain=is_captain)
+        return render_template('team.html', team=team, members=members, users=users, is_captain=is_captain, error_message=error_message)
     finally:
         if cursor:
             cursor.close()
@@ -1680,7 +1745,7 @@ def team_details(team_id):
 def notifications():
     connection = get_db_connection()
     if not connection:
-        return "Database connection failure.", 500
+        return render_template('notifications.html', notifications=[], error_message='Database connection failure.'), 500
     cursor = None
     try:
         ensure_team_tables(connection)
@@ -1703,10 +1768,10 @@ def notifications():
 @login_required
 def respond_team_invite(notification_id, action):
     if action not in ('accept', 'reject'):
-        return "Invalid invitation action.", 400
+        return render_template('notifications.html', notifications=[], error_message='Invalid invitation action.'), 400
     connection = get_db_connection()
     if not connection:
-        return "Database connection failure.", 500
+        return render_template('notifications.html', notifications=[], error_message='Database connection failure.'), 500
     cursor = None
     try:
         ensure_team_tables(connection)
@@ -1714,7 +1779,7 @@ def respond_team_invite(notification_id, action):
         cursor.execute("SELECT team_id FROM notifications WHERE id = %s AND user_id = %s AND notification_type = 'team_invite'", (notification_id, session['user_id']))
         invitation = safe_fetchone(cursor)
         if not invitation:
-            return "Invitation not found.", 404
+            return render_template('notifications.html', notifications=[], error_message='Invitation not found.'), 404
         status = 'accepted' if action == 'accept' else 'rejected'
         cursor.execute("UPDATE team_members SET status = %s WHERE team_id = %s AND user_id = %s AND status = 'pending'", (status, invitation['team_id'], session['user_id']))
         cursor.execute("UPDATE notifications SET is_read = 1 WHERE id = %s", (notification_id,))
@@ -1730,10 +1795,10 @@ def respond_team_invite(notification_id, action):
 @login_required
 def respond_team_request(notification_id, action):
     if action not in ('accept', 'reject'):
-        return "Invalid join request action.", 400
+        return render_template('notifications.html', notifications=[], error_message='Invalid join request action.'), 400
     connection = get_db_connection()
     if not connection:
-        return "Database connection failure.", 500
+        return render_template('notifications.html', notifications=[], error_message='Database connection failure.'), 500
     cursor = None
     try:
         ensure_team_tables(connection)
@@ -1746,7 +1811,7 @@ def respond_team_request(notification_id, action):
         )
         request_item = safe_fetchone(cursor)
         if not request_item or request_item['captain_id'] != session['user_id']:
-            return "Join request not found.", 404
+            return render_template('notifications.html', notifications=[], error_message='Join request not found.'), 404
         status = 'accepted' if action == 'accept' else 'rejected'
         cursor.execute(
             "UPDATE team_members SET status = %s WHERE team_id = %s AND user_id = %s AND status = 'pending'",
@@ -1807,7 +1872,7 @@ def matches():
     """Fetches all matches from the database and displays them."""
     connection = get_db_connection()
     if not connection:
-        return "Database connection failure.", 500
+        return render_template('matches.html', upcoming_matches=[], ongoing_matches=[], finished_matches=[], error_message='Database connection failure.'), 500
 
     cursor = None
     try:
@@ -1850,7 +1915,7 @@ def matches():
         )
     except Error as e:
         print(f"Error: {e}")
-        return "Failed to load matches.", 500
+        return render_template('matches.html', upcoming_matches=[], ongoing_matches=[], finished_matches=[], error_message='Failed to load matches.'), 500
     finally:
         if cursor:
             cursor.close()
@@ -1866,7 +1931,7 @@ def match_details(match_id):
     user_registered = False
 
     if not connection:
-        return "Database connection failure.", 500
+        return render_template('match.html', error_message='Database connection failure.'), 500
 
     cursor = None
     try:
@@ -1879,7 +1944,7 @@ def match_details(match_id):
         cursor.execute("SELECT * FROM matches WHERE id = %s", (match_id,))
         match = safe_fetchone(cursor) or {}
         if not match:
-            return "Match not found", 404
+            return render_template('match.html', error_message='Match not found'), 404
         decrypt_event_credentials(match)
         refresh_match_statuses(connection, [match])
         match_phase = match['phase']
@@ -1887,9 +1952,9 @@ def match_details(match_id):
 
         if request.method == 'POST':
             if not match:
-                return "Match not found", 404
+                return render_template('match.html', error_message="Match not found"), 404
             if event_phase(match) != 'upcoming':
-                return "Registration is only open more than 15 minutes before the match starts.", 400
+                return render_template('match.html', match=match, error_message="Registration is only open more than 15 minutes before the match starts."), 400
 
             user_id = session['user_id']
             cursor.execute(
@@ -1897,7 +1962,7 @@ def match_details(match_id):
                 (match_id, user_id)
             )
             if safe_fetchone(cursor):
-                return "You have already registered for this match.", 400
+                return render_template('match.html', match=match, error_message="You have already registered for this match."), 400
 
             cursor.execute(
                 "SELECT player_slot FROM match_registrations WHERE match_id = %s",
@@ -1926,11 +1991,11 @@ def match_details(match_id):
             if mode == 'solo':
                 player_ign = request.form.get('player_ign', '').strip()
                 if not player_ign:
-                    return "IGN is required for solo registration.", 400
+                    return render_template('match.html', match=match, error_message="IGN is required for solo registration."), 400
                 if not update_user_ign(connection, user_id, match.get('game'), player_ign):
-                    return "That in-game name is already in use for this game.", 400
+                    return render_template('match.html', match=match, error_message="That in-game name is already in use for this game."), 400
                 if not available_slots:
-                    return "Match is full.", 400
+                    return render_template('match.html', match=match, error_message="Match is full."), 400
                 cursor.execute(
                     "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot, user_id) VALUES (%s, %s, %s, %s, %s, %s)",
                     (match_id, mode, None, player_ign, available_slots[0], user_id)
@@ -1939,9 +2004,9 @@ def match_details(match_id):
                 team_id = request.form.get('team_id', '').strip()
                 selected_ids = request.form.getlist('player_ids')
                 if not team_id.isdigit() or len(selected_ids) != slot_count or len(set(selected_ids)) != slot_count:
-                    return f"Select exactly {slot_count} players for this {mode} team.", 400
+                    return render_template('match.html', match=match, error_message=f"Select exactly {slot_count} players for this {mode} team."), 400
                 if len(available_slots) < slot_count:
-                    return "Not enough available player slots for this match.", 400
+                    return render_template('match.html', match=match, error_message="Not enough available player slots for this match."), 400
                 assigned_slots = available_slots[:slot_count]
                 cursor.execute("""
                     SELECT t.team_name, tm.user_id, u.username, u.freefire_ign, u.pubg_ign
@@ -1956,10 +2021,10 @@ def match_details(match_id):
                 roster = safe_fetchall(cursor)
                 roster_by_id = {str(player['user_id']): player for player in roster}
                 if len(roster_by_id) != len(roster) or any(player_id not in roster_by_id for player_id in selected_ids):
-                    return "Choose players from your accepted team roster.", 400
+                    return render_template('match.html', match=match, error_message="Choose players from your accepted team roster."), 400
                 team_name = roster[0].get('team_name') if roster else None
                 if not team_name:
-                    return "Team not found or you are not a member.", 403
+                    return render_template('match.html', match=match, error_message="Team not found or you are not a member."), 403
                 ign_column = 'pubg_ign' if match.get('game') == 'PUBG' else 'freefire_ign'
                 for index, player_id in enumerate(selected_ids, start=1):
                     player = roster_by_id[player_id]
@@ -2174,6 +2239,7 @@ def register_team_for_tournament(tournament_id):
         return "Database Error", 500
         
     cursor = None
+    error_message = None
     try:
         ensure_registration_user_column(connection, 'tournament_registrations')
         ensure_team_tables(connection)
@@ -2183,7 +2249,8 @@ def register_team_for_tournament(tournament_id):
         if not tournament:
             return "Tournament not found", 404
         if event_phase(tournament) != 'upcoming':
-            return "Registration is only open more than 15 minutes before the tournament starts.", 400
+            error_message = "Registration is only open more than 15 minutes before the tournament starts."
+            return render_template('register_team_form.html', tournament_id=tournament_id, teams=[], error_message=error_message)
         cursor.execute(f"""
             SELECT DISTINCT t.id, t.team_name
             FROM teams t JOIN team_members tm ON tm.team_id = t.id
@@ -2203,27 +2270,30 @@ def register_team_for_tournament(tournament_id):
                 (tournament_id, user_id)
             )
             if safe_fetchone(cursor):
-                return "You have already registered for this tournament.", 400
-
-            if team_id not in user_team_ids:
-                return "Unauthorized access: you are not an accepted member of this team.", 403
-
-            cursor.execute(
-                "INSERT INTO tournament_registrations (tournament_id, team_id, user_id) VALUES (%s, %s, %s)",
-                (tournament_id, team_id, user_id)
-            )
-            if hasattr(connection, 'commit'):
-                connection.commit()
-            return redirect(url_for('tournament_details', tournament_id=tournament_id))
+                error_message = "You have already registered for this tournament."
+            elif team_id not in user_team_ids:
+                error_message = "Unauthorized access: you are not an accepted member of this team."
+            else:
+                try:
+                    cursor.execute(
+                        "INSERT INTO tournament_registrations (tournament_id, team_id, user_id) VALUES (%s, %s, %s)",
+                        (tournament_id, team_id, user_id)
+                    )
+                    if hasattr(connection, 'commit'):
+                        connection.commit()
+                    return redirect(url_for('tournament_details', tournament_id=tournament_id))
+                except Error as e:
+                    print(f"Error registering team: {e}")
+                    error_message = "Registration failed. Team might already be registered."
     except Error as e:
         print(f"Error: {e}")
-        return "Registration failed. Team might already be registered."
+        error_message = "Registration failed. Team might already be registered."
     finally:
         if cursor:
             cursor.close()
         connection.close()
         
-    return render_template('register_team_form.html', tournament_id=tournament_id, teams=user_teams)
+    return render_template('register_team_form.html', tournament_id=tournament_id, teams=user_teams, error_message=error_message)
 
 @app.route('/profile', methods=['GET', 'POST'])
 @login_required
@@ -2288,9 +2358,11 @@ def profile():
             match_registrations = safe_fetchall(cursor)
         except Error as e:
             if request.method == 'POST':
-                return "That in-game name is already in use for this game.", 400
-            print(f"Error loading profile: {e}")
-            return "Failed to load profile.", 500
+                # Show the profile page with an inline error instead of returning a plain string
+                error_message = "That in-game name is already in use for this game."
+            else:
+                print(f"Error loading profile: {e}")
+                return "Failed to load profile.", 500
         finally:
             if cursor:
                 cursor.close()
@@ -2304,7 +2376,8 @@ def profile():
         user=user,
         teams=teams,
         tournament_registrations=tournament_registrations,
-        match_registrations=match_registrations
+        match_registrations=match_registrations,
+        error_message=error_message
     )
 
 
@@ -2442,11 +2515,11 @@ def admin_support():
 def reply_to_support_ticket(ticket_id):
     message = request.form.get('message', '').strip()
     if not message:
-        return "Reply message is required.", 400
+        return render_template('admin_support.html', tickets=[], error_message='Reply message is required.'), 400
 
     connection = get_db_connection()
     if not connection:
-        return "Database connection failed.", 500
+        return render_template('admin_support.html', tickets=[], error_message='Database connection failed.'), 500
 
     cursor = None
     try:
@@ -2464,7 +2537,7 @@ def reply_to_support_ticket(ticket_id):
         return redirect(url_for('admin_support'))
     except Error as e:
         print(f"Error replying to ticket: {e}")
-        return "Failed to save reply.", 500
+        return render_template('admin_support.html', tickets=[], error_message='Failed to save reply.'), 500
     finally:
         if cursor:
             cursor.close()
@@ -2475,15 +2548,15 @@ def reply_to_support_ticket(ticket_id):
 @login_required
 def submit_ticket():
     user_id = session['user_id']
-    subject = request.form.get('subject')
-    description = request.form.get('description')
+    subject = request.form.get('subject', '').strip()
+    description = request.form.get('description', '').strip()
 
     if not subject or not description:
-        return "Subject and Description are required.", 400
+        return render_template('support.html', is_authenticated=True, tickets=[], error_message="Subject and Description are required.")
 
     connection = get_db_connection()
     if not connection:
-        return "Database connection failed.", 500
+        return render_template('support.html', is_authenticated=True, tickets=[], error_message="Database connection failed.")
     
     cursor = None
     try:
@@ -2494,7 +2567,7 @@ def submit_ticket():
         return redirect(url_for('support'))
     except Exception as e:
         print(f"Error submitting ticket: {e}")
-        return "Failed to submit ticket due to a database error.", 500
+        return render_template('support.html', is_authenticated=True, tickets=[], error_message="Failed to submit ticket due to a database error.")
     finally:
         if cursor:
             cursor.close()
@@ -2669,6 +2742,6 @@ def tournaments():
 if __name__ == '__main__':
     app.run(
         host=os.getenv('HOST', '127.0.0.1'),
-        port=int(os.getenv('APP_PORT', '5000')),
+        port=int(os.getenv('APP_PORT', '5001')),
         debug=True,
-    )
+    ) 

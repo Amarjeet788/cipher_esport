@@ -16,6 +16,12 @@
     <!-- Ticket Submission Form -->
     <div class="support-section" style="margin-bottom: 3rem;">
         <h3 style="color: var(--accent-1);">Submit a New Ticket</h3>
+        {% if error_message %}
+        <div class="form-alert" role="alert" aria-live="polite">
+            <span aria-hidden="true">⚠</span>
+            <div><strong>Support issue</strong>{{ error_message }}</div>
+        </div>
+        {% endif %}
         <form action="/submit-ticket" method="POST">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">

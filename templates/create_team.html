@@ -5,6 +5,12 @@
 {% block content %}
 <div class="form-container">
     <h2>Create your team</h2>
+    {% if error_message %}
+    <div class="form-alert" role="alert" aria-live="polite">
+        <span aria-hidden="true">⚠</span>
+        <div><strong>Team issue</strong>{{ error_message }}</div>
+    </div>
+    {% endif %}
     <form action="/create-team" method="POST">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <input type="text" name="team_name" placeholder="Team Name" required>

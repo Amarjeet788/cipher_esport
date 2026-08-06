@@ -42,6 +42,12 @@
             {% if match.mode != 'solo' %}<nav class="match-team-nav" aria-label="Team registration"><a href="{{ url_for('teams_list') }}">Find a team</a><a href="{{ url_for('create_team') }}">Create a team</a></nav>{% endif %}
         </div>
         <div class="card-body">
+            {% if error_message %}
+            <div class="form-alert" role="alert" aria-live="polite">
+                <span aria-hidden="true">⚠</span>
+                <div><strong>Registration issue</strong>{{ error_message }}</div>
+            </div>
+            {% endif %}
             <form method="POST" class="match-registration-form">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                 {% if match.mode == 'solo' %}
@@ -172,6 +178,33 @@
                 {% else %}
                 <p class="muted">Results will appear here after the match is complete.</p>
                 {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="card tournament-card"> 
+        <div>
+            <div class="card-body">
+                <div class="card-header"><h3>Match Rewards</h3></div>
+                <div class="table-scroll">
+                    <table class="registered-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Coins 🪙</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Top 1</td>
+                                <td>5 🪙</td>
+                            </tr>
+                            <tr>
+                                <td>Kill Leader</td>
+                                <td>5 🪙</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>

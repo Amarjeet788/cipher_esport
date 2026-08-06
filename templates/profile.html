@@ -42,6 +42,12 @@
                 <p class="muted">Keep your registration details ready for every event.</p>
             </div>
             <div class="card-body">
+                {% if error_message %}
+                <div class="form-alert" role="alert" aria-live="polite">
+                    <span aria-hidden="true">⚠</span>
+                    <div><strong>Profile update issue</strong>{{ error_message }}</div>
+                </div>
+                {% endif %}
                 <form method="POST" class="profile-ign-form">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                     <label for="freefire_ign">Free Fire IGN</label>

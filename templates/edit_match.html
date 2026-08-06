@@ -9,6 +9,12 @@
         <h2>Edit Match Details</h2>
         <p class="muted">Update the information for match ID: {{ match.id }}</p>
     </div>
+    {% if error_message %}
+    <div class="form-alert" role="alert" aria-live="polite">
+        <span aria-hidden="true">⚠</span>
+        <div><strong>Validation issue</strong>{{ error_message }}</div>
+    </div>
+    {% endif %}
 
     <!-- Form uses POST method to send updates -->
     <form action="/admin/edit-match/{{ match.id }}" method="POST">

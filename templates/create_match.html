@@ -5,6 +5,12 @@
 {% block content %}
 <div class="form-container">
     <h2>Create Match</h2>
+    {% if error_message %}
+    <div class="form-alert" role="alert" aria-live="polite">
+        <span aria-hidden="true">⚠</span>
+        <div><strong>Validation issue</strong>{{ error_message }}</div>
+    </div>
+    {% endif %}
     <form method="POST">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <label for="title">Title</label>

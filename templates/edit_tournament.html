@@ -8,6 +8,12 @@
         <h2>Edit Tournament</h2>
         <p class="muted">Update details for {{ tournament.title }}</p>
     </div>
+    {% if error_message %}
+    <div class="form-alert" role="alert" aria-live="polite">
+        <span aria-hidden="true">⚠</span>
+        <div><strong>Validation issue</strong>{{ error_message }}</div>
+    </div>
+    {% endif %}
 
     <form action="/admin/edit-tournament/{{ tournament.id }}" method="POST">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">

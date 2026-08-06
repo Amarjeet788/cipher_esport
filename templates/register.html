@@ -13,12 +13,14 @@
         <h3>How registration works</h3>
         <p class="muted">Sign up with your email, then complete your profile with accurate in-game names. After registration, you can join teams, view open tournaments, and manage event entries from your dashboard.</p>
     </div>
+    <div class="card" style="margin-bottom: 1rem;">
         <h3>Why register?</h3>
         <p class="muted">Registration gives you access to event signups, team management, match history, and in-game profile updates. Keep your account secure and your tournament entries ready.</p>
     </div>
     {% if error_message %}
-    <div class="card" style="margin-bottom: 1rem; border-left: 4px solid var(--accent-1);">
-        <p style="margin: 0; color: var(--accent-1);">{{ error_message }}</p>
+    <div class="form-alert" role="alert" aria-live="polite">
+        <span aria-hidden="true">⚠</span>
+        <div><strong>Registration issue</strong>{{ error_message }}</div>
     </div>
     {% endif %}
     <form action="/register" method="POST">
