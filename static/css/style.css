@@ -233,6 +233,19 @@ nav {
     vertical-align: top;
 }
 
+.registered-table.result-table th:nth-child(1),
+.registered-table.result-table th:nth-child(3),
+.registered-table.result-table th:nth-child(4),
+.registered-table.result-table th:nth-child(5),
+.registered-table.result-table th:nth-child(6),
+.registered-table.result-table td:nth-child(1),
+.registered-table.result-table td:nth-child(3),
+.registered-table.result-table td:nth-child(4),
+.registered-table.result-table td:nth-child(5),
+.registered-table.result-table td:nth-child(6) {
+    width: 1%;
+    white-space: nowrap;
+}
 
 .registered-table td {
     white-space: normal;
