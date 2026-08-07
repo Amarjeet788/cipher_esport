@@ -10,48 +10,27 @@
         <div><strong>Registration issue</strong>{{ error_message }}</div>
     </div>
     {% endif %}
-    <h3>Regiser for Cipher Esport</h3>
-    <form action="/register" method="POST">
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-        <div class="form-group">
-            <input type="text" name="username" placeholder="Username" required>
-        </div>
-        <div class="form-group">
-            <input type="email" name="email" placeholder="Email" required>
-        </div>
-        <div class="form-group">
-            <input type="password" name="password" placeholder="Password" required>
-        </div>
-        <button type="submit" class="btn btn-full">Sign Up</button>
-    </form>
+    <div class="form-header">
+        <h2>Create your account</h2>
+        <p class="muted">Sign up with Google to start joining tournaments instantly.</p>
+    </div>
+    <a href="{{ url_for('login_google') }}" class="btn btn-full" style="display:flex; justify-content:center; align-items:center; gap:0.75rem; text-decoration:none;">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+        </svg>
+        <span>Sign up with Google</span>
+    </a>
     <p class="form-footer">Already have an account? <a href="/login">Login here</a></p>
     <div class="card" style="margin-top: 1.5rem; margin-bottom: 1rem;">
         <h2>Join the Battle</h2>
-        <p class="muted">Create an account to register for tournaments and connect with competitive players across our community.</p>
-        <p class="muted">Your account gives you access to tournaments, team registration, match schedules, and support resources designed for serious esports participation.</p>
-    </div>
-    <div class="card" style="margin-bottom: 1rem; margin-bottom: 1rem;">
-        <h3>How registration works</h3>
-        <p class="muted">Sign up with your email, then complete your profile with accurate in-game names. After registration, you can join teams, view open tournaments, and manage event entries from your dashboard.</p>
-    </div>
-    <div class="card" style="margin-bottom: 1rem; margin-bottom: 1rem;">
-        <h3>Why register?</h3>
-        <p class="muted">Registration gives you access to event signups, team management, match history, and in-game profile updates. Keep your account secure and your tournament entries ready.</p>
+        <p class="muted">Create your profile with Google and start registering for tournaments right away.</p>
     </div>
     <div class="card" style="margin-top: 1.5rem; margin-bottom: 1rem;">
-        <h3>Registration rules</h3>
-        <ul class="muted" style="padding-left: 1.25rem; margin: 0;">
-            <li>Use a valid email address and a strong password to protect your account.</li>
-            <li>Fill in your in-game name accurately so tournament organizers can confirm your entry.</li>
-            <li>One account per player; duplicate or bot accounts may be rejected.</li>
-            <li>Register before the event deadline and check the match schedule carefully.</li>
-            <li>Follow fair play, respect opponents, and avoid abusive language in community spaces.</li>
-        </ul>
-    </div>
-    <div class="card" style="margin-top: 1.5rem; margin-bottom: 1rem;">
-        <h3>What happens next</h3>
-        <p class="muted">After registration, verify your email and complete your profile. Then browse available tournaments, register for matches, and manage your team roster from the dashboard.</p>
-        <p class="muted">We’ll keep you informed of upcoming event deadlines, and the support team is ready to assist if you need help with registration or account access.</p>
+        <h3>Why use Google?</h3>
+        <p class="muted">A Google account gives you fast access to your profile, tournament entries, and your team roster without any password setup.</p>
     </div>
 </div>
 {% endblock %}

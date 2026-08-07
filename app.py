@@ -8,9 +8,10 @@ from functools import wraps
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session, abort, send_from_directory
 import mysql.connector
 from mysql.connector import Error
-from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.security import generate_password_hash
 from cryptography.fernet import Fernet, InvalidToken
 from dotenv import load_dotenv
+from authlib.integrations.flask_client import OAuth
 from config import Config
 
 app = Flask(__name__)
@@ -18,6 +19,19 @@ app.config.from_object(Config)
 app.secret_key = app.config['SECRET_KEY']
 load_dotenv()
 os.makedirs(app.config['RESULT_UPLOAD_FOLDER'], exist_ok=True)
+
+oauth = OAuth(app)
+google_client_id = os.getenv('GOOGLE_CLIENT_ID')
+google_client_secret = os.getenv('GOOGLE_CLIENT_SECRET')
+google = None
+if google_client_id and google_client_secret:
+    google = oauth.register(
+        name='google',
+        client_id=google_client_id,
+        client_secret=google_client_secret,
+        server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
+        client_kwargs={'scope': 'openid email profile'},
+    )
 
 ALLOWED_RESULT_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
@@ -494,6 +508,39 @@ def login_required(f):
             return redirect(url_for('login'))
         return f(*args, **kwargs)
     return decorated_function
+
+
+def create_or_update_google_user(connection, userinfo):
+    subject_id = (userinfo or {}).get('sub') or (userinfo or {}).get('id') or (userinfo or {}).get('email') or 'google-user'
+    username = (userinfo or {}).get('name') or (userinfo or {}).get('given_name') or (userinfo or {}).get('preferred_username') or 'Google User'
+    email = (userinfo or {}).get('email') or f'{subject_id}@google-user.local'
+    password_hash = generate_password_hash(str(subject_id))
+
+    cursor = None
+    try:
+        cursor = get_buffered_cursor(connection, dictionary=True)
+        cursor.execute("SELECT id, username, email, is_admin FROM users WHERE email = %s LIMIT 1", (email,))
+        existing_user = safe_fetchone(cursor)
+
+        if existing_user:
+            cursor.execute(
+                "UPDATE users SET username = %s, password_hash = %s WHERE id = %s",
+                (username, password_hash, existing_user['id']),
+            )
+            user_id = existing_user['id']
+        else:
+            cursor.execute(
+                "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)",
+                (username, email, password_hash),
+            )
+            user_id = cursor.lastrowid
+
+        if hasattr(connection, 'commit'):
+            connection.commit()
+        return user_id, username, email
+    finally:
+        if cursor:
+            cursor.close()
 
 
 @app.route('/uploads/results/<path:filename>')
@@ -1959,32 +2006,49 @@ def respond_team_request(notification_id, action):
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     error_message = None
-
     if request.method == 'POST':
-        email = request.form['email']
-        password = request.form['password']
+        return redirect(url_for('login_google'))
+    return render_template('login.html', error_message=error_message, mode='login')
 
-        connection = get_db_connection()
-        if connection:
-            cursor = None
-            try:
-                cursor = get_buffered_cursor(connection, dictionary=True)
-                cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
-                user = safe_fetchone(cursor)
 
-                if user and check_password_hash(user['password_hash'], password):
-                    session['user_id'] = user['id']
-                    session['username'] = user['username']
-                    session['is_admin'] = bool(user.get('is_admin'))
-                    return redirect(url_for('home'))
-                else:
-                    error_message = "Invalid email or password."
-            finally:
-                if cursor:
-                    cursor.close()
-                connection.close()
+@app.route('/login/google')
+def login_google():
+    if not google:
+        return render_template('login.html', error_message='Google sign-in is not configured yet.', mode='login'), 500
 
-    return render_template('login.html', error_message=error_message)
+    redirect_uri = url_for('google_callback', _external=True)
+    return google.authorize_redirect(redirect_uri)
+
+
+@app.route('/auth/google/callback')
+def google_callback():
+    if not google:
+        return render_template('login.html', error_message='Google sign-in is not configured yet.', mode='login'), 500
+
+    token = google.authorize_access_token()
+    userinfo = token.get('userinfo')
+    if not userinfo:
+        try:
+            userinfo = google.parse_id_token(token)
+        except Exception:
+            userinfo = {}
+
+    if not userinfo:
+        return render_template('login.html', error_message='Unable to sign in with Google right now.', mode='login'), 400
+
+    connection = get_db_connection()
+    if not connection:
+        return render_template('login.html', error_message='Database connection failed.', mode='login'), 500
+
+    try:
+        user_id, username, email = create_or_update_google_user(connection, userinfo)
+        session['user_id'] = user_id
+        session['username'] = username or email
+        session['is_admin'] = False
+        return redirect(url_for('home'))
+    finally:
+        connection.close()
+
 
 @app.route('/logout')
 def logout():
@@ -2326,34 +2390,9 @@ def match_details(match_id):
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     error_message = None
-
     if request.method == 'POST':
-        username = request.form['username']
-        email = request.form['email']
-        password = generate_password_hash(request.form['password'])
-
-        connection = get_db_connection()
-        if connection:
-            cursor = None
-            try:
-                cursor = get_buffered_cursor(connection)
-                cursor.execute("SELECT id FROM users WHERE email = %s", (email,))
-                if safe_fetchone(cursor):
-                    error_message = "Email already registered."
-                else:
-                    sql = "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)"
-                    cursor.execute(sql, (username, email, password))
-                    connection.commit()
-                    return redirect(url_for('login'))
-            except Error as e:
-                print(f"Error: {e}")
-                error_message = "Registration failed."
-            finally:
-                if cursor:
-                    cursor.close()
-                connection.close()
-
-    return render_template('register.html', error_message=error_message)
+        return redirect(url_for('login_google'))
+    return render_template('register.html', error_message=error_message, mode='register')
 
 @app.route('/register-team/<int:tournament_id>', methods=['GET', 'POST'])
 @login_required
