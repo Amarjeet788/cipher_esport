@@ -2387,13 +2387,6 @@ def match_details(match_id):
         match_screenshot=(next((r.get('screenshot_url') for r in results if r.get('screenshot_url')), None) if results else None)
     )
 
-@app.route('/register', methods=['GET', 'POST'])
-def register():
-    error_message = None
-    if request.method == 'POST':
-        return redirect(url_for('login_google'))
-    return render_template('register.html', error_message=error_message, mode='register')
-
 @app.route('/register-team/<int:tournament_id>', methods=['GET', 'POST'])
 @login_required
 def register_team_for_tournament(tournament_id):

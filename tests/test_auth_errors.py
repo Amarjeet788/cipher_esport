@@ -53,16 +53,13 @@ def test_login_page_uses_google_sign_in_only():
     assert b'type="password"' not in response.data
 
 
-def test_register_page_uses_google_sign_in_only():
+def test_register_route_is_removed():
     app_module.app.config["TESTING"] = True
 
     with app_module.app.test_client() as client:
         response = client.get("/register")
 
-    assert response.status_code == 200
-    assert b"Sign up with Google" in response.data
-    assert b'type="email"' not in response.data
-    assert b'type="password"' not in response.data
+    assert response.status_code == 404
 
 
 def test_login_page_shows_google_sign_in_button():
