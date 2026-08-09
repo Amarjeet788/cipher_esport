@@ -21,6 +21,8 @@ load_dotenv()
 os.makedirs(app.config['RESULT_UPLOAD_FOLDER'], exist_ok=True)
 
 oauth = OAuth(app)
+os.environ['AUTHLIB_INSECURE_TRANSPORT'] = 'true'
+
 google_client_id = os.getenv('GOOGLE_CLIENT_ID')
 google_client_secret = os.getenv('GOOGLE_CLIENT_SECRET')
 google = None
@@ -31,6 +33,22 @@ if google_client_id and google_client_secret:
         client_secret=google_client_secret,
         server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
         client_kwargs={'scope': 'openid email profile'},
+    )
+
+discord_client_id = os.getenv('DISCORD_CLIENT_ID')
+discord_client_secret = os.getenv('DISCORD_CLIENT_SECRET')
+discord = None
+if discord_client_id and discord_client_secret:
+    discord = oauth.register(
+        name='discord',
+        client_id=discord_client_id,
+        client_secret=discord_client_secret,
+        access_token_url='https://discord.com/api/oauth2/token',
+        access_token_params={'grant_type': 'authorization_code'},
+        authorize_url='https://discord.com/api/oauth2/authorize',
+        authorize_params={'prompt': 'consent'},
+        api_base_url='https://discord.com/api/v10/',
+        client_kwargs={'scope': 'identify email'},
     )
 
 ALLOWED_RESULT_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
@@ -2020,6 +2038,15 @@ def login_google():
     return google.authorize_redirect(redirect_uri)
 
 
+@app.route('/login/discord')
+def login_discord():
+    if not discord:
+        return render_template('login.html', error_message='Discord sign-in is not configured yet.', mode='login'), 500
+
+    redirect_uri = url_for('discord_callback', _external=True)
+    return discord.authorize_redirect(redirect_uri)
+
+
 @app.route('/auth/google/callback')
 def google_callback():
     if not google:
@@ -2042,6 +2069,45 @@ def google_callback():
 
     try:
         user_id, username, email = create_or_update_google_user(connection, userinfo)
+        session['user_id'] = user_id
+        session['username'] = username or email
+        session['is_admin'] = False
+        return redirect(url_for('home'))
+    finally:
+        connection.close()
+
+
+@app.route('/auth/discord/callback')
+def discord_callback():
+    if not discord:
+        return render_template('login.html', error_message='Discord sign-in is not configured yet.', mode='login'), 500
+
+    token = discord.authorize_access_token()
+    userinfo = token.get('userinfo')
+    if not userinfo:
+        try:
+            userinfo = discord.get('users/@me', token=token).json()
+        except Exception:
+            userinfo = {}
+
+    if not userinfo:
+        return render_template('login.html', error_message='Unable to sign in with Discord right now.', mode='login'), 400
+
+    normalized_userinfo = {
+        'sub': str(userinfo.get('id') or userinfo.get('email') or 'discord-user'),
+        'id': str(userinfo.get('id') or userinfo.get('email') or 'discord-user'),
+        'name': userinfo.get('global_name') or userinfo.get('username') or 'Discord User',
+        'given_name': userinfo.get('global_name') or userinfo.get('username') or 'Discord User',
+        'preferred_username': userinfo.get('username') or 'discord-user',
+        'email': userinfo.get('email') or f"{userinfo.get('id') or 'discord-user'}@discord.local",
+    }
+
+    connection = get_db_connection()
+    if not connection:
+        return render_template('login.html', error_message='Database connection failed.', mode='login'), 500
+
+    try:
+        user_id, username, email = create_or_update_google_user(connection, normalized_userinfo)
         session['user_id'] = user_id
         session['username'] = username or email
         session['is_admin'] = False
