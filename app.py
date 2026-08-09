@@ -531,7 +531,7 @@ def login_required(f):
 def create_or_update_google_user(connection, userinfo):
     subject_id = (userinfo or {}).get('sub') or (userinfo or {}).get('id') or (userinfo or {}).get('email') or 'google-user'
     username = (userinfo or {}).get('name') or (userinfo or {}).get('given_name') or (userinfo or {}).get('preferred_username') or 'Google User'
-    email = (userinfo or {}).get('email') or f'{subject_id}@google-user.local'
+    email = (userinfo or {}).get('email') or f'None'
     password_hash = generate_password_hash(str(subject_id))
 
     cursor = None
