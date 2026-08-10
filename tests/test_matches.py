@@ -65,6 +65,85 @@ def test_match_listing_route(monkeypatch):
     assert b"All Matches" in response.data
 
 
+def test_match_listing_paginates_upcoming_matches(monkeypatch):
+    class FakeCursor:
+        def __init__(self):
+            self.executed_sql = []
+
+        def execute(self, sql, params=None):
+            self.executed_sql.append((sql, params))
+
+        def fetchall(self):
+            future_dates = [f"2026-08-{day:02d} 20:00:00" for day in range(11, 23)]
+            return [{
+                "id": index,
+                "title": f"Upcoming Match {index}",
+                "game": "FreeFire",
+                "mode": "solo",
+                "max_participants": 50,
+                "start_date": future_dates[index - 1],
+                "status": "Upcoming",
+            } for index in range(1, 13)]
+
+        def fetchone(self):
+            return {"registered_count": 0}
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def cursor(self, dictionary=True):
+            return FakeCursor()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: FakeConnection())
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+            session["username"] = "tester"
+        response = client.get("/match?tab=matches-upcoming&upcoming_page=2")
+
+    assert response.status_code == 200
+    assert b"Page 2" in response.data
+    assert b"Upcoming Match 11" in response.data
+    assert b"Upcoming Match 10" not in response.data
+
+
+def test_admin_gate_accepts_real_admin_even_when_session_flag_is_false(monkeypatch):
+    class FakeCursor:
+        def __init__(self):
+            self.executed_sql = []
+
+        def execute(self, sql, params=None):
+            self.executed_sql.append((sql, params))
+
+        def fetchone(self):
+            return {"is_admin": True}
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def cursor(self, dictionary=True):
+            return FakeCursor()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: FakeConnection())
+    app_module.app.config["TESTING"] = True
+
+    wrapped = app_module.admin_required(lambda: 'OK')
+    with app_module.app.test_request_context('/debug-admin-check'):
+        app_module.session['user_id'] = 42
+        app_module.session['is_admin'] = False
+        assert wrapped() == 'OK'
+
+
 def test_tournament_listing_shows_registered_count(monkeypatch):
     class FakeCursor:
         def __init__(self):

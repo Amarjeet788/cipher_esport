@@ -10,11 +10,11 @@
     </div>
 
     <div class="tab-list event-tabs" role="tablist" aria-label="Match phases">
-        <button class="tab-button is-active" type="button" data-tab-target="matches-upcoming">Upcoming</button>
-        <button class="tab-button" type="button" data-tab-target="matches-ongoing">Ongoing</button>
-        <button class="tab-button" type="button" data-tab-target="matches-finished">Finished</button>
+        <button class="tab-button {% if active_tab == 'matches-upcoming' %}is-active{% endif %}" type="button" data-tab-target="matches-upcoming">Upcoming</button>
+        <button class="tab-button {% if active_tab == 'matches-ongoing' %}is-active{% endif %}" type="button" data-tab-target="matches-ongoing">Ongoing</button>
+        <button class="tab-button {% if active_tab == 'matches-finished' %}is-active{% endif %}" type="button" data-tab-target="matches-finished">Finished</button>
     </div>
-    <div id="matches-upcoming" class="tab-panel is-active" role="tabpanel">
+    <div id="matches-upcoming" class="tab-panel {% if active_tab == 'matches-upcoming' %}is-active{% endif %}" {% if active_tab != 'matches-upcoming' %}hidden{% endif %} role="tabpanel">
         <div class="tournament-grid">
             {% for match in upcoming_matches %}
             <article class="card tournament-card event-card" data-search="{{ match.title }} {{ match.game }} {{ match.mode }} {{ match.status }}">
@@ -37,9 +37,20 @@
             </div>
             {% endfor %}
         </div>
+        {% if upcoming_total_pages and upcoming_total_pages > 1 %}
+        <div class="pagination" aria-label="Upcoming match pages">
+            {% if upcoming_page > 1 %}
+            <a class="btn" href="{{ url_for('matches', tab='matches-upcoming', upcoming_page=upcoming_page - 1) }}">Prev</a>
+            {% endif %}
+            <span>Page {{ upcoming_page }} of {{ upcoming_total_pages }}</span>
+            {% if upcoming_page < upcoming_total_pages %}
+            <a class="btn" href="{{ url_for('matches', tab='matches-upcoming', upcoming_page=upcoming_page + 1) }}">Next</a>
+            {% endif %}
+        </div>
+        {% endif %}
     </div>
 
-    <div id="matches-ongoing" class="tab-panel" hidden role="tabpanel">
+    <div id="matches-ongoing" class="tab-panel {% if active_tab == 'matches-ongoing' %}is-active{% endif %}" {% if active_tab != 'matches-ongoing' %}hidden{% endif %} role="tabpanel">
         <div class="tournament-grid">
             {% for match in ongoing_matches %}
             <article class="card tournament-card event-card" data-search="{{ match.title }} {{ match.game }} {{ match.mode }} {{ match.status }}">
@@ -62,9 +73,20 @@
             </div>
             {% endfor %}
         </div>
+        {% if ongoing_total_pages and ongoing_total_pages > 1 %}
+        <div class="pagination" aria-label="Ongoing match pages">
+            {% if ongoing_page > 1 %}
+            <a class="btn" href="{{ url_for('matches', tab='matches-ongoing', ongoing_page=ongoing_page - 1) }}">Prev</a>
+            {% endif %}
+            <span>Page {{ ongoing_page }} of {{ ongoing_total_pages }}</span>
+            {% if ongoing_page < ongoing_total_pages %}
+            <a class="btn" href="{{ url_for('matches', tab='matches-ongoing', ongoing_page=ongoing_page + 1) }}">Next</a>
+            {% endif %}
+        </div>
+        {% endif %}
     </div>
 
-    <div id="matches-finished" class="tab-panel" hidden role="tabpanel">
+    <div id="matches-finished" class="tab-panel {% if active_tab == 'matches-finished' %}is-active{% endif %}" {% if active_tab != 'matches-finished' %}hidden{% endif %} role="tabpanel">
         <div class="tournament-grid">
             {% for match in finished_matches %}
             <article class="card tournament-card event-card" data-search="{{ match.title }} {{ match.game }} {{ match.mode }} {{ match.status }}">
@@ -87,6 +109,17 @@
             </div>
             {% endfor %}
         </div>
+        {% if finished_total_pages and finished_total_pages > 1 %}
+        <div class="pagination" aria-label="Finished match pages">
+            {% if finished_page > 1 %}
+            <a class="btn" href="{{ url_for('matches', tab='matches-finished', finished_page=finished_page - 1) }}">Prev</a>
+            {% endif %}
+            <span>Page {{ finished_page }} of {{ finished_total_pages }}</span>
+            {% if finished_page < finished_total_pages %}
+            <a class="btn" href="{{ url_for('matches', tab='matches-finished', finished_page=finished_page + 1) }}">Next</a>
+            {% endif %}
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

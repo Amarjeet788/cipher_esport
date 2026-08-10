@@ -528,6 +528,34 @@ def login_required(f):
     return decorated_function
 
 
+def refresh_admin_session_state(user_id):
+    """Sync the session admin flag with the database truth for the current user."""
+    if not user_id:
+        session['is_admin'] = False
+        return False
+
+    connection = get_db_connection()
+    if not connection:
+        return bool(session.get('is_admin'))
+
+    cursor = None
+    try:
+        cursor = get_buffered_cursor(connection, dictionary=True)
+        cursor.execute("SELECT is_admin FROM users WHERE id = %s LIMIT 1", (user_id,))
+        user_row = safe_fetchone(cursor)
+        is_admin = bool(user_row and user_row.get('is_admin'))
+        session['is_admin'] = is_admin
+        return is_admin
+    except Error as e:
+        print(f"DB error checking admin: {e}")
+        session['is_admin'] = False
+        return False
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+
 def create_or_update_google_user(connection, userinfo):
     subject_id = (userinfo or {}).get('sub') or (userinfo or {}).get('id') or (userinfo or {}).get('email') or 'google-user'
     username = (userinfo or {}).get('name') or (userinfo or {}).get('given_name') or (userinfo or {}).get('preferred_username') or 'Google User'
@@ -2071,7 +2099,7 @@ def google_callback():
         user_id, username, email = create_or_update_google_user(connection, userinfo)
         session['user_id'] = user_id
         session['username'] = username or email
-        session['is_admin'] = False
+        refresh_admin_session_state(user_id)
         return redirect(url_for('home'))
     finally:
         connection.close()
@@ -2110,7 +2138,7 @@ def discord_callback():
         user_id, username, email = create_or_update_google_user(connection, normalized_userinfo)
         session['user_id'] = user_id
         session['username'] = username or email
-        session['is_admin'] = False
+        refresh_admin_session_state(user_id)
         return redirect(url_for('home'))
     finally:
         connection.close()
@@ -2129,6 +2157,11 @@ def matches():
     if not connection:
         return render_template('matches.html', upcoming_matches=[], ongoing_matches=[], finished_matches=[], error_message='Database connection failure.'), 500
 
+    page_size = 10
+    upcoming_page = max(1, int(request.args.get('upcoming_page', 1) or 1))
+    ongoing_page = max(1, int(request.args.get('ongoing_page', 1) or 1))
+    finished_page = max(1, int(request.args.get('finished_page', 1) or 1))
+
     cursor = None
     try:
         sync_match_statuses(connection)
@@ -2142,6 +2175,15 @@ def matches():
         now = current_ist()
         refresh_match_statuses(connection, all_matches, now=now)
         for match in all_matches:
+            start_value = match.get('start_date')
+            if isinstance(start_value, str):
+                try:
+                    match['start_date'] = datetime.datetime.strptime(start_value, '%Y-%m-%d %H:%M:%S')
+                except ValueError:
+                    try:
+                        match['start_date'] = datetime.datetime.fromisoformat(start_value)
+                    except ValueError:
+                        match['start_date'] = now
             cursor.execute(
                 "SELECT COUNT(*) AS registered_count FROM match_registrations WHERE match_id = %s",
                 (match['id'],)
@@ -2162,11 +2204,30 @@ def matches():
             key=lambda m: (now - m['start_date']).total_seconds()
         )
 
+        def paginate(items, current_page):
+            total_pages = max(1, (len(items) + page_size - 1) // page_size) if items else 1
+            current_page = max(1, min(int(current_page), total_pages))
+            start = (current_page - 1) * page_size
+            end = start + page_size
+            return items[start:end], current_page, total_pages
+
+        upcoming_matches, upcoming_page, upcoming_total_pages = paginate(upcoming_matches, upcoming_page)
+        ongoing_matches, ongoing_page, ongoing_total_pages = paginate(ongoing_matches, ongoing_page)
+        finished_matches, finished_page, finished_total_pages = paginate(finished_matches, finished_page)
+
         return render_template(
             'matches.html',
             upcoming_matches=upcoming_matches,
             ongoing_matches=ongoing_matches,
             finished_matches=finished_matches,
+            upcoming_page=upcoming_page,
+            ongoing_page=ongoing_page,
+            finished_page=finished_page,
+            upcoming_total_pages=upcoming_total_pages,
+            ongoing_total_pages=ongoing_total_pages,
+            finished_total_pages=finished_total_pages,
+            page_size=page_size,
+            active_tab=request.args.get('tab', 'matches-upcoming'),
         )
     except Error as e:
         print(f"Error: {e}")
@@ -3033,6 +3094,6 @@ def tournaments():
 if __name__ == '__main__':
     app.run(
         host=os.getenv('HOST', '127.0.0.1'),
-        port=int(os.getenv('APP_PORT', '5001')),
+        port=int(os.getenv('APP_PORT', '5000')),
         debug=True,
     ) 
