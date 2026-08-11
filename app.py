@@ -9,6 +9,7 @@ from flask import Flask, render_template, request, jsonify, redirect, url_for, s
 import mysql.connector
 from mysql.connector import Error
 from werkzeug.security import generate_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
 from cryptography.fernet import Fernet, InvalidToken
 from dotenv import load_dotenv
 from authlib.integrations.flask_client import OAuth
@@ -26,6 +27,7 @@ os.environ['AUTHLIB_INSECURE_TRANSPORT'] = 'true'
 google_client_id = os.getenv('GOOGLE_CLIENT_ID')
 google_client_secret = os.getenv('GOOGLE_CLIENT_SECRET')
 google = None
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 if google_client_id and google_client_secret:
     google = oauth.register(
         name='google',
