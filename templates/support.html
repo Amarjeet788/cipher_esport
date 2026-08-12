@@ -15,6 +15,7 @@
 
     <!-- Ticket Submission Form -->
     <div class="support-section" style="margin-bottom: 3rem;">
+        {% if is_authenticated %}
         <h3 style="color: var(--accent-1);">Submit a New Ticket</h3>
         {% if error_message %}
         <div class="form-alert" role="alert" aria-live="polite">
@@ -34,6 +35,11 @@
             </div>
             <button type="submit" class="btn btn-full">Submit Ticket</button>
         </form>
+        {% else %}
+        <h3 style="color: var(--accent-1);">Support & Guest Help</h3>
+        <p class="muted">You can browse our support resources here. If you already have an account, please <a href="{{ url_for('login') }}">login</a> to submit a support ticket.</p>
+        <p>For general inquiries, email us at <a href="mailto:cipheresports.online@gmail.com" style="color: var(--accent-1); text-decoration: none;">cipheresports.online@gmail.com</a>.</p>
+        {% endif %}
     </div>
 
 

@@ -43,8 +43,8 @@
                 <a href="/tournaments" class="{% if request.path.startswith('/tournament') %}active{% endif %}">Tournaments</a>
                 <a href="/match" class="{% if request.path.startswith('/match') %}active{% endif %}">Matches</a>
 
+                <a href="/support" class="{% if request.path.startswith('/support') %}active{% endif %}">Support</a>
                 {% if session.get('user_id') %}
-                    <a href="/support" class="{% if request.path.startswith('/support') %}active{% endif %}">Support</a>
                     {% if session.get('is_admin') %}
                     <a href="/admin" class="{% if request.path.startswith('/admin') %}active{% endif %}">Admin</a>
                     {% endif %}

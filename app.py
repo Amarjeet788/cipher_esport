@@ -2785,42 +2785,44 @@ def admin_redeem_codes():
 
 
 @app.route('/support')
-@login_required
 def support():
     """Displays the support page and any admin replies for the current user."""
-    user_id = session['user_id']
-    connection = get_db_connection()
     tickets = []
+    is_authenticated = 'user_id' in session
 
-    if connection:
-        cursor = None
-        try:
-            cursor = get_buffered_cursor(connection, dictionary=True)
-            cursor.execute(f"""
-                SELECT st.id, st.subject, st.description, st.status, st.reported_at
-                FROM support_tickets st
-                WHERE st.user_id = %s
-                ORDER BY st.reported_at DESC
-                LIMIT {MAX_LIST_ITEMS}
-            """, (user_id,))
-            tickets = cursor.fetchall()
+    if is_authenticated:
+        user_id = session['user_id']
+        connection = get_db_connection()
 
-            for ticket in tickets:
+        if connection:
+            cursor = None
+            try:
+                cursor = get_buffered_cursor(connection, dictionary=True)
                 cursor.execute(f"""
-                    SELECT r.id, r.message, r.created_at, u.username
-                    FROM support_ticket_replies r
-                    JOIN users u ON r.user_id = u.id
-                    WHERE r.ticket_id = %s
-                    ORDER BY r.created_at ASC
-                    LIMIT {MAX_DETAIL_ITEMS}
-                """, (ticket['id'],))
-                ticket['replies'] = cursor.fetchall()
-        finally:
-            if cursor:
-                cursor.close()
-            connection.close()
+                    SELECT st.id, st.subject, st.description, st.status, st.reported_at
+                    FROM support_tickets st
+                    WHERE st.user_id = %s
+                    ORDER BY st.reported_at DESC
+                    LIMIT {MAX_LIST_ITEMS}
+                """, (user_id,))
+                tickets = cursor.fetchall()
 
-    return render_template('support.html', is_authenticated=True, tickets=tickets)
+                for ticket in tickets:
+                    cursor.execute(f"""
+                        SELECT r.id, r.message, r.created_at, u.username
+                        FROM support_ticket_replies r
+                        JOIN users u ON r.user_id = u.id
+                        WHERE r.ticket_id = %s
+                        ORDER BY r.created_at ASC
+                        LIMIT {MAX_DETAIL_ITEMS}
+                    """, (ticket['id'],))
+                    ticket['replies'] = cursor.fetchall()
+            finally:
+                if cursor:
+                    cursor.close()
+                connection.close()
+
+    return render_template('support.html', is_authenticated=is_authenticated, tickets=tickets)
 
 
 @app.route('/admin/support')
