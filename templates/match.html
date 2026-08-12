@@ -48,6 +48,7 @@
                 <div><strong>Registration issue</strong>{{ error_message }}</div>
             </div>
             {% endif %}
+            {% if is_authenticated %}
             <form method="POST" class="match-registration-form">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                 {% if match.mode == 'solo' %}
@@ -83,6 +84,12 @@
 
                 <button type="submit" class="btn btn-full">Register</button>
             </form>
+            {% else %}
+            <div class="guest-register-prompt" style="padding: 1rem 0;">
+                <p class="muted">You must be logged in to register for this match.</p>
+                <a href="{{ url_for('login') }}" class="btn btn-full">Login to Register</a>
+            </div>
+            {% endif %}
         </div>
     </div>
     {% elif match_phase != 'upcoming' %}

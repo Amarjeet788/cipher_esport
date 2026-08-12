@@ -2150,7 +2150,6 @@ def logout():
     return redirect(url_for('home'))
 
 @app.route('/match')
-@login_required
 def matches():
     """Fetches all matches from the database and displays them."""
     connection = get_db_connection()
@@ -2238,13 +2237,13 @@ def matches():
         connection.close()
 
 @app.route('/match/<int:match_id>', methods=['GET', 'POST'])
-@login_required
 def match_details(match_id):
     connection = get_db_connection()
     match = None
     registered_entries = []
     results = []
     user_registered = False
+    is_authenticated = 'user_id' in session
 
     if not connection:
         return render_template('match.html', error_message='Database connection failure.'), 500
@@ -2267,6 +2266,8 @@ def match_details(match_id):
         mode = match.get('mode', 'solo')
 
         if request.method == 'POST':
+            if not is_authenticated:
+                return redirect(url_for('login'))
             if not match:
                 return render_template('match.html', error_message="Match not found"), 404
             if event_phase(match) != 'upcoming':
@@ -2511,7 +2512,8 @@ def match_details(match_id):
         team_members=team_members,
         results=results,
         match_phase=match_phase,
-        match_screenshot=(next((r.get('screenshot_url') for r in results if r.get('screenshot_url')), None) if results else None)
+        match_screenshot=(next((r.get('screenshot_url') for r in results if r.get('screenshot_url')), None) if results else None),
+        is_authenticated=is_authenticated
     )
 
 @app.route('/register-team/<int:tournament_id>', methods=['GET', 'POST'])
