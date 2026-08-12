@@ -2268,12 +2268,28 @@ def match_details(match_id):
         mode = match.get('mode', 'solo')
 
         if request.method == 'POST':
+            def render_match_error(message, status_code=400):
+                return render_template(
+                    'match.html',
+                    match=match,
+                    error_message=message,
+                    match_phase=match_phase,
+                    user_registered=False,
+                    is_authenticated=is_authenticated,
+                    saved_ign=request.form.get('player_ign', '').strip(),
+                    user_teams=[],
+                    team_members={},
+                    registered_entries=[],
+                    registered_count=0,
+                    results=[],
+                ), status_code
+
             if not is_authenticated:
                 return redirect(url_for('login'))
             if not match:
                 return render_template('match.html', error_message="Match not found"), 404
             if event_phase(match) != 'upcoming':
-                return render_template('match.html', match=match, error_message="Registration is only open more than 15 minutes before the match starts."), 400
+                return render_match_error("Registration is only open more than 15 minutes before the match starts.")
 
             user_id = session['user_id']
             cursor.execute(
@@ -2281,7 +2297,7 @@ def match_details(match_id):
                 (match_id, user_id)
             )
             if safe_fetchone(cursor):
-                return render_template('match.html', match=match, error_message="You have already registered for this match."), 400
+                return render_match_error("You have already registered for this match.")
 
             cursor.execute(
                 "SELECT player_slot FROM match_registrations WHERE match_id = %s",
@@ -2310,11 +2326,11 @@ def match_details(match_id):
             if mode == 'solo':
                 player_ign = request.form.get('player_ign', '').strip()
                 if not player_ign:
-                    return render_template('match.html', match=match, error_message="IGN is required for solo registration."), 400
+                    return render_match_error("IGN is required for solo registration.")
                 if not update_user_ign(connection, user_id, match.get('game'), player_ign):
-                    return render_template('match.html', match=match, error_message="That in-game name is already in use for this game."), 400
+                    return render_match_error("That in-game name is already in use for this game.")
                 if not available_slots:
-                    return render_template('match.html', match=match, error_message="Match is full."), 400
+                    return render_match_error("Match is full.")
                 cursor.execute(
                     "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot, user_id) VALUES (%s, %s, %s, %s, %s, %s)",
                     (match_id, mode, None, player_ign, available_slots[0], user_id)
@@ -2323,9 +2339,9 @@ def match_details(match_id):
                 team_id = request.form.get('team_id', '').strip()
                 selected_ids = request.form.getlist('player_ids')
                 if not team_id.isdigit() or len(selected_ids) != slot_count or len(set(selected_ids)) != slot_count:
-                    return render_template('match.html', match=match, error_message=f"Select exactly {slot_count} players for this {mode} team."), 400
+                    return render_match_error(f"Select exactly {slot_count} players for this {mode} team.")
                 if len(available_slots) < slot_count:
-                    return render_template('match.html', match=match, error_message="Not enough available player slots for this match."), 400
+                    return render_match_error("Not enough available player slots for this match.")
                 assigned_slots = available_slots[:slot_count]
                 cursor.execute("""
                     SELECT t.team_name, tm.user_id, u.username, u.freefire_ign, u.pubg_ign
@@ -2340,10 +2356,10 @@ def match_details(match_id):
                 roster = safe_fetchall(cursor)
                 roster_by_id = {str(player['user_id']): player for player in roster}
                 if len(roster_by_id) != len(roster) or any(player_id not in roster_by_id for player_id in selected_ids):
-                    return render_template('match.html', match=match, error_message="Choose players from your accepted team roster."), 400
+                    return render_match_error("Choose players from your accepted team roster.")
                 team_name = roster[0].get('team_name') if roster else None
                 if not team_name:
-                    return render_template('match.html', match=match, error_message="Team not found or you are not a member."), 403
+                    return render_match_error("Team not found or you are not a member.")
                 ign_column = 'pubg_ign' if match.get('game') == 'PUBG' else 'freefire_ign'
                 for index, player_id in enumerate(selected_ids, start=1):
                     player = roster_by_id[player_id]

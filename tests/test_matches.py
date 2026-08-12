@@ -367,6 +367,66 @@ def test_duplicate_match_registration_is_blocked(monkeypatch):
     assert b"already registered" in response.data.lower()
 
 
+def test_duplicate_match_ign_registration_shows_error(monkeypatch):
+    class FakeCursor:
+        def __init__(self):
+            self.executed_sql = []
+            self._match_loaded = False
+            self._duplicate_check = False
+
+        def execute(self, sql, params=None):
+            self.executed_sql.append((sql, params))
+            if "SELECT * FROM matches WHERE id = %s" in sql:
+                self._match_loaded = True
+            if "SELECT id FROM match_registrations" in sql and self._match_loaded:
+                self._duplicate_check = True
+
+        def fetchone(self):
+            if self._duplicate_check:
+                return None
+            return {
+                "id": 1,
+                "title": "Weekend Solo Clash",
+                "game": "FreeFire",
+                "mode": "solo",
+                "entry_fee": 0.0,
+                "max_participants": 50,
+                "start_date": "2027-07-25 20:00:00",
+                "status": "Upcoming"
+            }
+
+        def fetchall(self):
+            return []
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def cursor(self, dictionary=True):
+            return FakeCursor()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: FakeConnection())
+    monkeypatch.setattr(app_module, "update_user_ign", lambda connection, user_id, game, ign_value: False)
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+            session["username"] = "tester"
+
+        response = client.post(
+            "/match/1",
+            data={"player_ign": "Hero"},
+            follow_redirects=False,
+        )
+
+    assert response.status_code == 400
+    assert b"That in-game name is already in use for this game." in response.data
+
+
 def test_duplicate_tournament_registration_is_blocked(monkeypatch):
     class FakeCursor:
         def __init__(self):

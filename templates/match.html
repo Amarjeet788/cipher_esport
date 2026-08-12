@@ -34,6 +34,15 @@
         </div>
     </div>
 
+    {% if error_message %}
+    <div class="card tournament-card">
+        <div class="form-alert" role="alert" aria-live="polite">
+            <span aria-hidden="true">⚠</span>
+            <div><strong>Registration issue</strong>{{ error_message }}</div>
+        </div>
+    </div>
+    {% endif %}
+
     {% if match_phase == 'upcoming' and not user_registered %}
     <div class="card tournament-card match-register-card">
         <div class="card-header">
@@ -42,12 +51,6 @@
             {% if match.mode != 'solo' %}<nav class="match-team-nav" aria-label="Team registration"><a href="{{ url_for('teams_list') }}">Find a team</a><a href="{{ url_for('create_team') }}">Create a team</a></nav>{% endif %}
         </div>
         <div class="card-body">
-            {% if error_message %}
-            <div class="form-alert" role="alert" aria-live="polite">
-                <span aria-hidden="true">⚠</span>
-                <div><strong>Registration issue</strong>{{ error_message }}</div>
-            </div>
-            {% endif %}
             {% if is_authenticated %}
             <form method="POST" class="match-registration-form">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
