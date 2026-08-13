@@ -1293,17 +1293,31 @@ def upload_result():
     
     if bulk_results_requested:
         try:
-            # Assumes pipe-delimited bulk layout: rank_position | participant | kills | coin_reward
+            # Accept bulk rows in these common shapes:
+            # rank|participant|kills|coin_reward
+            # rank|participant|kills
+            # rank|participant
             raw_lines = bulk_results_raw.split('\n')
             for line in raw_lines:
                 parts = [p.strip() for p in line.split('|')]
-                if len(parts) >= 4:
-                    result_rows.append({
-                        'rank_position': parts[0],
-                        'participant': parts[1],
-                        'kills': parts[2] or '0',
-                        'coin_reward': parts[3] or None
-                    })
+                if len(parts) < 2:
+                    continue
+                rank_position = parts[0]
+                participant = parts[1]
+                kills = '0'
+                coin_reward = None
+                if len(parts) >= 3 and parts[2]:
+                    kills = parts[2]
+                if len(parts) >= 4 and parts[3]:
+                    coin_reward = parts[3]
+                if not rank_position or not participant:
+                    continue
+                result_rows.append({
+                    'rank_position': rank_position,
+                    'participant': participant,
+                    'kills': kills,
+                    'coin_reward': coin_reward,
+                })
         except Exception as error:
             # Re-render admin results page with the error
             connection = get_db_connection()
