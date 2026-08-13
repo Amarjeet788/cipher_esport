@@ -68,6 +68,29 @@
                     </tbody>
                 </table>
                 </div>
+
+                <!-- Mobile-friendly tournament cards (shown on small screens) -->
+                <div class="tournaments-list" aria-hidden="true">
+                    {% for tournament in tournaments %}
+                    <div class="tournament-card card">
+                        <div class="card-body">
+                            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.75rem;">
+                                <div style="flex:1;min-width:0;">
+                                    <strong style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ tournament.title }}</strong>
+                                    <div class="muted" style="font-size:0.95rem;">{{ tournament.game }} • {{ tournament.mode|default('solo')|title }}</div>
+                                </div>
+                                <div style="flex:0 0 auto;text-align:right;">
+                                    <div style="margin-bottom:0.4rem;"><span class="badge badge-{{ tournament.status }}">{{ tournament.status|title }}</span></div>
+                                    <div class="muted" style="font-size:0.9rem;margin-bottom:0.5rem;">{{ tournament.start_date }}</div>
+                                    <div>
+                                        <a href="/admin/edit-tournament/{{ tournament.id }}" class="btn btn-ghost">Edit</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
             {% else %}
                 <p class="muted">No tournaments found.</p>
             {% endif %}

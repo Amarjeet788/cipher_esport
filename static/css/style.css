@@ -1521,4 +1521,35 @@ form textarea {
     .matches-list .match-card .card-body {
         padding: 0.65rem;
     }
+
+    /* Tournaments mobile-stack (hide table, show cards) */
+    #match-management ~ .card .table-scroll {
+        /* no-op: keep other tables unaffected by this selector */
+    }
+
+    /* Target the tournaments section's table inside its .card to hide on small screens */
+    .section-card > .card-body .table-scroll {
+        /* default preserved for other cards; we selectively hide below */
+    }
+
+    /* Specifically hide the first section-card's table (tournaments) and show stacked cards */
+    .dashboard-sections > .section-card:nth-of-type(1) .table-scroll {
+        display: none;
+    }
+
+    .tournaments-list {
+        display: block;
+        margin-top: 0.6rem;
+    }
+
+    .tournaments-list .tournament-card {
+        margin-bottom: 0.6rem;
+        border-radius: 10px;
+        background: rgba(255,255,255,0.02);
+        border: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .tournaments-list .tournament-card .card-body {
+        padding: 0.65rem;
+    }
 }
