@@ -20,9 +20,9 @@
     <div class="card room-details-card match-details">
         <div class="section-heading"><div><span class="eyebrow">Live access</span><h3>Game room</h3></div><span class="room-icon">KEY</span></div>
 
-        <div id="room-status-box"
-             data-start-date="{{ match.start_date }}"
-             data-has-room="{% if match.room_id and match.room_pass %}true{% else %}false{% endif %}">
+           <div id="room-status-box"
+               data-start-date="{{ match.start_date }}"
+               data-has-room="{% if match._has_room %}true{% elif match.room_id and match.room_pass %}true{% else %}false{% endif %}">
             <p id="room-timer-message" class="room-message"></p>
             <p id="room-countdown" class="room-countdown"></p>
             {% if match.room_id and match.room_pass %}
@@ -95,6 +95,15 @@
             {% endif %}
         </div>
     </div>
+    {% elif match_phase == 'upcoming' and user_registered %}
+    <div class="card tournament-card">
+        <div class="card-header">
+            <h3>Registration Status</h3>
+        </div>
+        <div class="card-body">
+            <p class="muted">You are already registered for this match. Registration is closed for you.</p>
+        </div>
+    </div>
     {% elif match_phase != 'upcoming' %}
     <div class="card tournament-card">
         <div class="card-header">
@@ -112,11 +121,11 @@
 
     <div class="card tournament-card results-shell">
         <div class="tab-list" role="tablist" aria-label="Match information">
-            <button class="tab-button is-active" type="button" data-tab-target="match-registrations">Registered players <span>{{ registered_count|default(0) }}</span></button>
+            <button class="tab-button is-active" type="button" data-tab-target="match-registrations">Registered Entries <span>{{ registered_count|default(0) }}</span></button>
             <button class="tab-button" type="button" data-tab-target="match-results">Results <span>{{ results|length }}</span></button>
         </div>
         <div id="match-registrations" class="tab-panel is-active" role="tabpanel">
-            <div class="card-header"><h3>Registered players</h3></div>
+            <div class="card-header"><h3>Registered Entries</h3></div>
         <div class="card-body">
             {% if registered_entries %}
             <div class="table-scroll">
