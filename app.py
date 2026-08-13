@@ -691,7 +691,14 @@ def ensure_column(connection, table_name, column_name, column_definition):
         cursor.execute(f"SHOW COLUMNS FROM `{table_name}` LIKE '{column_name}'")
         if safe_fetchone(cursor):
             return
-        cursor.execute(f"ALTER TABLE `{table_name}` ADD COLUMN {column_definition}")
+        # Accept callers that pass either a full column definition including
+        # the column name (e.g. "freefire_ign VARCHAR(100) ...") or just the
+        # type/constraints (e.g. "VARCHAR(100) DEFAULT NULL"). Normalize so
+        # the ALTER TABLE statement always includes the column name once.
+        definition = (column_definition or '').strip()
+        if not definition.lower().startswith(column_name.lower()):
+            definition = f"{column_name} {definition}"
+        cursor.execute(f"ALTER TABLE `{table_name}` ADD COLUMN {definition}")
         if hasattr(connection, 'commit'):
             connection.commit()
     except Error as e:
