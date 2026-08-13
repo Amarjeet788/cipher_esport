@@ -7,7 +7,7 @@
     <section class="card dashboard-hero">
         <div class="hero-content">
             <span class="hero-pill">Live hub</span>
-            <h2>Welcome back, <span class="accent-text">{{ user.username if user else session['username'] }}</span>!</h2>
+            <h2>Welcome back, <span class="accent-text">{{ user.username if user else session.get('username', 'Guest') }}</span>!</h2>
             <p class="muted">Keep your team on track, spot the next tournament, and jump into your next match without missing a beat.</p>
             <div class="hero-actions">
                 <a href="/teams" class="btn">Create or manage your team</a>

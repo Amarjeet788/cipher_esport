@@ -845,14 +845,14 @@ def award_coins_to_result_participant(connection, event_type, event_id, particip
         if event_type == 'match':
             cursor.execute(
                 "SELECT DISTINCT user_id FROM match_registrations "
-                "WHERE match_id = %s AND (player_ign = %s OR team_name = %s)",
+                "WHERE match_id = %s AND (LOWER(player_ign) = LOWER(%s) OR LOWER(team_name) = LOWER(%s))",
                 (event_id, participant, participant),
             )
         else:
             cursor.execute(
                 "SELECT DISTINCT tr.user_id FROM tournament_registrations tr "
                 "JOIN teams t ON t.id = tr.team_id "
-                "WHERE tr.tournament_id = %s AND t.team_name = %s",
+                "WHERE tr.tournament_id = %s AND LOWER(t.team_name) = LOWER(%s)",
                 (event_id, participant),
             )
         recipients = safe_fetchall(cursor)
