@@ -1,0 +1,11 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /admin
+Disallow: /login
+Disallow: /uploads/
+Disallow: /profile
+Disallow: /support
+
+Allow: /
+
+Sitemap: https://www.cipheresport.com/sitemap.xml
