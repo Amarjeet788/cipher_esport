@@ -8,4 +8,4 @@ Disallow: /support
 
 Allow: /
 
-Sitemap: https://www.cipheresport.com/sitemap.xml
+Sitemap: https://www.cipheresports.com/sitemap.xml
