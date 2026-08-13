@@ -118,6 +118,35 @@
                     </tbody>
                 </table>
                 </div>
+
+                <!-- Mobile-friendly match cards (shown on small screens) -->
+                <div class="matches-list" aria-hidden="true">
+                    {% for match in matches %}
+                    <div class="match-card card">
+                        <div class="card-body">
+                            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.75rem;">
+                                <div style="flex:1;min-width:0;">
+                                    <strong style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ match.title }}</strong>
+                                    <div class="muted" style="font-size:0.95rem;">{{ match.game }} / {{ match.mode|title }}</div>
+                                </div>
+                                <div style="flex:0 0 auto;text-align:right;">
+                                    <div style="margin-bottom:0.4rem;"><span class="badge badge-{{ match.status }}">{{ match.phase|title }}</span></div>
+                                    <div class="muted" style="font-size:0.9rem;margin-bottom:0.5rem;">{{ match.start_date }}</div>
+                                    <div>
+                                        {% if match.phase == 'ongoing' %}
+                                        <a href="/admin/edit-match/{{ match.id }}" class="btn btn-ghost">Update</a>
+                                        {% elif match.phase == 'upcoming' %}
+                                        <a href="/admin/edit-match/{{ match.id }}" class="btn btn-ghost">Edit</a>
+                                        {% else %}
+                                        <span class="muted">Results</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
             {% else %}
                 <p class="muted">No matches found.</p>
             {% endif %}

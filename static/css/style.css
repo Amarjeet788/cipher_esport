@@ -1434,3 +1434,91 @@ form textarea {
         align-items: flex-start;
     }
 }
+
+/* ==========================================================================
+   Admin-specific responsive tweaks
+   Improve admin action nav and table readability on small screens
+  ========================================================================== */
+.admin-action-nav {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 0.6rem 0 1rem;
+}
+
+.admin-action-nav .muted {
+    flex-basis: 100%;
+    margin-top: 0.25rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+
+/* Ensure action buttons are comfortable touch targets */
+.admin-action-nav .btn,
+.admin-action-nav .btn-ghost,
+.admin-action-nav .btn-full {
+    min-width: 110px;
+}
+
+@media (max-width: 640px) {
+    /* Stack admin action buttons for easier tapping */
+    .admin-action-nav .btn,
+    .admin-action-nav .btn-ghost,
+    .admin-action-nav .btn-full {
+        width: 100%;
+    }
+
+    /* Make table scroll nicer and hide less-important columns to reduce horizontal cramping */
+    .registered-table thead th:nth-child(1), /* ID */
+    .registered-table td:nth-child(1),
+    .registered-table thead th:nth-child(6), /* Start Date */
+    .registered-table td:nth-child(6),
+    .registered-table thead th:nth-child(5), /* Status (optional) */
+    .registered-table td:nth-child(5) {
+        display: none;
+    }
+
+    .registered-table th,
+    .registered-table td {
+        padding: 0.6rem 0.75rem;
+        font-size: 0.95rem;
+    }
+
+    /* Make each row easier to distinguish on small screens */
+    .registered-table tbody tr {
+        border-radius: 8px;
+        margin-bottom: 0.55rem;
+        display: table; /* keep table semantics while improving spacing */
+        background: rgba(255,255,255,0.02);
+    }
+
+    .card {
+        padding: 0.75rem;
+    }
+
+    .card-body {
+        padding: 0.6rem;
+    }
+
+    /* Hide the table version of matches and show stacked cards for that section */
+    #match-management .table-scroll {
+        display: none;
+    }
+
+    #match-management .matches-list {
+        display: block;
+        margin-top: 0.6rem;
+    }
+
+    .matches-list .match-card {
+        margin-bottom: 0.6rem;
+        border-radius: 10px;
+        background: rgba(255,255,255,0.02);
+        border: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .matches-list .match-card .card-body {
+        padding: 0.65rem;
+    }
+}
