@@ -143,12 +143,12 @@
                     <tbody>
                         {% for entry in registered_entries %}
                         <tr>
-                            <td>{{ entry.username or 'Unknown' }}</td>
-                            <td>{{ entry.slot_no }}</td>
+                            <td data-label="Username">{{ entry.username or 'Unknown' }}</td>
+                            <td data-label="Slot no.">{{ entry.slot_no }}</td>
                             {% if match.mode != 'solo' %}
-                            <td>{{ entry.team_name or '-' }}</td>
+                            <td data-label="Team Name">{{ entry.team_name or '-' }}</td>
                             {% endif %}
-                            <td>{{ entry.ign }}</td>
+                            <td data-label="IGN">{{ entry.ign }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -177,12 +177,12 @@
                         <tbody>
                             {% for result in results %}
                             <tr>
-                                <td>#{{ loop.index }}</td>
-                                <td>{{ result.participant }}</td>
-                                <td>{{ result.kills if result.kills is not none else 0 }}</td>
-                                <td>{{ result.placement_points }}</td>
-                                <td>{{ result.total_points }}</td>
-                                <td>{{ result.coin_reward or '-' }} 🪙</td>
+                                <td data-label="#">#{{ loop.index }}</td>
+                                <td data-label="Participant">{{ result.participant }}</td>
+                                <td data-label="K.P">{{ result.kills if result.kills is not none else 0 }}</td>
+                                <td data-label="P.P">{{ result.placement_points }}</td>
+                                <td data-label="SCORE">{{ result.total_points }}</td>
+                                <td data-label="Coins">{{ result.coin_reward or '-' }} 🪙</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -204,8 +204,8 @@
         <div>
             <div class="card-body">
                 <div class="card-header"><h3>Match Rewards</h3></div>
-                <div class="table-scroll">
-                    <table class="registered-table">
+                <div class="table-scroll rewards-scroll">
+                    <table class="registered-table rewards-table">
                         <thead>
                             <tr>
                                 <th>Rank</th>
@@ -228,7 +228,7 @@
         </div>
     </div>
 
-    <div>
+    <div class="match-rules">
         <h3>Match Rules</h3>
         <ul>
             <li>All participants must adhere to the tournament rules and regulations.</li>

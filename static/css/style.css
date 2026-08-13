@@ -424,7 +424,7 @@ nav {
 
 @media (max-width: 640px) {
     .registered-table {
-        min-width: 520px;
+        min-width: 0;
     }
 
     .registered-table th,
@@ -439,6 +439,143 @@ nav {
     .registration-field-solo, .match-registration-form > .btn { grid-column: auto; }
     .search-action-row { align-items: stretch; flex-direction: column; }
     .search-result-row { align-items: stretch; flex-direction: column; }
+
+    /* Keep table layout on small screens but reduce spacing and pin username/IGN columns to ~15ch */
+    .registered-table th,
+    .registered-table td {
+        padding: 0.5rem 0.6rem;
+        font-size: 0.95rem;
+    }
+
+    /* Username column (1) and IGN column (last) use a fixed approx width of 15 characters (excluding rewards table) */
+    .registered-table:not(.rewards-table) th:nth-child(1), .registered-table:not(.rewards-table) td:nth-child(1) {
+        width: 15ch;
+        max-width: 15ch;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .registered-table:not(.rewards-table) th:last-child, .registered-table:not(.rewards-table) td:last-child {
+        width: 15ch;
+        max-width: 15ch;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: right;
+    }
+
+    /* Allow middle columns to flex and wrap as needed */
+    .registered-table th:not(:first-child):not(:last-child),
+    .registered-table td:not(:first-child):not(:last-child) {
+        white-space: normal;
+    }
+
+    /* Keep horizontal scroll when necessary but avoid visual clipping */
+    .results-shell .table-scroll {
+        width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Hide the inner scrollbar on small touch devices for cleaner UI while retaining touch scroll */
+    .results-shell .table-scroll {
+        -ms-overflow-style: none; /* IE/Edge */
+        scrollbar-width: none; /* Firefox */
+    }
+    .results-shell .table-scroll::-webkit-scrollbar { display: none; }
+
+    /* Column adjustments requested by user */
+    /* Slot no. column (registered entries) should be ~8ch (excluding rewards table) */
+    .registered-table:not(.rewards-table) th:nth-child(2), .registered-table:not(.rewards-table) td:nth-child(2) {
+        width: 8ch;
+        max-width: 8ch;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: center;
+    }
+
+    /* Participant column in results should match username (15ch) */
+    .registered-table.result-table th:nth-child(2), .registered-table.result-table td:nth-child(2) {
+        width: 15ch;
+        max-width: 15ch;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Rewards table: prevent scrolling, coins column fixed to 10ch, rank gets leftover space */
+    .rewards-scroll {
+        overflow-x: visible; /* allow table to layout within card */
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    .rewards-table {
+        width: 100%;
+        table-layout: fixed; /* ensure fixed column sizes so coins column is always visible */
+    }
+
+    .rewards-table th:last-child, .rewards-table td:last-child {
+        width: 10ch;
+        max-width: 10ch;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: right;
+    }
+
+    .rewards-table th:first-child, .rewards-table td:first-child {
+        /* allow rank column to use remaining space */
+        white-space: normal;
+    }
+
+    /* Ensure match screenshots are visible on all viewports */
+    .match-screenshot {
+        margin-top: 1rem;
+    }
+
+    .match-screenshot img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 8px;
+    }
+
+    /* Style the Match Rules block for improved readability on mobile */
+    .match-rules {
+        margin-top: 1.25rem;
+        padding: 0.9rem 1rem;
+        background: rgba(255,255,255,0.02);
+        border: 1px solid rgba(255,255,255,0.04);
+        border-radius: 10px;
+    }
+
+    .match-rules h3 {
+        margin: 0 0 0.5rem 0;
+        font-size: 1.1rem;
+    }
+
+    .match-rules ul {
+        margin: 0;
+        padding-left: 1.15rem;
+        color: var(--muted);
+    }
+
+    .match-rules ul li {
+        margin-bottom: 0.5rem;
+        line-height: 1.5;
+    }
+
+    @media (max-width: 640px) {
+        .match-rules {
+            padding: 0.75rem 0.85rem;
+        }
+    }
 }
 
 /* Global Link Reset */
@@ -478,6 +615,34 @@ p a:hover {
     max-width: 960px;
     margin: 0 auto;
     padding: 0 1rem;
+}
+
+/* Scrollbar styling for better appearance */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.12) rgba(0,0,0,0);
+}
+
+/* Webkit browsers */
+*::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+}
+
+*::-webkit-scrollbar-track {
+    background: rgba(255,255,255,0.02);
+    border-radius: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.08);
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.14);
 }
 
 .section-card p,
