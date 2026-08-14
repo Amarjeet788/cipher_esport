@@ -2123,6 +2123,7 @@ def google_callback():
 
     try:
         user_id, username, email = create_or_update_google_user(connection, userinfo)
+        session.permanent = True
         session['user_id'] = user_id
         session['username'] = username or email
         refresh_admin_session_state(user_id)
@@ -2162,6 +2163,7 @@ def discord_callback():
 
     try:
         user_id, username, email = create_or_update_google_user(connection, normalized_userinfo)
+        session.permanent = True
         session['user_id'] = user_id
         session['username'] = username or email
         refresh_admin_session_state(user_id)
