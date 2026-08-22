@@ -1470,34 +1470,34 @@ form textarea {
     }
 
     /* Make table scroll nicer and hide less-important columns to reduce horizontal cramping */
-    .registered-table thead th:nth-child(1), /* ID */
-    .registered-table td:nth-child(1),
-    .registered-table thead th:nth-child(6), /* Start Date */
-    .registered-table td:nth-child(6),
-    .registered-table thead th:nth-child(5), /* Status (optional) */
-    .registered-table td:nth-child(5) {
+    #match-management .registered-table thead th:nth-child(1), /* ID */
+    #match-management .registered-table td:nth-child(1),
+    #match-management .registered-table thead th:nth-child(6), /* Start Date */
+    #match-management .registered-table td:nth-child(6),
+    #match-management .registered-table thead th:nth-child(5), /* Status (optional) */
+    #match-management .registered-table td:nth-child(5) {
         display: none;
     }
 
-    .registered-table th,
-    .registered-table td {
+    #match-management .registered-table th,
+    #match-management .registered-table td {
         padding: 0.6rem 0.75rem;
         font-size: 0.95rem;
     }
 
     /* Make each row easier to distinguish on small screens */
-    .registered-table tbody tr {
+    #match-management .registered-table tbody tr {
         border-radius: 8px;
         margin-bottom: 0.55rem;
         display: table; /* keep table semantics while improving spacing */
         background: rgba(255,255,255,0.02);
     }
 
-    .card {
+    .dashboard-container .card {
         padding: 0.75rem;
     }
 
-    .card-body {
+    .dashboard-container .card-body {
         padding: 0.6rem;
     }
 
@@ -1520,16 +1520,6 @@ form textarea {
 
     .matches-list .match-card .card-body {
         padding: 0.65rem;
-    }
-
-    /* Tournaments mobile-stack (hide table, show cards) */
-    #match-management ~ .card .table-scroll {
-        /* no-op: keep other tables unaffected by this selector */
-    }
-
-    /* Target the tournaments section's table inside its .card to hide on small screens */
-    .section-card > .card-body .table-scroll {
-        /* default preserved for other cards; we selectively hide below */
     }
 
     /* Specifically hide the first section-card's table (tournaments) and show stacked cards */
