@@ -965,6 +965,11 @@ def ensure_redeem_voucher_table(connection):
         """)
         if hasattr(connection, 'commit'):
             connection.commit()
+
+        ensure_column(connection, 'redeem_vouchers', 'status', "ENUM('available', 'used') NOT NULL DEFAULT 'available'")
+        ensure_column(connection, 'redeem_vouchers', 'user_id', 'INT DEFAULT NULL')
+        ensure_column(connection, 'redeem_vouchers', 'redeemed_at', 'TIMESTAMP NULL DEFAULT NULL')
+        ensure_column(connection, 'redeem_vouchers', 'created_at', 'TIMESTAMP DEFAULT CURRENT_TIMESTAMP')
     except Error as e:
         print(f"Error ensuring redeem voucher table: {e}")
     finally:
