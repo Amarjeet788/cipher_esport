@@ -65,8 +65,6 @@ CREATE TABLE IF NOT EXISTS tournaments (
     mode ENUM('solo', 'duo', 'squad') NOT NULL DEFAULT 'solo',
     max_teams INT NOT NULL,
     start_date DATETIME NOT NULL,
-    room_id VARCHAR(100) DEFAULT NULL,
-    room_pass VARCHAR(100) DEFAULT NULL,
     status ENUM('Upcoming', 'Ongoing', 'Finished') NOT NULL DEFAULT 'Upcoming'
 );
 
@@ -74,7 +72,9 @@ CREATE TABLE IF NOT EXISTS tournaments (
 CREATE TABLE IF NOT EXISTS tournament_registrations (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tournament_id INT NOT NULL,
-    team_id INT NOT NULL,
+    match_id INT DEFAULT NULL,
+    team_id INT DEFAULT NULL,
+    player_ign VARCHAR(100) DEFAULT NULL,
     user_id INT NOT NULL,
     registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (tournament_id) REFERENCES tournaments(id) ON DELETE CASCADE,
@@ -93,7 +93,11 @@ CREATE TABLE IF NOT EXISTS matches (
     start_date DATETIME NOT NULL,
     room_id VARCHAR(100) DEFAULT NULL,
     room_pass VARCHAR(100) DEFAULT NULL,
-    status ENUM('Upcoming', 'Ongoing', 'Finished') NOT NULL DEFAULT 'Upcoming'
+    status ENUM('Upcoming', 'Ongoing', 'Finished') NOT NULL DEFAULT 'Upcoming',
+    is_tournament_round TINYINT(1) NOT NULL DEFAULT 0,
+    tournament_id INT DEFAULT NULL,
+    tournament_round INT DEFAULT NULL,
+    tournament_match_number INT DEFAULT NULL
 );
 
 -- Match Registrations Table

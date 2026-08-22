@@ -39,7 +39,12 @@
         </div>
 
         <div class="form-group">
-            <input type="number" name="max_teams" placeholder="Max Teams Allowed (e.g., 16, 32)" min="2" max="100" required>
+            <div class="muted" style="display:flex; justify-content:space-between; align-items:center; gap: 1rem; margin-bottom:0.5rem; text-align:left;">
+                <span>Computed tournament slots</span>
+                <strong id="computed-team-cap">{{ bracket_context.computed_slots }}</strong>
+            </div>
+            <small class="muted">Calculated as first qualifier round matches × per-match capacity (Solo 48 / Duo 24 / Squad 12).</small>
+            <input type="hidden" id="rounds_config" name="rounds_config" value='[{"name":"Round 1","matches":[{"title":"Match 1","start_date":""}]}]'>
         </div>
 
         <div class="form-group">
@@ -47,31 +52,140 @@
             <input type="datetime-local" id="start_date" name="start_date" required>
         </div>
         
-        <div class="form-group">
-            <input type="text" name="room_id" placeholder="Custom Room ID (Optional)">
-        </div>
-
-        <div class="form-group">
-            <input type="text" name="room_pass" placeholder="Custom Room Password (Optional)">
-        </div>
-
         <div class="form-group bracket-builder">
-            <label for="qualifier_rounds" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Qualifier Rounds</label>
-            <input type="text" id="qualifier_rounds" name="qualifier_rounds" value="{{ bracket_context.qualifier_rounds }}" placeholder="Qualifier 1, Qualifier 2, Qualifier 3">
-            <small class="muted">Separate each qualifier name with a comma.</small>
-        </div>
-
-        <div class="form-group">
-            <label for="semifinal_name" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Semi Final Name</label>
-            <input type="text" id="semifinal_name" name="semifinal_name" value="{{ bracket_context.semifinal_name }}" placeholder="Semi Final">
-        </div>
-
-        <div class="form-group">
-            <label for="final_name" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Final Name</label>
-            <input type="text" id="final_name" name="final_name" value="{{ bracket_context.final_name }}" placeholder="Final">
+          <label for="bracket_template" class="muted" style="display:block; margin-bottom: 0.5rem; text-align: left;">Tournament template</label>
+          <select id="bracket_template" name="bracket_template" required>
+            {% for key, template in bracket_templates.items() %}
+                <option value="{{ key }}" {% if key == bracket_context.selected_template %}selected{% endif %}>{{ template.name }}</option>
+            {% endfor %}
+          </select>
+            <div id="round-schedule-builder" class="round-schedule-builder"></div>
+          <small class="muted">Set the timing for each predefined match. Match titles are generated automatically.</small>
         </div>
 
         <button type="submit" class="btn btn-full">Publish Tournament</button>
     </form>
 </div>
+
+<script>
+  const modeSelect = document.getElementById('mode');
+  const computedTeamCap = document.getElementById('computed-team-cap');
+  const roundsConfigInput = document.getElementById('rounds_config');
+  const roundScheduleBuilder = document.getElementById('round-schedule-builder');
+  const bracketTemplateSelect = document.getElementById('bracket_template');
+  const bracketTemplates = {{ bracket_templates|tojson }};
+
+  function teamCapForMode(mode) {
+    if (mode === 'solo') return 48;
+    if (mode === 'duo') return 24;
+    if (mode === 'squad') return 12;
+    return 0;
+  }
+
+  function readRoundRows() {
+    const rows = [...roundScheduleBuilder.querySelectorAll('.round-row')];
+    return rows.map((row) => {
+      const name = (row.querySelector('[data-field="name"]').value || '').trim();
+      const matchBlocks = [...row.querySelectorAll('.match-block')];
+      const matches = matchBlocks.map((block) => {
+        const timing = block.querySelector('[data-field="match-start-date"]');
+        return {
+          start_date: (timing.value || '').trim(),
+        };
+      });
+      return { name, matches };
+    }).filter((item) => item.name || item.matches.length);
+  }
+
+  function firstQualifierMatchCount() {
+    const template = bracketTemplates[bracketTemplateSelect.value];
+    if (template && template.rounds && template.rounds.length) {
+      return Math.max(1, Number(template.rounds[0].match_count) || 1);
+    }
+    const rows = readRoundRows();
+    if (!rows.length) return 1;
+    return Math.max(1, rows[0].matches.length || 1);
+  }
+
+  function updateComputedTeamCap() {
+    const cap = teamCapForMode(modeSelect.value || 'solo');
+    computedTeamCap.textContent = cap * firstQualifierMatchCount();
+  }
+
+  function buildRoundRow(name = '', matches = []) {
+    const row = document.createElement('div');
+    row.className = 'round-row';
+    row.style.display = 'grid';
+    row.style.gridTemplateColumns = '1fr 1fr';
+    row.style.gap = '0.5rem';
+    row.style.marginBottom = '0.75rem';
+
+    const matchList = Array.isArray(matches) ? matches : [];
+    const matchFields = matchList.map((match, index) => `
+      <div class="match-block" style="display:grid; gap:0.5rem; margin-top:0.5rem;">
+        <span class="muted">Match ${index + 1}</span>
+        <input type="datetime-local" value="${match.start_date || ''}" aria-label="Match timing" data-field="match-start-date">
+      </div>
+    `).join('');
+
+    row.innerHTML = `
+      <strong>${name}</strong>
+      <div class="match-fields" style="display:grid; gap:0.5rem;">${matchFields}</div>
+    `;
+    return row;
+  }
+
+  function syncRoundConfigInput() {
+    const rows = readRoundRows();
+    const payload = rows.length ? rows.map((item) => ({
+      name: item.name,
+      matches: item.matches
+    })) : [];
+    roundsConfigInput.value = JSON.stringify(payload);
+  }
+
+  function renderTemplate() {
+    roundScheduleBuilder.innerHTML = '';
+    const template = bracketTemplates[bracketTemplateSelect.value];
+    (template?.rounds || []).forEach((round) => {
+      addRoundRow(round.title, Array.from({ length: round.match_count }, () => ({ start_date: '' })));
+    });
+    syncRoundConfigInput();
+    updateComputedTeamCap();
+  }
+
+  function addRoundRow(name = '', matches = []) {
+    roundScheduleBuilder.appendChild(buildRoundRow(name, matches));
+  }
+
+  function propagateMatchTiming(input) {
+    const matchBlocks = [...input.closest('.match-fields').querySelectorAll('[data-field="match-start-date"]')];
+    const inputIndex = matchBlocks.indexOf(input);
+    for (let index = inputIndex + 1; index < matchBlocks.length; index += 1) {
+      const nextInput = matchBlocks[index];
+      if (nextInput.value && nextInput.dataset.inherited !== 'true') break;
+      nextInput.value = input.value;
+      nextInput.dataset.inherited = 'true';
+    }
+  }
+
+  bracketTemplateSelect.addEventListener('change', () => {
+    renderTemplate();
+    updateComputedTeamCap();
+  });
+  modeSelect.addEventListener('change', updateComputedTeamCap);
+  roundScheduleBuilder.addEventListener('input', (event) => {
+    if (event.target.matches('[data-field="match-start-date"]')) {
+      event.target.dataset.inherited = 'false';
+      propagateMatchTiming(event.target);
+    }
+  });
+  roundScheduleBuilder.addEventListener('input', () => {
+    syncRoundConfigInput();
+    updateComputedTeamCap();
+  });
+
+  renderTemplate();
+  updateComputedTeamCap();
+</script>
 {% endblock %}

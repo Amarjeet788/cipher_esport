@@ -24,7 +24,7 @@
                 {% for stage in roadmap %}
                 <div class="roadmap-stage roadmap-{{ stage.state }}">
                     <div class="roadmap-marker">{% if stage.state == 'complete' %}&#10003;{% else %}{{ loop.index }}{% endif %}</div>
-                    <div class="roadmap-copy"><strong>{{ stage.label }}</strong><span>{{ stage.description }}</span>{% if stage.key == 'live' and not stage.available %}<small>Room details pending</small>{% endif %}</div>
+                    <div class="roadmap-copy"><strong>{{ stage.label }}</strong><span>{{ stage.description }}</span></div>
                 </div>
                 {% endfor %}
             </div>
@@ -47,22 +47,33 @@
         </section>
         {% endif %}
 
-        <!-- Room Details Section -->
-        <div class="card room-details-card">
-            <div class="section-heading"><div><span class="eyebrow">Live access</span><h3>Game room</h3></div><span class="room-icon">KEY</span></div>
-            <div id="room-status-box" data-start-date="{{ tournament.start_date }}" data-has-room="{% if tournament.room_id and tournament.room_pass %}true{% else %}false{% endif %}">
-                <p id="room-timer-message" class="room-message"></p>
-                <p id="room-countdown" class="room-countdown"></p>
-                {% if tournament.room_id and tournament.room_pass %}<div class="room-credentials"><div><span>Room ID</span><strong>{{ tournament.room_id }}</strong></div><div><span>Password</span><strong>{{ tournament.room_pass }}</strong></div></div>{% endif %}
+        {% if final_rewards %}
+        <section class="bracket-card" aria-label="Final round rewards">
+            <div class="section-heading">
+                <div><span class="eyebrow">Final round</span><h3>Rewards</h3></div>
             </div>
-        </div>
+            <div class="table-scroll">
+                <table class="registered-table">
+                    <thead><tr><th>Rank</th><th>Coins</th></tr></thead>
+                    <tbody>
+                        {% for rank, coins in final_rewards|dictsort %}
+                        <tr><td>#{{ rank }}</td><td>{{ coins|int }} coins</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
 
-        {% if session.get('user_id') and tournament_phase == 'upcoming' and not user_registered %}
-            <a href="/register-team/{{ tournament.id }}" class="btn">Register Team</a>
-        {% elif session.get('user_id') and tournament_phase != 'upcoming' %}
+        {% if tournament_phase == 'upcoming' and not user_registered %}
+            <a href="/register-team/{{ tournament.id }}" class="btn">{% if tournament.mode == 'solo' %}Register for Tournament{% else %}Register Team{% endif %}</a>
+        {% elif tournament_phase != 'upcoming' and user_registered %}
             <p class="muted">You are already registered for this tournament, and registration is now closed for this {{ tournament_phase }} tournament.</p>
-        {% else %}
-            <a href="/login" class="btn">Login to Register</a>
+        {% elif tournament_phase != 'upcoming' %}
+            <p class="muted">Registration is now closed for this {{ tournament_phase }} tournament.</p>
+        {% endif %}
+        {% if user_registered and current_match %}
+            <a href="{{ url_for('match_details', match_id=current_match.id) }}" class="btn">View Current Round Match</a>
         {% endif %}
     </div>
 
@@ -72,7 +83,7 @@
             <button class="tab-button" type="button" data-tab-target="tournament-results">Results <span>{{ results|length }}</span></button>
         </div>
         <div id="tournament-registrations" class="tab-panel is-active" role="tabpanel">
-            <div class="card-header"><h2>Registered Teams</h2></div>
+            <div class="card-header"><h2>Registered Teams:</h2></div>
             <div class="card-body"><div class="table-scroll"><table class="registered-table"><thead><tr><th>Slot</th><th>Team name</th></tr></thead><tbody>{% for team in registered_teams %}<tr><td>{{ loop.index }}</td><td>{{ team.team_name }}</td></tr>{% else %}<tr><td colspan="2" class="muted">No teams registered yet.</td></tr>{% endfor %}</tbody></table></div></div>
         </div>
         <div id="tournament-results" class="tab-panel" role="tabpanel" hidden>

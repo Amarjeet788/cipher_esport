@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 
-{% block title %}Register Team{% endblock %}
+{% block title %}Register for Tournament{% endblock %}
 
 {% block content %}
 <div class="form-container">
-    <h2>Register Team for Tournament</h2>
+    <h2>Register for Tournament</h2>
     {% if error_message %}
     <div class="form-alert" role="alert" aria-live="polite">
         <span aria-hidden="true">⚠</span>
@@ -13,12 +13,21 @@
     {% endif %}
     <form action="/register-team/{{ tournament_id }}" method="POST">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-        <label for="team_id">Select Team:</label>
-        <select name="team_id" id="team_id" required>
-            {% for team in teams %}
-                <option value="{{ team.id }}">{{ team.team_name }}</option>
+        <label for="match_id">Choose first-round match:</label>
+        <select name="match_id" id="match_id" required>
+            {% for match in first_round_matches %}
+                <option value="{{ match.id }}">{{ match.title }} - {{ match.start_date }}</option>
             {% endfor %}
         </select>
+        {% if mode == 'solo' %}
+        <label for="player_ign">Your IGN:</label>
+        <input type="text" id="player_ign" name="player_ign" value="{{ saved_ign or '' }}" placeholder="Enter your in-game name" required>
+        {% else %}
+        <label for="team_id">Select Team:</label>
+        <select name="team_id" id="team_id" required>
+            {% for team in teams %}<option value="{{ team.id }}">{{ team.team_name }}</option>{% endfor %}
+        </select>
+        {% endif %}
         <button type="submit" class="btn">Confirm Registration</button>
     </form>
     <p class="muted">Need a team first? <a href="/create-team">Create Team</a></p>

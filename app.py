@@ -20,6 +20,16 @@ app.config.from_object(Config)
 app.secret_key = app.config['SECRET_KEY']
 load_dotenv()
 os.makedirs(app.config['RESULT_UPLOAD_FOLDER'], exist_ok=True)
+BRACKET_TEMPLATES_PATH = os.path.join(os.path.dirname(__file__), 'bracket_templates.json')
+
+def load_bracket_templates():
+    """Load the administrator's fixed bracket structures from JSON."""
+    try:
+        with open(BRACKET_TEMPLATES_PATH, encoding='utf-8') as template_file:
+            templates = json.load(template_file)
+    except (OSError, TypeError, ValueError):
+        return {}
+    return templates if isinstance(templates, dict) else {}
 
 oauth = OAuth(app)
 os.environ['AUTHLIB_INSECURE_TRANSPORT'] = 'true'
@@ -325,6 +335,22 @@ def format_datetime_for_input(value):
     return normalized
 
 
+def calculate_tournament_max_teams(mode, qualifier_match_count=1):
+    """Return the tournament capacity based on the first qualifier round size."""
+    per_match_slots = {
+        'solo': 48,
+        'duo': 24,
+        'squad': 12,
+    }.get(mode, 0)
+    if per_match_slots <= 0:
+        return 0
+    try:
+        qualifier_match_count = max(1, int(qualifier_match_count or 1))
+    except (TypeError, ValueError):
+        qualifier_match_count = 1
+    return per_match_slots * qualifier_match_count
+
+
 def default_bracket_plan():
     """Return the default bracket structure shown to admins."""
     return [
@@ -356,9 +382,90 @@ def serialize_bracket_config(plan):
         return json.dumps(default_bracket_plan())
     return json.dumps(plan)
 
+def bracket_plan_from_template(template_key):
+    """Create a scheduled plan from a fixed JSON bracket template."""
+    template = load_bracket_templates().get(template_key)
+    if not isinstance(template, dict):
+        return []
+    plan = []
+    for round_item in template.get('rounds', []):
+        if not isinstance(round_item, dict):
+            continue
+        try:
+            match_count = max(1, int(round_item.get('match_count', 1)))
+        except (TypeError, ValueError):
+            match_count = 1
+        plan.append({
+            'type': round_item.get('type', 'round'),
+            'title': round_item.get('title', 'Round'),
+            'matches': [{'start_date': ''} for _ in range(match_count)],
+            'rewards': round_item.get('rewards', {}),
+            'status': 'upcoming',
+        })
+    return plan
+
 
 def build_bracket_plan(form_data):
     """Build a bracket plan from the admin form inputs."""
+    template_plan = bracket_plan_from_template(form_data.get('bracket_template'))
+    if template_plan:
+        raw_schedule = form_data.get('rounds_config') or ''
+        try:
+            submitted_rounds = json.loads(raw_schedule)
+        except (TypeError, ValueError):
+            submitted_rounds = []
+        if isinstance(submitted_rounds, list):
+            for round_index, round_item in enumerate(template_plan):
+                submitted_item = submitted_rounds[round_index] if round_index < len(submitted_rounds) else {}
+                submitted_matches = submitted_item.get('matches', []) if isinstance(submitted_item, dict) else []
+                if not isinstance(submitted_matches, list):
+                    submitted_matches = []
+                for match_index, match_item in enumerate(round_item['matches']):
+                    if match_index < len(submitted_matches) and isinstance(submitted_matches[match_index], dict):
+                        match_item['start_date'] = submitted_matches[match_index].get('start_date', '')
+        return template_plan
+    raw_schedule = form_data.get('rounds_config') or form_data.get('round_schedule') or ''
+    if raw_schedule:
+        try:
+            parsed_schedule = json.loads(raw_schedule)
+        except (TypeError, ValueError):
+            parsed_schedule = []
+        if isinstance(parsed_schedule, list) and parsed_schedule:
+            normalized_rounds = []
+            for index, item in enumerate(parsed_schedule, start=1):
+                if not isinstance(item, dict):
+                    continue
+                title = (item.get('name') or item.get('title') or f'Round {index}').strip()
+                match_entries = item.get('matches') or item.get('match_count') or []
+                if isinstance(match_entries, list):
+                    normalized_matches = []
+                    for match_index, match_item in enumerate(match_entries, start=1):
+                        if not isinstance(match_item, dict):
+                            continue
+                        normalized_matches.append({
+                            'title': match_item.get('title') or f'Match {match_index}',
+                            'start_date': match_item.get('start_date') or match_item.get('date') or '',
+                        })
+                    if not normalized_matches:
+                        normalized_matches = [{'title': 'Match 1', 'start_date': item.get('start_date') or item.get('date') or ''}]
+                else:
+                    try:
+                        match_count = max(1, int(match_entries or 1))
+                    except (TypeError, ValueError):
+                        match_count = 1
+                    normalized_matches = [
+                        {'title': f'Match {match_number}', 'start_date': item.get('start_date') or item.get('date') or ''}
+                        for match_number in range(1, match_count + 1)
+                    ]
+                normalized_rounds.append({
+                    'type': 'round',
+                    'title': title or f'Round {index}',
+                    'matches': normalized_matches,
+                    'status': 'upcoming',
+                })
+            if normalized_rounds:
+                return normalized_rounds
+
     qualifier_titles = []
     raw_qualifiers = (form_data.get('qualifier_rounds') or '').strip()
     for segment in raw_qualifiers.split(','):
@@ -379,16 +486,131 @@ def build_bracket_plan(form_data):
     return plan
 
 
+def build_tournament_internal_matches(tournament, bracket_plan):
+    """Build the hidden match rows generated from the tournament round schedule."""
+    plan = parse_bracket_config(bracket_plan)
+    created_matches = []
+    tournament_title = (tournament or {}).get('title') or 'Tournament'
+    tournament_game = (tournament or {}).get('game') or 'PUBG'
+    tournament_mode = (tournament or {}).get('mode') or 'solo'
+    tournament_id = (tournament or {}).get('id')
+
+    fallback_start = (tournament or {}).get('start_date') or current_ist().strftime('%Y-%m-%d %H:%M:%S')
+    for round_index, round_item in enumerate(plan, start=1):
+        if round_item.get('type') not in {'round', 'qualifier', 'semifinal', 'final'}:
+            continue
+        round_title = (round_item.get('title') or f'Round {round_index}').strip() or f'Round {round_index}'
+        matches = round_item.get('matches') or []
+        if isinstance(matches, list) and matches:
+            match_entries = matches
+        else:
+            match_count = max(1, int(matches or 1))
+            match_entries = [{'title': f'Match {match_index}', 'start_date': fallback_start} for match_index in range(1, match_count + 1)]
+        for match_index, match_data in enumerate(match_entries, start=1):
+            match_title = (match_data or {}).get('title') or f'Match {match_index}'
+            match_start = (match_data or {}).get('start_date') or fallback_start
+            created_matches.append({
+                'title': f'{tournament_title} - {round_title} - {match_title}',
+                'game': tournament_game,
+                'mode': tournament_mode,
+                'max_participants': calculate_tournament_max_teams(tournament_mode),
+                'start_date': match_start,
+                'status': 'Upcoming',
+                'is_tournament_round': 1,
+                'tournament_id': tournament_id,
+                'tournament_round': round_index,
+                'tournament_match_number': match_index,
+            })
+    return created_matches
+
+
+def sync_tournament_round_matches(connection, tournament_id, title, game, mode, bracket_plan):
+    """Ensure hidden round match rows match the stored tournament schedule."""
+    if not connection or not tournament_id:
+        return
+
+    ensure_column(connection, 'matches', 'is_tournament_round', "is_tournament_round TINYINT(1) NOT NULL DEFAULT 0")
+    ensure_column(connection, 'matches', 'tournament_id', "tournament_id INT DEFAULT NULL")
+    ensure_column(connection, 'matches', 'tournament_round', "tournament_round INT DEFAULT NULL")
+    ensure_column(connection, 'matches', 'tournament_match_number', "tournament_match_number INT DEFAULT NULL")
+
+    cursor = None
+    try:
+        cursor = get_buffered_cursor(connection)
+        cursor.execute(
+            "DELETE FROM matches WHERE tournament_id = %s AND is_tournament_round = 1",
+            (tournament_id,),
+        )
+        tournament_payload = {
+            'id': tournament_id,
+            'title': title,
+            'game': game,
+            'mode': mode,
+            'start_date': None,
+        }
+        for match_row in build_tournament_internal_matches(tournament_payload, bracket_plan):
+            cursor.execute(
+                """
+                    INSERT INTO matches (title, game, mode, max_participants, start_date, status, is_tournament_round, tournament_id, tournament_round, tournament_match_number)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    match_row['title'],
+                    match_row['game'],
+                    match_row['mode'],
+                    match_row['max_participants'],
+                    match_row['start_date'],
+                    match_row['status'],
+                    match_row['is_tournament_round'],
+                    match_row['tournament_id'],
+                    match_row['tournament_round'],
+                    match_row['tournament_match_number'],
+                ),
+            )
+    finally:
+        if cursor:
+            cursor.close()
+
+
 def build_bracket_form_context(bracket_plan=None):
     """Convert a bracket plan into form-friendly values for create/edit template fields."""
     plan = parse_bracket_config(bracket_plan)
+    round_schedule = []
+    for item in plan:
+        if item.get('type') in {'round', 'qualifier', 'semifinal', 'final'} and isinstance(item.get('matches'), list):
+            round_schedule.append({
+                'name': item.get('title', ''),
+                'matches': item.get('matches', 1),
+                'start_date': item.get('start_date', ''),
+            })
     qualifier_titles = [item.get('title', '') for item in plan if item.get('type') == 'qualifier']
     semifinal_title = next((item.get('title', 'Semi Final') for item in plan if item.get('type') == 'semifinal'), 'Semi Final')
     final_title = next((item.get('title', 'Final') for item in plan if item.get('type') == 'final'), 'Final')
+    selected_template = 'template_1'
+    for template_key, template in load_bracket_templates().items():
+        template_rounds = template.get('rounds', []) if isinstance(template, dict) else []
+        if len(template_rounds) != len(round_schedule):
+            continue
+        if all(
+            current.get('name') == expected.get('title')
+            and len(current.get('matches', [])) == expected.get('match_count')
+            for current, expected in zip(round_schedule, template_rounds)
+        ):
+            selected_template = template_key
+            break
     return {
         'qualifier_rounds': ', '.join(qualifier_titles),
         'semifinal_name': semifinal_title,
         'final_name': final_title,
+        'bracket_templates': load_bracket_templates(),
+        'selected_template': selected_template,
+        'computed_slots': calculate_tournament_max_teams(
+            'solo',
+            next((item.get('match_count', 1) for item in load_bracket_templates().get(selected_template, {}).get('rounds', []) if item.get('type') == 'qualifier'), 1),
+        ),
+        'rounds_config': json.dumps(round_schedule if round_schedule else [
+            {'name': 'Round 1', 'matches': 1, 'start_date': ''},
+        ]),
     }
 
 
@@ -480,7 +702,6 @@ def build_tournament_roadmap(tournament, has_results=False, now=None):
             start_date = None
 
     status = (tournament or {}).get('status', 'Upcoming')
-    has_room = bool((tournament or {}).get('room_id') and (tournament or {}).get('room_pass'))
     check_in_open = bool(start_date and now >= start_date - datetime.timedelta(hours=1))
     if status == 'Finished':
         active_stage = 'results'
@@ -507,9 +728,8 @@ def build_tournament_roadmap(tournament, has_results=False, now=None):
         {
             'key': 'live',
             'label': 'Live event',
-            'description': 'The tournament is running in the game room.',
+            'description': 'The tournament matches are running.',
             'state': 'complete' if active_stage == 'results' else ('active' if active_stage == 'live' else 'upcoming'),
-            'available': has_room
         },
         {
             'key': 'results',
@@ -858,8 +1078,8 @@ def award_coins_to_result_participant(connection, event_type, event_id, particip
         else:
             cursor.execute(
                 "SELECT DISTINCT tr.user_id FROM tournament_registrations tr "
-                "JOIN teams t ON t.id = tr.team_id "
-                "WHERE tr.tournament_id = %s AND LOWER(t.team_name) = LOWER(%s)",
+                "LEFT JOIN teams t ON t.id = tr.team_id "
+                "WHERE tr.tournament_id = %s AND LOWER(COALESCE(t.team_name, tr.player_ign)) = LOWER(%s)",
                 (event_id, participant),
             )
         recipients = safe_fetchall(cursor)
@@ -1001,6 +1221,23 @@ def ensure_team_tables(connection):
             cursor.close()
 
 
+def ensure_tournament_registration_columns(connection):
+    """Add participant and first-round match fields to older tournament databases."""
+    ensure_column(connection, 'tournament_registrations', 'match_id', 'match_id INT DEFAULT NULL')
+    ensure_column(connection, 'tournament_registrations', 'player_ign', 'player_ign VARCHAR(100) DEFAULT NULL')
+    cursor = None
+    try:
+        cursor = get_buffered_cursor(connection)
+        cursor.execute("ALTER TABLE tournament_registrations MODIFY team_id INT DEFAULT NULL")
+        if hasattr(connection, 'commit'):
+            connection.commit()
+    except Error as e:
+        print(f"Could not make tournament team optional: {e}")
+    finally:
+        if cursor:
+            cursor.close()
+
+
 def update_user_ign(connection, user_id, game, ign_value):
     """Persist a user's saved IGN for the matching game."""
     if not user_id or not ign_value:
@@ -1049,9 +1286,9 @@ def result_participants(cursor, finished_matches, finished_tournaments):
         placeholders = ', '.join(['%s'] * len(tournament_ids))
         cursor.execute(
             f"""
-            SELECT DISTINCT tr.tournament_id AS event_id, t.team_name AS participant
+            SELECT DISTINCT tr.tournament_id AS event_id, COALESCE(t.team_name, tr.player_ign) AS participant
             FROM tournament_registrations tr
-            JOIN teams t ON t.id = tr.team_id
+            LEFT JOIN teams t ON t.id = tr.team_id
             WHERE tr.tournament_id IN ({placeholders})
             ORDER BY participant
             """,
@@ -1073,9 +1310,9 @@ def result_participants_for_event(cursor, event_type, event_id):
         )
     elif event_type == 'tournament':
         cursor.execute(
-            "SELECT DISTINCT t.team_name AS participant "
+            "SELECT DISTINCT COALESCE(t.team_name, tr.player_ign) AS participant "
             "FROM tournament_registrations tr "
-            "JOIN teams t ON t.id = tr.team_id "
+            "LEFT JOIN teams t ON t.id = tr.team_id "
             "WHERE tr.tournament_id = %s ORDER BY participant",
             (event_id,),
         )
@@ -1083,6 +1320,161 @@ def result_participants_for_event(cursor, event_type, event_id):
         return []
 
     return [row['participant'] for row in safe_fetchall(cursor)]
+
+
+def tournament_match_rewards(cursor, match):
+    """Return the configured rank-to-coins table for a tournament match."""
+    if not match or not match.get('tournament_id'):
+        return {}
+    cursor.execute(
+        "SELECT bracket_config FROM tournaments WHERE id = %s",
+        (match['tournament_id'],),
+    )
+    tournament = safe_fetchone(cursor) or {}
+    plan = parse_bracket_config(tournament.get('bracket_config'))
+    round_number = int(match.get('tournament_round') or 0)
+    if round_number < 1 or round_number > len(plan):
+        return {}
+    rewards = plan[round_number - 1].get('rewards', {})
+    if not isinstance(rewards, dict):
+        return {}
+    return {int(rank): float(coins) for rank, coins in rewards.items() if str(rank).isdigit()}
+    
+def final_rewards_for_plan(plan):
+    """Resolve final rewards from saved bracket data or its current JSON template."""
+    if not plan:
+        return {}
+    configured_rewards = plan[-1].get('rewards', {})
+    if not isinstance(configured_rewards, dict) or not configured_rewards:
+        configured_rewards = {}
+        for template in load_bracket_templates().values():
+            template_rounds = template.get('rounds', []) if isinstance(template, dict) else []
+            if len(template_rounds) != len(plan):
+                continue
+            if all(
+                saved.get('title') == template_round.get('title')
+                for saved, template_round in zip(plan, template_rounds)
+            ):
+                configured_rewards = template_rounds[-1].get('rewards', {})
+                break
+    if not isinstance(configured_rewards, dict):
+        return {}
+    return {
+        int(rank): float(coins)
+        for rank, coins in configured_rewards.items()
+        if str(rank).isdigit()
+    }
+
+
+def tournament_qualification_message(cursor, match):
+    """Return the qualification notice for a non-final tournament round."""
+    if not match:
+        return None
+    tournament_id = match.get('tournament_id')
+    if tournament_id:
+        cursor.execute(
+            "SELECT bracket_config, mode FROM tournaments WHERE id = %s",
+            (tournament_id,),
+        )
+    else:
+        cursor.execute(
+            "SELECT id, bracket_config, mode FROM tournaments "
+            "WHERE %s LIKE CONCAT(title, ' - %%') LIMIT 1",
+            (match.get('title') or '',),
+        )
+    tournament = safe_fetchone(cursor) or {}
+    if not tournament:
+        return None
+    plan = parse_bracket_config(tournament.get('bracket_config'))
+    round_number = int(match.get('tournament_round') or 0)
+    if round_number < 1:
+        match_title = match.get('title') or ''
+        for index, round_item in enumerate(plan, start=1):
+            if f" - {round_item.get('title', '')} - " in match_title:
+                round_number = index
+                break
+    if round_number < 1 or round_number >= len(plan):
+        return None
+    qualified_players = (load_bracket_templates().get('template_1', {}).get('qualified_players', {}) or {})
+    for template in load_bracket_templates().values():
+        if isinstance(template, dict) and len(template.get('rounds', [])) == len(plan):
+            qualified_players = template.get('qualified_players', {}) or {}
+            break
+    qualified_count = qualified_players.get(tournament.get('mode', 'solo'))
+    if not qualified_count:
+        return None
+    unit = 'player' if tournament.get('mode') == 'solo' else 'team'
+    plural = 'player' if int(qualified_count) == 1 else f'{unit}s'
+    return f'Top {qualified_count} {plural} will qualify for the next round.'
+
+
+def advance_tournament_round(connection, match_id):
+    """Move qualified participants from a completed generated match round forward."""
+    cursor = None
+    try:
+        cursor = get_buffered_cursor(connection, dictionary=True)
+        cursor.execute(
+            "SELECT id, tournament_id, tournament_round, mode FROM matches "
+            "WHERE id = %s AND is_tournament_round = 1",
+            (match_id,),
+        )
+        current_match = safe_fetchone(cursor)
+        if not current_match or not current_match.get('tournament_id'):
+            return
+        tournament_id = current_match['tournament_id']
+        round_number = int(current_match.get('tournament_round') or 0)
+        if round_number < 1:
+            return
+        cursor.execute(
+            "SELECT id, tournament_round FROM matches WHERE tournament_id = %s "
+            "AND is_tournament_round = 1 ORDER BY tournament_round, tournament_match_number, id",
+            (tournament_id,),
+        )
+        all_matches = safe_fetchall(cursor)
+        current_round_matches = [row for row in all_matches if int(row.get('tournament_round') or 0) == round_number]
+        next_round_matches = [row for row in all_matches if int(row.get('tournament_round') or 0) == round_number + 1]
+        if not next_round_matches:
+            return
+        placeholders = ', '.join(['%s'] * len(current_round_matches))
+        current_ids = [row['id'] for row in current_round_matches]
+        cursor.execute(
+            f"SELECT event_id FROM event_results WHERE event_type = 'match' AND event_id IN ({placeholders}) GROUP BY event_id",
+            tuple(current_ids),
+        )
+        if len(safe_fetchall(cursor)) != len(current_ids):
+            return
+        cursor.execute("SELECT bracket_config, mode FROM tournaments WHERE id = %s", (tournament_id,))
+        tournament = safe_fetchone(cursor) or {}
+        plan = parse_bracket_config(tournament.get('bracket_config'))
+        template = next((value for value in load_bracket_templates().values() if isinstance(value, dict) and len(value.get('rounds', [])) == len(plan)), {})
+        qualified_count = (template.get('qualified_players', {}) or {}).get(tournament.get('mode', 'solo'), 1)
+        cursor.execute(
+            f"SELECT participant, rank_position FROM event_results WHERE event_type = 'match' AND event_id IN ({placeholders}) ORDER BY rank_position ASC, id ASC LIMIT %s",
+            tuple(current_ids) + (int(qualified_count),),
+        )
+        results = safe_fetchall(cursor)
+        for index, result in enumerate(results):
+            cursor.execute(
+                "SELECT user_id, team_id, team_name, player_ign, mode FROM match_registrations "
+                "WHERE match_id IN (" + placeholders + ") AND "
+                "(LOWER(player_ign) = LOWER(%s) OR LOWER(team_name) = LOWER(%s)) LIMIT 1",
+                tuple(current_ids) + (result['participant'], result['participant']),
+            )
+            registration = safe_fetchone(cursor)
+            if not registration:
+                continue
+            target_match = next_round_matches[index % len(next_round_matches)]['id']
+            cursor.execute(
+                "INSERT IGNORE INTO match_registrations "
+                "(match_id, mode, team_name, player_ign, player_slot, user_id, team_id) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (target_match, registration['mode'], registration.get('team_name'), registration.get('player_ign'), index + 1, registration['user_id'], registration.get('team_id')),
+            )
+    except Error as e:
+        print(f"Could not advance tournament round: {e}")
+    finally:
+        if cursor:
+            cursor.close()
 
 
 @app.route('/admin/results/participants', methods=['GET'])
@@ -1439,8 +1831,11 @@ def upload_result():
             score = str(total_points)
 
             event_table = 'matches' if event_type == 'match' else 'tournaments'
+            event_columns = 'id, start_date, status'
+            if event_type == 'match':
+                event_columns += ', tournament_id, tournament_round'
             cursor.execute(
-                f"SELECT id, start_date, status FROM {event_table} WHERE id = %s",
+                f"SELECT {event_columns} FROM {event_table} WHERE id = %s",
                 (event_id,)
             )
             event = safe_fetchone(cursor)
@@ -1448,6 +1843,10 @@ def upload_result():
                 return render_template('admin_results.html', error_message='Event not found.'), 404
             if event_phase(event) != 'finished':
                 return render_template('admin_results.html', error_message='Results can only be uploaded for finished events.'), 400
+
+            configured_rewards = tournament_match_rewards(cursor, event) if event_type == 'match' else {}
+            if event_type == 'match' and event.get('tournament_id'):
+                coin_reward = configured_rewards.get(rank_position, 0)
 
             if not bulk_results_requested:
                 cursor.execute(
@@ -1500,6 +1899,8 @@ def upload_result():
             coin_reward_val = float(row['coin_reward']) if row['coin_reward'] is not None else 0.0
             if coin_reward_val > 0:
                 award_coins_to_result_participant(connection, row['event_type'], row['event_id'], row['participant'], coin_reward_val)
+            if row['event_type'] == 'match':
+                advance_tournament_round(connection, row['event_id'])
 
         cursor.close()
         connection.commit()
@@ -1568,12 +1969,16 @@ def create_tournament():
         title = request.form.get('title')
         game = request.form.get('game')
         mode = request.form.get('mode', 'solo').strip() or 'solo'
-        max_teams = request.form.get('max_teams') or 0
+        round_schedule = build_bracket_plan(request.form)
+        qualifier_match_count = 1
+        if round_schedule:
+            for item in round_schedule:
+                if item.get('type') in {'round', 'qualifier'}:
+                    matches = item.get('matches') or []
+                    qualifier_match_count = max(1, len(matches) if isinstance(matches, list) else int(matches or 1))
+                    break
+        max_teams = calculate_tournament_max_teams(mode, qualifier_match_count)
         start_date = request.form.get('start_date')
-        
-        room_id = request.form.get('room_id', '').strip() or None
-        room_pass = request.form.get('room_pass', '').strip() or None
-        room_pass = encrypt_room_password(room_pass)
 
         connection = get_db_connection()
         if connection:
@@ -1584,10 +1989,19 @@ def create_tournament():
                 bracket_plan = build_bracket_plan(request.form)
                 cursor = get_buffered_cursor(connection)
                 sql = """
-                    INSERT INTO tournaments (title, game, mode, max_teams, start_date, room_id, room_pass, status, bracket_config)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, 'Upcoming', %s)
+                    INSERT INTO tournaments (title, game, mode, max_teams, start_date, status, bracket_config)
+                    VALUES (%s, %s, %s, %s, %s, 'Upcoming', %s)
                 """
-                cursor.execute(sql, (title, game, mode, max_teams, start_date, room_id, room_pass, serialize_bracket_config(bracket_plan)))
+                cursor.execute(sql, (title, game, mode, max_teams, start_date, serialize_bracket_config(bracket_plan)))
+                tournament_id = cursor.lastrowid
+                sync_tournament_round_matches(
+                    connection,
+                    tournament_id,
+                    title,
+                    game,
+                    mode,
+                    serialize_bracket_config(bracket_plan),
+                )
                 connection.commit()
                 return redirect(url_for('tournaments'))
             except Error as e:
@@ -1598,7 +2012,7 @@ def create_tournament():
                     cursor.close()
                 connection.close()
 
-    return render_template('create_tournament.html', error_message=error_message, bracket_context=build_bracket_form_context())
+    return render_template('create_tournament.html', error_message=error_message, bracket_context=build_bracket_form_context(), bracket_templates=load_bracket_templates())
 
 @app.route('/admin/edit-tournament/<int:tournament_id>', methods=['GET', 'POST'])
 @login_required
@@ -1615,13 +2029,17 @@ def edit_tournament(tournament_id):
         title = request.form.get('title')
         game = request.form.get('game')
         mode = request.form.get('mode', 'solo').strip() or 'solo'
-        max_teams = request.form.get('max_teams') or 0
+        round_schedule = build_bracket_plan(request.form)
+        qualifier_match_count = 1
+        if round_schedule:
+            for item in round_schedule:
+                if item.get('type') in {'round', 'qualifier'}:
+                    matches = item.get('matches') or []
+                    qualifier_match_count = max(1, len(matches) if isinstance(matches, list) else int(matches or 1))
+                    break
+        max_teams = calculate_tournament_max_teams(mode, qualifier_match_count)
         start_date = request.form.get('start_date')
         status = request.form.get('status')
-        
-        room_id = request.form.get('room_id', '').strip() or None
-        room_pass = request.form.get('room_pass', '').strip() or None
-        room_pass = encrypt_room_password(room_pass)
 
         try:
             cursor = get_buffered_cursor(connection, dictionary=True)
@@ -1630,8 +2048,6 @@ def edit_tournament(tournament_id):
             if event_phase(current) == 'ongoing':
                 cursor.close()
                 cursor = get_buffered_cursor(connection)
-                cursor.execute("UPDATE tournaments SET room_id = %s, room_pass = %s WHERE id = %s", (room_id, room_pass, tournament_id))
-                connection.commit()
                 return redirect(url_for('tournament_details', tournament_id=tournament_id))
             if event_phase(current) == 'finished':
                 error_message = "This tournament is finished. Upload results instead of editing event details."
@@ -1644,10 +2060,18 @@ def edit_tournament(tournament_id):
                 sql = """
                     UPDATE tournaments 
                     SET title = %s, game = %s, mode = %s, max_teams = %s, 
-                        start_date = %s, room_id = %s, room_pass = %s, status = %s, bracket_config = %s
+                        start_date = %s, status = %s, bracket_config = %s
                     WHERE id = %s
                 """
-                cursor.execute(sql, (title, game, mode, max_teams, start_date, room_id, room_pass, status, serialize_bracket_config(bracket_plan), tournament_id))
+                cursor.execute(sql, (title, game, mode, max_teams, start_date, status, serialize_bracket_config(bracket_plan), tournament_id))
+                sync_tournament_round_matches(
+                    connection,
+                    tournament_id,
+                    title,
+                    game,
+                    mode,
+                    serialize_bracket_config(bracket_plan),
+                )
                 connection.commit()
                 return redirect(url_for('tournament_details', tournament_id=tournament_id))
         except Error as e:
@@ -1665,10 +2089,8 @@ def edit_tournament(tournament_id):
             'max_teams': request.form.get('max_teams', ''),
             'start_date': request.form.get('start_date', ''),
             'status': request.form.get('status', 'Upcoming'),
-            'room_id': request.form.get('room_id', ''),
-            'room_pass': request.form.get('room_pass', ''),
         }
-        return render_template('edit_tournament.html', tournament=tournament, error_message=error_message, bracket_context=build_bracket_form_context())
+        return render_template('edit_tournament.html', tournament=tournament, error_message=error_message, bracket_context=build_bracket_form_context(), bracket_templates=load_bracket_templates())
 
     # GET logic (Read)
     try:
@@ -1679,13 +2101,11 @@ def edit_tournament(tournament_id):
         if not tournament:
             return render_template('edit_tournament.html', tournament={'id': tournament_id}, error_message='Tournament not found'), 404
 
-        decrypt_event_credentials(tournament)
-
         if tournament.get('start_date'):
             tournament['start_date'] = format_datetime_for_input(tournament['start_date'])
         tournament['bracket_plan'] = parse_bracket_config(tournament.get('bracket_config'))
 
-        return render_template('edit_tournament.html', tournament=tournament, bracket_context=build_bracket_form_context(tournament.get('bracket_config')))
+        return render_template('edit_tournament.html', tournament=tournament, bracket_context=build_bracket_form_context(tournament.get('bracket_config')), bracket_templates=load_bracket_templates())
     except Error as e:
         print(f"Database Error: {e}")
         return render_template('edit_tournament.html', tournament={'id': tournament_id}, error_message='Error loading tournament details'), 500
@@ -2195,7 +2615,7 @@ def matches():
         cursor = get_buffered_cursor(connection, dictionary=True)
         cursor.execute(
             "SELECT id, title, game, mode, max_participants, start_date, status, room_id, room_pass "
-            f"FROM matches ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
+            f"FROM matches WHERE is_tournament_round IS NULL OR is_tournament_round = 0 ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
         )
         all_matches = safe_fetchall(cursor)
 
@@ -2275,6 +2695,7 @@ def match_details(match_id):
     match = None
     registered_entries = []
     results = []
+    reward_table = {}
     user_registered = False
     is_authenticated = 'user_id' in session
 
@@ -2285,6 +2706,10 @@ def match_details(match_id):
     try:
         ensure_registration_user_column(connection, 'match_registrations')
         ensure_column(connection, 'match_registrations', 'team_id', 'team_id INT DEFAULT NULL')
+        ensure_column(connection, 'matches', 'is_tournament_round', 'is_tournament_round TINYINT(1) NOT NULL DEFAULT 0')
+        ensure_column(connection, 'matches', 'tournament_id', 'tournament_id INT DEFAULT NULL')
+        ensure_column(connection, 'matches', 'tournament_round', 'tournament_round INT DEFAULT NULL')
+        ensure_column(connection, 'matches', 'tournament_match_number', 'tournament_match_number INT DEFAULT NULL')
         ensure_user_ign_columns(connection)
         ensure_team_tables(connection)
         # During tests prefer the DB-provided status values from fake cursors.
@@ -2304,6 +2729,8 @@ def match_details(match_id):
             match['phase'] = (match.get('status') or 'Upcoming').lower()
         match_phase = match['phase']
         mode = match.get('mode', 'solo')
+        reward_table = tournament_match_rewards(cursor, match)
+        qualification_message = tournament_qualification_message(cursor, match)
 
         if request.method == 'POST':
             def render_match_error(message, status_code=400):
@@ -2569,6 +2996,8 @@ def match_details(match_id):
         results=results,
         match_phase=match_phase,
         match_screenshot=(next((r.get('screenshot_url') for r in results if r.get('screenshot_url')), None) if results else None),
+        reward_table=reward_table,
+        qualification_message=qualification_message,
         is_authenticated=is_authenticated
     )
 
@@ -2584,15 +3013,26 @@ def register_team_for_tournament(tournament_id):
     error_message = None
     try:
         ensure_registration_user_column(connection, 'tournament_registrations')
+        ensure_tournament_registration_columns(connection)
+        ensure_registration_user_column(connection, 'match_registrations')
+        ensure_column(connection, 'matches', 'is_tournament_round', 'is_tournament_round TINYINT(1) NOT NULL DEFAULT 0')
+        ensure_column(connection, 'matches', 'tournament_id', 'tournament_id INT DEFAULT NULL')
         ensure_team_tables(connection)
         cursor = get_buffered_cursor(connection, dictionary=True)
-        cursor.execute("SELECT start_date, status FROM tournaments WHERE id = %s", (tournament_id,))
+        cursor.execute("SELECT id, game, mode, start_date, status, bracket_config FROM tournaments WHERE id = %s", (tournament_id,))
         tournament = safe_fetchone(cursor)
         if not tournament:
             return "Tournament not found", 404
         if event_phase(tournament) != 'upcoming':
             error_message = "Registration is only open more than 15 minutes before the tournament starts."
-            return render_template('register_team_form.html', tournament_id=tournament_id, teams=[], error_message=error_message)
+            return render_template('register_team_form.html', tournament_id=tournament_id, mode=tournament.get('mode', 'solo'), teams=[], first_round_matches=[], error_message=error_message)
+        cursor.execute(
+            "SELECT id, title, start_date FROM matches WHERE tournament_id = %s AND is_tournament_round = 1 ORDER BY id LIMIT %s",
+            (tournament_id, MAX_LIST_ITEMS),
+        )
+        generated_matches = safe_fetchall(cursor)
+        first_round_count = len((parse_bracket_config(tournament.get('bracket_config')) or [{}])[0].get('matches', []))
+        first_round_matches = generated_matches[:first_round_count or len(generated_matches)]
         cursor.execute(f"""
             SELECT DISTINCT t.id, t.team_name
             FROM teams t JOIN team_members tm ON tm.team_id = t.id
@@ -2601,29 +3041,56 @@ def register_team_for_tournament(tournament_id):
         """, (user_id,))
         user_teams = safe_fetchall(cursor)
         
-        # Extract valid team IDs owned by this user
         user_team_ids = [str(team['id']) for team in user_teams]
         
         if request.method == 'POST':
-            team_id = request.form.get('team_id')
+            match_id = request.form.get('match_id', '').strip()
+            if not match_id.isdigit() or int(match_id) not in {int(match['id']) for match in first_round_matches}:
+                error_message = "Choose a valid first-round match."
+            team_id = request.form.get('team_id', '').strip()
+            player_ign = request.form.get('player_ign', '').strip()
             
             cursor.execute(
                 "SELECT id FROM tournament_registrations WHERE tournament_id = %s AND user_id = %s LIMIT 1",
                 (tournament_id, user_id)
             )
-            if safe_fetchone(cursor):
+            if error_message:
+                pass
+            elif safe_fetchone(cursor):
                 error_message = "You have already registered for this tournament."
-            elif team_id not in user_team_ids:
+            elif tournament.get('mode') == 'solo' and not player_ign:
+                error_message = "IGN is required for solo registration."
+            elif tournament.get('mode') != 'solo' and team_id not in user_team_ids:
                 error_message = "Unauthorized access: you are not an accepted member of this team."
             else:
                 try:
-                    cursor.execute(
-                        "INSERT INTO tournament_registrations (tournament_id, team_id, user_id) VALUES (%s, %s, %s)",
-                        (tournament_id, team_id, user_id)
-                    )
+                    if tournament.get('mode') == 'solo':
+                        if not update_user_ign(connection, user_id, tournament.get('game'), player_ign):
+                            raise ValueError("That in-game name is already in use for this game.")
+                        cursor.execute(
+                            "INSERT INTO tournament_registrations (tournament_id, match_id, team_id, player_ign, user_id) VALUES (%s, %s, NULL, %s, %s)",
+                            (tournament_id, int(match_id), player_ign, user_id),
+                        )
+                        cursor.execute(
+                            "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot, user_id, team_id) VALUES (%s, %s, NULL, %s, 1, %s, NULL)",
+                            (int(match_id), tournament.get('mode'), player_ign, user_id),
+                        )
+                    else:
+                        cursor.execute("SELECT team_name FROM teams WHERE id = %s", (int(team_id),))
+                        team = safe_fetchone(cursor) or {}
+                        cursor.execute(
+                            "INSERT INTO tournament_registrations (tournament_id, match_id, team_id, player_ign, user_id) VALUES (%s, %s, %s, NULL, %s)",
+                            (tournament_id, int(match_id), int(team_id), user_id),
+                        )
+                        cursor.execute(
+                            "INSERT INTO match_registrations (match_id, mode, team_name, player_ign, player_slot, user_id, team_id) VALUES (%s, %s, %s, %s, 1, %s, %s)",
+                            (int(match_id), tournament.get('mode'), team.get('team_name'), team.get('team_name'), user_id, int(team_id)),
+                        )
                     if hasattr(connection, 'commit'):
                         connection.commit()
                     return redirect(url_for('tournament_details', tournament_id=tournament_id))
+                except ValueError as e:
+                    error_message = str(e)
                 except Error as e:
                     print(f"Error registering team: {e}")
                     error_message = "Registration failed. Team might already be registered."
@@ -2636,7 +3103,7 @@ def register_team_for_tournament(tournament_id):
         connection.close()
         
     status_code = 400 if error_message else 200
-    return render_template('register_team_form.html', tournament_id=tournament_id, teams=user_teams, error_message=error_message), status_code
+    return render_template('register_team_form.html', tournament_id=tournament_id, mode=tournament.get('mode', 'solo'), teams=user_teams, first_round_matches=first_round_matches, saved_ign=None, error_message=error_message), status_code
 
 @app.route('/profile', methods=['GET', 'POST'])
 @login_required
@@ -3065,15 +3532,21 @@ def tournament_details(tournament_id):
     tournament = None
     registered_teams = []
     user_registered = False
+    current_match = None
     results = []
+    final_rewards = {}
     
     if connection:
         cursor = None
         try:
             cursor = get_buffered_cursor(connection, dictionary=True)
+            ensure_tournament_registration_columns(connection)
+            ensure_column(connection, 'matches', 'is_tournament_round', 'is_tournament_round TINYINT(1) NOT NULL DEFAULT 0')
+            ensure_column(connection, 'matches', 'tournament_id', 'tournament_id INT DEFAULT NULL')
+            ensure_column(connection, 'matches', 'tournament_round', 'tournament_round INT DEFAULT NULL')
+            ensure_column(connection, 'matches', 'tournament_match_number', 'tournament_match_number INT DEFAULT NULL')
             cursor.execute("SELECT * FROM tournaments WHERE id = %s", (tournament_id,))
             tournament = safe_fetchone(cursor)
-            decrypt_event_credentials(tournament)
             
             if tournament:
                 ensure_results_table(connection)
@@ -3083,22 +3556,40 @@ def tournament_details(tournament_id):
                 )
                 results = safe_fetchall(cursor)
                 cursor.execute(f"""
-                    SELECT t.team_name FROM teams t
-                    JOIN tournament_registrations tr ON t.id = tr.team_id
+                    SELECT t.team_name, tr.player_ign FROM tournament_registrations tr
+                    LEFT JOIN teams t ON t.id = tr.team_id
                     WHERE tr.tournament_id = %s
                     LIMIT {MAX_DETAIL_ITEMS}
                 """, (tournament_id,))
                 registered_teams = safe_fetchall(cursor)
+                for registration in registered_teams:
+                    if not registration.get('team_name'):
+                        registration['team_name'] = registration.get('player_ign') or 'Solo player'
 
                 if session.get('user_id'):
                     cursor.execute(
-                        "SELECT id FROM tournament_registrations WHERE tournament_id = %s AND user_id = %s LIMIT 1",
-                        (tournament_id, session['user_id'])
+                        "SELECT tr.id FROM tournament_registrations tr "
+                        "WHERE tr.tournament_id = %s AND tr.user_id = %s "
+                        "UNION ALL "
+                        "SELECT mr.id FROM match_registrations mr "
+                        "JOIN matches m ON m.id = mr.match_id "
+                        "WHERE m.tournament_id = %s AND m.is_tournament_round = 1 AND mr.user_id = %s "
+                        "LIMIT 1",
+                        (tournament_id, session['user_id'], tournament_id, session['user_id'])
                     )
                     user_registered = safe_fetchone(cursor) is not None
                     tournament['_registered_for_user'] = user_registered
-                    if not can_view_room_credentials(tournament, session.get('user_id')):
-                        public_event(tournament)
+                    if user_registered:
+                        cursor.execute(
+                            "SELECT m.id, m.title, m.start_date, m.status, m.tournament_round "
+                            "FROM match_registrations mr "
+                            "JOIN matches m ON m.id = mr.match_id "
+                            "WHERE m.tournament_id = %s AND mr.user_id = %s "
+                            "ORDER BY CASE m.status WHEN 'Ongoing' THEN 1 WHEN 'Upcoming' THEN 2 ELSE 3 END, "
+                            "m.tournament_round DESC, m.tournament_match_number ASC, m.id DESC LIMIT 1",
+                            (tournament_id, session['user_id']),
+                        )
+                        current_match = safe_fetchone(cursor)
         finally:
             if cursor:
                 cursor.close()
@@ -3108,6 +3599,8 @@ def tournament_details(tournament_id):
         return "Tournament not found", 404
 
     tournament['bracket_plan'] = parse_bracket_config(tournament.get('bracket_config'))
+    configured_rewards = tournament['bracket_plan'][-1].get('rewards', {}) if tournament['bracket_plan'] else {}
+    final_rewards = final_rewards_for_plan(tournament['bracket_plan'])
     roadmap = build_tournament_roadmap(tournament, has_results=bool(results), now=current_ist())
     return render_template(
         'tournament.html',
@@ -3116,6 +3609,8 @@ def tournament_details(tournament_id):
         user_registered=user_registered,
         registered_count=len(registered_teams),
         results=results,
+        current_match=current_match,
+        final_rewards=final_rewards,
         roadmap=roadmap,
         tournament_phase=event_phase(tournament)
     )

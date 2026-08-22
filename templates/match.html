@@ -119,6 +119,12 @@
     </div>
     {% endif %}
 
+    {% if qualification_message %}
+    <div class="card tournament-card">
+        <div class="card-body"><strong>{{ qualification_message }}</strong></div>
+    </div>
+    {% endif %}
+
     <div class="card tournament-card results-shell">
         <div class="tab-list" role="tablist" aria-label="Match information">
             <button class="tab-button is-active" type="button" data-tab-target="match-registrations">Registered Entries <span>{{ registered_count|default(0) }}</span></button>
@@ -200,6 +206,7 @@
             </div>
         </div>
     </div>
+    {% if reward_table or not match.tournament_id %}
     <div class="card tournament-card"> 
         <div>
             <div class="card-body">
@@ -213,20 +220,21 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>Top 1</td>
-                                <td>50 🪙</td>
-                            </tr>
-                            <tr>
-                                <td>Kill Leader</td>
-                                <td>50 🪙</td>
-                            </tr>
+                            {% if reward_table %}
+                            {% for rank, coins in reward_table|dictsort %}
+                            <tr><td>Rank {{ rank }}</td><td>{{ coins|int }} 🪙</td></tr>
+                            {% endfor %}
+                            {% else %}
+                            <tr><td>Top 1</td><td>50 🪙</td></tr>
+                            <tr><td>Kill Leader</td><td>50 🪙</td></tr>
+                            {% endif %}
                         </tbody>
                     </table>
                 </div>
             </div>
         </div>
     </div>
+    {% endif %}
 
     <div class="match-rules">
         <h3>Match Rules</h3>

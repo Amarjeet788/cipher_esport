@@ -1,0 +1,29 @@
+{
+  "template_1": {
+    "name": "Qualifier 1 > Qualifier 2 > Semi Final > Final",
+    "qualified_players": {
+      "solo": 16,
+      "duo": 8,
+      "squad": 4
+    },
+    "rounds": [
+      {"type": "qualifier", "title": "Qualifier 1", "match_count": 64, "rewards": {}},
+      {"type": "qualifier", "title": "Qualifier 2", "match_count": 16, "rewards": {}},
+      {"type": "semifinal", "title": "Semi Final", "match_count": 4, "rewards": {}},
+      {"type": "final", "title": "Final", "match_count": 1, "rewards": {"1": 1000, "2": 500, "3": 250}}
+    ]
+  },
+  "template_2": {
+    "name": "Qualifier > Semi Final > Final",
+    "qualified_players": {
+      "solo": 16,
+      "duo": 8,
+      "squad": 4
+    },
+    "rounds": [
+      {"type": "qualifier", "title": "Qualifier", "match_count": 16, "rewards": {}},
+      {"type": "semifinal", "title": "Semi Final", "match_count": 4, "rewards": {}},
+      {"type": "final", "title": "Final", "match_count": 1, "rewards": {"1": 1000, "2": 500, "3": 250}}
+    ]
+  }
+}
