@@ -25,5 +25,17 @@
       {"type": "semifinal", "title": "Semi Final", "match_count": 4, "rewards": {}},
       {"type": "final", "title": "Final", "match_count": 1, "rewards": {"1": 1000, "2": 500, "3": 250}}
     ]
+  },
+  "template_3": {
+    "name": "Semi Final > Final",
+    "qualified_players": {
+      "solo": 16,
+      "duo": 8,
+      "squad": 4
+    },
+    "rounds": [
+      {"type": "semifinal", "title": "Semi Final", "match_count": 4, "rewards": {}},
+      {"type": "final", "title": "Final", "match_count": 1, "rewards": {"1": 1000, "2": 500, "3": 250}}
+    ]
   }
 }
