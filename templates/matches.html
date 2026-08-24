@@ -10,10 +10,15 @@
         <div class="page-meta"><span>Page {{ upcoming_page }}</span></div>
     </div>
 
+    <div class="event-search-row">
+        <label class="sr-only" for="matchSearch">Search matches</label>
+        <input id="matchSearch" type="search" placeholder="Search by title, game, mode, or status" class="search-bar" data-event-search>
+    </div>
+
     <div class="tab-list event-tabs" role="tablist" aria-label="Match phases">
-        <button class="tab-button {% if active_tab == 'matches-upcoming' %}is-active{% endif %}" type="button" data-tab-target="matches-upcoming">Upcoming</button>
-        <button class="tab-button {% if active_tab == 'matches-ongoing' %}is-active{% endif %}" type="button" data-tab-target="matches-ongoing">Ongoing</button>
-        <button class="tab-button {% if active_tab == 'matches-finished' %}is-active{% endif %}" type="button" data-tab-target="matches-finished">Finished</button>
+        <button id="matches-upcoming-tab" class="tab-button {% if active_tab == 'matches-upcoming' %}is-active{% endif %}" type="button" role="tab" aria-selected="{{ 'true' if active_tab == 'matches-upcoming' else 'false' }}" aria-controls="matches-upcoming" data-tab-target="matches-upcoming">Upcoming</button>
+        <button id="matches-ongoing-tab" class="tab-button {% if active_tab == 'matches-ongoing' %}is-active{% endif %}" type="button" role="tab" aria-selected="{{ 'true' if active_tab == 'matches-ongoing' else 'false' }}" aria-controls="matches-ongoing" data-tab-target="matches-ongoing">Ongoing</button>
+        <button id="matches-finished-tab" class="tab-button {% if active_tab == 'matches-finished' %}is-active{% endif %}" type="button" role="tab" aria-selected="{{ 'true' if active_tab == 'matches-finished' else 'false' }}" aria-controls="matches-finished" data-tab-target="matches-finished">Finished</button>
     </div>
     <div id="matches-upcoming" class="tab-panel {% if active_tab == 'matches-upcoming' %}is-active{% endif %}" {% if active_tab != 'matches-upcoming' %}hidden{% endif %} role="tabpanel">
         <div class="tournament-grid">
@@ -38,6 +43,7 @@
             </div>
             {% endfor %}
         </div>
+        <p class="muted search-empty" data-search-empty hidden>No matches match your search.</p>
         {% if upcoming_total_pages and upcoming_total_pages > 1 %}
         <div class="pagination" aria-label="Upcoming match pages">
             {% if upcoming_page > 1 %}
@@ -74,6 +80,7 @@
             </div>
             {% endfor %}
         </div>
+        <p class="muted search-empty" data-search-empty hidden>No matches match your search.</p>
         {% if ongoing_total_pages and ongoing_total_pages > 1 %}
         <div class="pagination" aria-label="Ongoing match pages">
             {% if ongoing_page > 1 %}
@@ -110,6 +117,7 @@
             </div>
             {% endfor %}
         </div>
+        <p class="muted search-empty" data-search-empty hidden>No matches match your search.</p>
         {% if finished_total_pages and finished_total_pages > 1 %}
         <div class="pagination" aria-label="Finished match pages">
             {% if finished_page > 1 %}

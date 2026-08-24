@@ -79,8 +79,8 @@
 
     <div class="card tournament-card results-shell">
         <div class="tab-list" role="tablist" aria-label="Tournament information">
-            <button class="tab-button is-active" type="button" data-tab-target="tournament-registrations">Registered Teams <span>{{ registered_count }}</span></button>
-            <button class="tab-button" type="button" data-tab-target="tournament-results">Results <span>{{ results|length }}</span></button>
+            <button id="tournament-registrations-tab" class="tab-button is-active" type="button" role="tab" aria-selected="true" aria-controls="tournament-registrations" data-tab-target="tournament-registrations">Registered Teams <span>{{ registered_count }}</span></button>
+            <button id="tournament-results-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tournament-results" data-tab-target="tournament-results">Results <span>{{ results|length }}</span></button>
         </div>
         <div id="tournament-registrations" class="tab-panel is-active" role="tabpanel">
             <div class="card-header"><h2>Registered Teams:</h2></div>

@@ -80,7 +80,7 @@
                                 <strong>{{ match.title }}</strong>
                                 <p class="muted">{{ match.game }} • {{ match.mode|title }}</p>
                             </div>
-                            <span class="badge badge-live">{{ match.status }}</span>
+                            <span class="badge badge-{{ match.status|lower }}">{{ match.status }}</span>
                         </a>
                     {% endfor %}
                 {% else %}
@@ -98,12 +98,12 @@
             {% if tournaments %}
                 <div class="dashboard-list">
                     {% for tournament in tournaments %}
-                        <a class="dashboard-list-item" href="/tournaments">
+                        <a class="dashboard-list-item" href="{{ url_for('tournament_details', tournament_id=tournament.id) }}">
                             <div>
                                 <strong>{{ tournament.title }}</strong>
                                 <p class="muted">{{ tournament.game }} • {{ tournament.mode|title }}</p>
                             </div>
-                            <span class="badge badge-live">{{ tournament.status }}</span>
+                            <span class="badge badge-{{ tournament.status|lower }}">{{ tournament.status }}</span>
                         </a>
                     {% endfor %}
                 </div>

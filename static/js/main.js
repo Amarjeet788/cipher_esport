@@ -50,6 +50,10 @@
             if (event.target.closest('a')) closeMenu();
         });
 
+        document.addEventListener('click', function (event) {
+            if (!menu.contains(event.target) && !toggle.contains(event.target)) closeMenu();
+        });
+
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') closeMenu();
         });
@@ -57,21 +61,61 @@
 
     function initTabs() {
         document.querySelectorAll('.tab-button').forEach(function (button) {
-            button.addEventListener('click', function () {
+            function activateTab() {
                 const shell = button.closest('.results-shell') || button.closest('.page-container');
                 if (!shell) return;
-                shell.querySelectorAll('.tab-button').forEach((tab) => tab.classList.remove('is-active'));
+                shell.querySelectorAll('.tab-button').forEach((tab) => {
+                    tab.classList.remove('is-active');
+                    tab.setAttribute('aria-selected', 'false');
+                });
                 shell.querySelectorAll('.tab-panel').forEach((panel) => {
                     panel.classList.remove('is-active');
                     panel.hidden = true;
                 });
                 button.classList.add('is-active');
+                button.setAttribute('aria-selected', 'true');
                 const panel = shell.querySelector(`#${button.dataset.tabTarget}`);
                 if (!panel) return;
+                panel.setAttribute('aria-labelledby', button.id);
                 panel.hidden = false;
                 panel.classList.add('is-active');
+                if (shell.classList.contains('page-container')) {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('tab', button.dataset.tabTarget);
+                    window.history.replaceState({}, '', url);
+                }
+            }
+
+            button.addEventListener('click', activateTab);
+            button.addEventListener('keydown', function (event) {
+                if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                    const tabs = Array.from(button.parentElement.querySelectorAll('[role="tab"]'));
+                    const offset = event.key === 'ArrowRight' ? 1 : -1;
+                    const nextTab = tabs[(tabs.indexOf(button) + offset + tabs.length) % tabs.length];
+                    nextTab.focus();
+                    nextTab.click();
+                }
             });
         });
+    }
+
+    function initTeamPlayers() {
+        const teamSelector = document.querySelector('[data-team-selector]');
+        const playerSelect = document.querySelector('[data-team-players]');
+        if (!teamSelector || !playerSelect) return;
+
+        function filterPlayers() {
+            const teamId = teamSelector.value;
+            Array.from(playerSelect.options).forEach((option) => {
+                const isVisible = teamId !== '' && option.dataset.teamId === teamId;
+                option.hidden = !isVisible;
+                option.selected = false;
+            });
+            playerSelect.disabled = teamId === '';
+        }
+
+        teamSelector.addEventListener('change', filterPlayers);
+        filterPlayers();
     }
 
     function initAdminResultRefresh() {
@@ -138,6 +182,11 @@
             cards.forEach((card) => {
                 card.hidden = query !== '' && !card.dataset.search.toLowerCase().includes(query);
             });
+            document.querySelectorAll('[data-search-empty]').forEach((emptyMessage) => {
+                const panel = emptyMessage.previousElementSibling;
+                const visibleCards = panel ? panel.querySelectorAll('.event-card:not([hidden])').length : 0;
+                emptyMessage.hidden = query === '' || visibleCards > 0;
+            });
         });
     }
 
@@ -164,6 +213,7 @@
     initNavigation();
     initNavIcons();
     initTabs();
+    initTeamPlayers();
     initAdminResultRefresh();
     initEventSearch();
 })();

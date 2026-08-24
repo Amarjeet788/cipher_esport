@@ -64,7 +64,7 @@
                 <div class="registration-field registration-team-field">
                     <span class="registration-field-label">01 / Team</span>
                     <label for="team_id">Choose your team</label>
-                    <select id="team_id" name="team_id" required><option value="">Choose an accepted team</option>{% for team in user_teams %}<option value="{{ team.id }}">{{ team.team_name }}</option>{% endfor %}</select>
+                    <select id="team_id" name="team_id" required data-team-selector><option value="">Choose an accepted team</option>{% for team in user_teams %}<option value="{{ team.id }}">{{ team.team_name }}</option>{% endfor %}</select>
                     <p class="registration-hint">Only teams accepted for this match can be selected.</p>
                 </div>
                 {% endif %}
@@ -73,14 +73,14 @@
                 <div class="registration-field registration-player-field">
                     <span class="registration-field-label">02 / Players</span>
                     <label for="player_ids">Select players</label>
-                    <select id="player_ids" name="player_ids" multiple required>{% for team in user_teams %}{% for player in team_members[team.id] %}<option value="{{ player.user_id }}">{{ player.username }}</option>{% endfor %}{% endfor %}</select>
+                    <select id="player_ids" name="player_ids" multiple required data-team-players>{% for team in user_teams %}{% for player in team_members[team.id] %}<option value="{{ player.user_id }}" data-team-id="{{ team.id }}">{{ player.username }}</option>{% endfor %}{% endfor %}</select>
                     <p class="registration-hint">Choose exactly two players from the selected team.</p>
                 </div>
                 {% elif match.mode == 'squad' %}
                 <div class="registration-field registration-player-field">
                     <span class="registration-field-label">02 / Players</span>
                     <label for="player_ids">Select players</label>
-                    <select id="player_ids" name="player_ids" multiple required>{% for team in user_teams %}{% for player in team_members[team.id] %}<option value="{{ player.user_id }}">{{ player.username }}</option>{% endfor %}{% endfor %}</select>
+                    <select id="player_ids" name="player_ids" multiple required data-team-players>{% for team in user_teams %}{% for player in team_members[team.id] %}<option value="{{ player.user_id }}" data-team-id="{{ team.id }}">{{ player.username }}</option>{% endfor %}{% endfor %}</select>
                     <p class="registration-hint">Choose exactly four players from the selected team.</p>
                 </div>
                 {% endif %}
@@ -127,8 +127,8 @@
 
     <div class="card tournament-card results-shell">
         <div class="tab-list" role="tablist" aria-label="Match information">
-            <button class="tab-button is-active" type="button" data-tab-target="match-registrations">Registered Entries <span>{{ registered_count|default(0) }}</span></button>
-            <button class="tab-button" type="button" data-tab-target="match-results">Results <span>{{ results|length }}</span></button>
+            <button id="match-registrations-tab" class="tab-button is-active" type="button" role="tab" aria-selected="true" aria-controls="match-registrations" data-tab-target="match-registrations">Registered Entries <span>{{ registered_count|default(0) }}</span></button>
+            <button id="match-results-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="match-results" data-tab-target="match-results">Results <span>{{ results|length }}</span></button>
         </div>
         <div id="match-registrations" class="tab-panel is-active" role="tabpanel">
             <div class="card-header"><h3>Registered Entries</h3></div>
