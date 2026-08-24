@@ -2715,6 +2715,7 @@ def match_details(match_id):
         ensure_column(connection, 'matches', 'tournament_id', 'tournament_id INT DEFAULT NULL')
         ensure_column(connection, 'matches', 'tournament_round', 'tournament_round INT DEFAULT NULL')
         ensure_column(connection, 'matches', 'tournament_match_number', 'tournament_match_number INT DEFAULT NULL')
+        ensure_column(connection, 'tournaments', 'bracket_config', 'bracket_config TEXT DEFAULT NULL')
         ensure_user_ign_columns(connection)
         ensure_team_tables(connection)
         # During tests prefer the DB-provided status values from fake cursors.

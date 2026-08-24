@@ -65,7 +65,8 @@ CREATE TABLE IF NOT EXISTS tournaments (
     mode ENUM('solo', 'duo', 'squad') NOT NULL DEFAULT 'solo',
     max_teams INT NOT NULL,
     start_date DATETIME NOT NULL,
-    status ENUM('Upcoming', 'Ongoing', 'Finished') NOT NULL DEFAULT 'Upcoming'
+    status ENUM('Upcoming', 'Ongoing', 'Finished') NOT NULL DEFAULT 'Upcoming',
+    bracket_config TEXT DEFAULT NULL
 );
 
 -- Tournament Registrations Table
