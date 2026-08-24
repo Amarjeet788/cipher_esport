@@ -3,19 +3,39 @@
 {% block title %}{{ match.title }}{% endblock %}
 
 {% block content %}
-<div class="page-container">
-    <div class="page-header">
-        <h1>{{ match.title }}</h1>
+<div class="tournament-container match-page">
+    <div class="tournament-header">
+        <div class="match-title-row">
+            <h1>{{ match.title }}</h1>
+            <span class="badge badge-{{ match.status|lower }}">{{ match.status }}</span>
+        </div>
         <p class="muted">{{ match.mode|title }} match • {{ match.game }}</p>
-    </div>
+        <div class="detail-summary">
+            <div class="detail-stat"><span>Game</span><strong>{{ match.game }}</strong></div>
+            <div class="detail-stat"><span>Mode</span><strong>{{ match.mode|title }}</strong></div>
+            <div class="detail-stat"><span>Entries</span><strong>{{ registered_count|default(0) }} / {{ match.max_participants }}</strong></div>
+            <div class="detail-stat"><span>Starts</span><strong>{{ match.start_date }}</strong></div>
+        </div>
 
-    <div class="card tournament-card detail-summary">
-        <div class="detail-stat"><span>Game</span><strong>{{ match.game }}</strong></div>
-        <div class="detail-stat"><span>Mode</span><strong>{{ match.mode|title }}</strong></div>
-        <div class="detail-stat"><span>Entries</span><strong>{{ registered_count|default(0) }} / {{ match.max_participants }}</strong></div>
-        <div class="detail-stat"><span>Starts</span><strong>{{ match.start_date }}</strong></div>
-        <div class="detail-stat"><span>Status</span><strong>{{ match.status }}</strong></div>
-    </div>
+        <section class="tournament-roadmap match-roadmap" aria-label="Match progress">
+            <div class="roadmap-heading">
+                <div><span class="eyebrow">Match progress</span><h2>What happens next</h2></div>
+            </div>
+            <div class="roadmap-track match-roadmap-track">
+                <div class="roadmap-stage {% if match_phase != 'upcoming' %}roadmap-complete{% elif match_phase == 'upcoming' %}roadmap-active{% endif %}">
+                    <div class="roadmap-marker">{% if match_phase != 'upcoming' %}&#10003;{% else %}1{% endif %}</div>
+                    <div class="roadmap-copy"><strong>Registration</strong><span>Build your entry before the match begins.</span></div>
+                </div>
+                <div class="roadmap-stage {% if match_phase == 'finished' %}roadmap-complete{% elif match_phase == 'ongoing' %}roadmap-active{% endif %}">
+                    <div class="roadmap-marker">{% if match_phase == 'finished' %}&#10003;{% else %}2{% endif %}</div>
+                    <div class="roadmap-copy"><strong>Game room</strong><span>Join the room when access is available.</span></div>
+                </div>
+                <div class="roadmap-stage {% if match_phase == 'finished' %}roadmap-active{% endif %}">
+                    <div class="roadmap-marker">3</div>
+                    <div class="roadmap-copy"><strong>Results</strong><span>Review scores and rewards after the match.</span></div>
+                </div>
+            </div>
+        </section>
 
     <div class="card room-details-card match-details">
         <div class="section-heading"><div><span class="eyebrow">Live access</span><h3>Game room</h3></div><span class="room-icon">KEY</span></div>
@@ -124,6 +144,8 @@
         <div class="card-body"><strong>{{ qualification_message }}</strong></div>
     </div>
     {% endif %}
+
+    </div>
 
     <div class="card tournament-card results-shell">
         <div class="tab-list" role="tablist" aria-label="Match information">
