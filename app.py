@@ -1014,7 +1014,7 @@ def allocate_redeem_voucher(connection, cursor, user_id, selected_label, coins_c
         if not connection or not cursor:
             return None, None, 'Unable to process redemption right now.'
 
-        if hasattr(connection, 'start_transaction'):
+        if hasattr(connection, 'start_transaction') and not getattr(connection, 'in_transaction', False):
             connection.start_transaction()
 
         cursor.execute(
