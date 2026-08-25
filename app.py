@@ -1591,6 +1591,18 @@ def about():
 def privacy_policy():
     return render_template('privacy_policy.html')
 
+@app.route('/robots.txt')
+def robots_txt():
+    return send_from_directory(os.path.dirname(__file__), 'robots.txt', mimetype='text/plain')
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    return send_from_directory(os.path.dirname(__file__), 'sitemap.xml', mimetype='application/xml')
+
+@app.route('/ads.txt')
+def ads_txt():
+    return send_from_directory(os.path.dirname(__file__), 'ads.txt', mimetype='text/plain')
+
 @app.route('/admin', methods=['GET'])
 @login_required
 @admin_required
