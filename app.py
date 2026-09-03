@@ -1511,9 +1511,8 @@ def refresh_result_participants():
 @app.route('/')
 def home():
     """Renders the main Home experience for the app."""
-    if 'user_id' not in session:
-        return render_template('home.html', matches=[], tournaments=[], user={'username': 'Guest'}, stats={'teams': 0, 'tournaments': 0, 'matches': 0}, guest=True)
 
+    user_id = session.get('user_id')
     connection = get_db_connection()
     matches = []
     tournaments = []
@@ -1529,19 +1528,20 @@ def home():
         try:
             sync_match_statuses(connection)
             cursor = get_buffered_cursor(connection, dictionary=True)
-            cursor.execute(
-                "SELECT id, username, freefire_ign, pubg_ign FROM users WHERE id = %s",
-                (session['user_id'],),
-            )
-            user = safe_fetchone(cursor)
+            if user_id:
+                cursor.execute(
+                    "SELECT id, username, freefire_ign, pubg_ign FROM users WHERE id = %s",
+                    (user_id,),
+                )
+                user = safe_fetchone(cursor)
 
-            cursor.execute(
-                "SELECT COUNT(*) AS total FROM teams WHERE captain_id = %s",
-                (session['user_id'],),
-            )
-            team_row = safe_fetchone(cursor)
-            if team_row:
-                stats["teams"] = int(team_row.get("total") or 0)
+                cursor.execute(
+                    "SELECT COUNT(*) AS total FROM teams WHERE captain_id = %s",
+                    (user_id,),
+                )
+                team_row = safe_fetchone(cursor)
+                if team_row:
+                    stats["teams"] = int(team_row.get("total") or 0)
 
             cursor.execute(
                 "SELECT COUNT(*) AS total FROM tournaments WHERE status != 'Finished'"
@@ -1579,7 +1579,7 @@ def home():
         tournaments=tournaments,
         user=user or {'username': session.get('username', 'Guest')},
         stats=stats,
-        guest=False,
+        guest=not user_id,
     )
 
 
