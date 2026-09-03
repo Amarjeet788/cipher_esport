@@ -1559,7 +1559,7 @@ def home():
                 stats["matches"] = int(match_row.get("total") or 0)
 
             cursor.execute(
-                "SELECT id, title, game, mode, start_date, status FROM matches ORDER BY start_date ASC LIMIT 6"
+                "SELECT id, title, game, mode, start_date, status FROM matches ORDER BY start_date ASC LIMIT 4"
             )
             matches = safe_fetchall(cursor)
             refresh_match_statuses(connection, matches)
