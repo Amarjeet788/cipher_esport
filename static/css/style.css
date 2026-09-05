@@ -606,6 +606,18 @@ p a:hover {
     padding: 0 1rem;
 }
 
+.guide-container { max-width: 1040px; }
+.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.guide-card { display: flex; flex-direction: column; align-items: flex-start; min-height: 100%; }
+.guide-card h2 { margin: 0.5rem 0; font-family: "Space Grotesk", sans-serif; font-size: 1.35rem; }
+.guide-card p { flex: 1; line-height: 1.65; }
+.guide-card .btn-ghost { margin-top: 1rem; }
+.guide-article { max-width: 900px; margin: 0 auto; }
+.guide-article section + section { margin-top: 1.75rem; padding-top: 1.75rem; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.guide-article h2 { margin: 0 0 0.65rem; color: var(--accent-1); font-family: "Space Grotesk", sans-serif; font-size: 1.25rem; }
+.guide-article p { max-width: 75ch; margin: 0.65rem 0 0; color: var(--muted); line-height: 1.75; }
+.guide-related { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; max-width: 900px; margin: 0 auto; }
+
 /* Scrollbar styling for better appearance */
 * {
     scrollbar-width: thin;
@@ -1406,6 +1418,8 @@ form textarea {
     .dashboard-grid {
         grid-template-columns: 1fr;
     }
+
+    .guide-grid { grid-template-columns: 1fr; }
 
     main { margin-top: 1.25rem; padding: 0 1rem; }
     .page-header { display: block; }

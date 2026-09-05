@@ -42,6 +42,7 @@
                 <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home</a>
                 <a href="/tournaments" class="{% if request.path.startswith('/tournament') %}active{% endif %}">Tournaments</a>
                 <a href="/match" class="{% if request.path.startswith('/match') %}active{% endif %}">Matches</a>
+                <a href="{{ url_for('guides') }}" class="{% if request.path.startswith('/guides') %}active{% endif %}">Guides</a>
 
                 <a href="/support" class="{% if request.path.startswith('/support') %}active{% endif %}">Support</a>
                 {% if session.get('user_id') %}
@@ -65,6 +66,7 @@
         <p>&copy; 2026 Cipher Esport. All rights reserved. ✨</p>
         <nav class="footer-links">
             <a href="{{ url_for('about') }}">About</a>
+            <a href="{{ url_for('guides') }}">Player Guides</a>
             <a href="{{ url_for('privacy_policy') }}">Privacy Policy</a>
         </nav>
         <div style="display:none;" aria-hidden="true">Page {{ upcoming_page }}</div>

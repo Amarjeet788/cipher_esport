@@ -1591,6 +1591,64 @@ def about():
 def privacy_policy():
     return render_template('privacy_policy.html')
 
+
+GUIDE_PAGES = {
+    'general-queries': {
+        'title': 'General Questions About Competitive Gaming',
+        'description': 'Clear answers about tournament readiness, fair play, communication, and improving as a mobile battle royale player.',
+        'eyebrow': 'Player guide',
+        'sections': [
+            {'heading': 'What should I prepare before a tournament?', 'paragraphs': ['Check the event time, game version, mode, scoring rules, and registration deadline. Keep your in-game name exactly as it appears on your Cipher Esport profile so organizers can identify your entry.', 'Charge your device, test your internet connection, close background apps, and join your team voice channel early. A short checklist prevents avoidable technical problems from becoming match problems.']},
+            {'heading': 'How can a team play fairly?', 'paragraphs': ["Use only the game client and equipment allowed by the event rules. Do not use cheats, unauthorized third-party tools, account sharing, or intentional disconnects. Fair competition protects every player's result.", 'Save a screenshot or recording when the rules request proof. Report disputes calmly with the match name, team names, time, and useful evidence instead of posting personal information publicly.']},
+            {'heading': 'How do I improve consistently?', 'paragraphs': ['Review one decision after every session: rotation timing, utility usage, positioning, or communication. Set a small practice goal for the next session and measure it rather than changing everything at once.', 'A reliable routine includes warm-up drills, a few focused matches, and a short review with your teammates. Consistency usually creates more progress than playing longer without a plan.']},
+        ],
+    },
+    'how-to-play': {
+        'title': 'How to Play in a Mobile Battle Royale Tournament',
+        'description': 'A practical match-day guide from registration and landing to rotations, end game decisions, and submitting results.',
+        'eyebrow': 'Match-day guide',
+        'sections': [
+            {'heading': '1. Before the match', 'paragraphs': ['Confirm your roster, match lobby details, and tournament rules. Decide who is responsible for reading announcements and who will contact the organizer if a problem occurs.']},
+            {'heading': '2. Early game: land with a plan', 'paragraphs': ["Choose a landing area that matches your team's comfort level and the route you expect to take. Loot quickly, share essential supplies, and avoid taking a low-value fight before your squad is ready."]},
+            {'heading': '3. Mid game: rotate together', 'paragraphs': ['Track the next zone, available cover, and nearby teams. Move with a clear point player and a support player watching the rear. Short, specific callouts such as direction, distance, and target are easier to act on than constant chatter.']},
+            {'heading': '4. End game: value survival and information', 'paragraphs': ["Keep strong cover, preserve healing and utility, and avoid exposing the whole team for one knock. When the space becomes small, information and timing matter as much as aim. Confirm the result and follow the event's reporting process after the match."]},
+        ],
+    },
+    'team-formation-free-fire': {
+        'title': 'How to Form a Free Fire Team',
+        'description': 'Build a dependable Free Fire squad with complementary roles, clear communication, and a simple practice routine.',
+        'eyebrow': 'Free Fire team guide',
+        'sections': [
+            {'heading': 'Choose four responsibilities', 'paragraphs': ['A balanced squad commonly has an entry player who creates pressure, a support player who carries utility and helps trades, an information player who watches angles, and a flexible IGL who makes rotation and fight calls. One person can cover two responsibilities, but every responsibility should be owned.']},
+            {'heading': 'Build around communication, not only aim', 'paragraphs': ['Try players together in several situations: contested landing, open rotation, close-range fight, and a late-zone hold. Prefer teammates who share information, follow a call, and reset quickly after a mistake.']},
+            {'heading': 'Practice a repeatable plan', 'paragraphs': ['Pick two landing options, a fallback rotation, and a rule for when to disengage. Practice short callouts and trade timing. Review one team decision after each session so your plan improves without becoming complicated.']},
+        ],
+    },
+    'team-formation-pubg': {
+        'title': 'How to Form a PUBG Team',
+        'description': 'Create a coordinated PUBG squad by defining roles for leadership, scouting, support, and entry pressure.',
+        'eyebrow': 'PUBG team guide',
+        'sections': [
+            {'heading': 'Start with a four-player role map', 'paragraphs': ['A practical PUBG squad can assign an IGL for rotations and timing, an entry player for first contact, a support player for smokes and cover, and a scout or anchor for information and protection. These are responsibilities, not permanent labels; strong players can switch when the situation demands it.']},
+            {'heading': 'Agree on calls before you queue', 'paragraphs': ['Use one voice for final rotation decisions and make callouts structured: location, number of opponents, direction, and intended action. Decide who carries extra smokes, who watches the vehicle, and when the team leaves a bad fight.']},
+            {'heading': 'Test the squad under pressure', 'paragraphs': ['Scrim different drop locations and review positioning after each match. Look for trade support, calm communication, and consistent regrouping. A team that survives imperfect starts together is often more valuable than a group of individually strong players without a shared system.']},
+        ],
+    },
+}
+
+
+@app.route('/guides')
+def guides():
+    return render_template('guides.html', guides=GUIDE_PAGES)
+
+
+@app.route('/guides/<slug>')
+def guide(slug):
+    guide_page = GUIDE_PAGES.get(slug)
+    if guide_page is None:
+        abort(404)
+    return render_template('guide.html', guide=guide_page, slug=slug)
+
 @app.route('/robots.txt')
 def robots_txt():
     return send_from_directory(os.path.dirname(__file__), 'robots.txt', mimetype='text/plain')
@@ -3051,6 +3109,16 @@ def register_team_for_tournament(tournament_id):
         generated_matches = safe_fetchall(cursor)
         first_round_count = len((parse_bracket_config(tournament.get('bracket_config')) or [{}])[0].get('matches', []))
         first_round_matches = generated_matches[:first_round_count or len(generated_matches)]
+        cursor.execute(
+            "SELECT COUNT(*) AS registered_count FROM tournament_registrations WHERE tournament_id = %s",
+            (tournament_id,),
+        )
+        registration_count = int((safe_fetchone(cursor) or {}).get('registered_count') or 0)
+        try:
+            tournament_capacity = int(tournament.get('max_teams') or 0)
+        except (TypeError, ValueError):
+            tournament_capacity = 0
+        tournament_full = tournament_capacity > 0 and registration_count >= tournament_capacity
         cursor.execute(f"""
             SELECT DISTINCT t.id, t.team_name
             FROM teams t JOIN team_members tm ON tm.team_id = t.id
@@ -3062,8 +3130,10 @@ def register_team_for_tournament(tournament_id):
         user_team_ids = [str(team['id']) for team in user_teams]
         
         if request.method == 'POST':
+            if tournament_full:
+                error_message = "All tournament slots are unavailable across the scheduled rounds."
             match_id = request.form.get('match_id', '').strip()
-            if not match_id.isdigit() or int(match_id) not in {int(match['id']) for match in first_round_matches}:
+            if not error_message and (not match_id.isdigit() or int(match_id) not in {int(match['id']) for match in first_round_matches}):
                 error_message = "Choose a valid first-round match."
             team_id = request.form.get('team_id', '').strip()
             player_ign = request.form.get('player_ign', '').strip()
@@ -3121,7 +3191,7 @@ def register_team_for_tournament(tournament_id):
         connection.close()
         
     status_code = 400 if error_message else 200
-    return render_template('register_team_form.html', tournament_id=tournament_id, mode=tournament.get('mode', 'solo'), teams=user_teams, first_round_matches=first_round_matches, saved_ign=None, error_message=error_message), status_code
+    return render_template('register_team_form.html', tournament_id=tournament_id, mode=tournament.get('mode', 'solo'), teams=user_teams, first_round_matches=first_round_matches, saved_ign=None, error_message=error_message, tournament_full=tournament_full, registration_count=registration_count, tournament_capacity=tournament_capacity), status_code
 
 @app.route('/profile', methods=['GET', 'POST'])
 @login_required

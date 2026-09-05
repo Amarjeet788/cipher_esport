@@ -30,7 +30,7 @@
             </div>
             <div class="card-body">
                 <div class="event-meta"><span>{{ tournament.game }}</span><span>{{ tournament.mode|default('solo')|title }}</span></div>
-                <div class="event-capacity"><strong>{{ tournament.registered_count|default(0) }}</strong><span>/ {{ tournament.max_teams }} teams joined</span></div>
+                <div class="event-capacity"><strong>{{ tournament.registered_count|default(0) }}</strong><span>/ {{ tournament.max_teams }} slots available</span></div>
                 <p class="event-date">{% if phase == 'finished' %}Finished{% else %}Starts {{ tournament.start_date }}{% endif %}</p>
             </div>
             <div class="card-footer">

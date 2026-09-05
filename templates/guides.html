@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Player Guides{% endblock %}
+
+{% block content %}
+<div class="page-container guide-container">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Cipher Esport resources</span>
+            <h1>Player Guides</h1>
+            <p class="muted">Practical answers for players preparing, competing, and building better Free Fire and PUBG squads.</p>
+        </div>
+    </div>
+
+    <div class="guide-grid">
+        {% for slug, guide in guides.items() %}
+        <article class="card guide-card">
+            <span class="eyebrow">{{ guide.eyebrow }}</span>
+            <h2>{{ guide.title }}</h2>
+            <p class="muted">{{ guide.description }}</p>
+            <a class="btn-ghost" href="{{ url_for('guide', slug=slug) }}">Read guide <span aria-hidden="true">→</span></a>
+        </article>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

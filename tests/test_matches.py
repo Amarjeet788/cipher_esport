@@ -181,8 +181,8 @@ def test_tournament_listing_shows_registered_count(monkeypatch):
         response = client.get("/tournaments")
 
     assert response.status_code == 200
-    assert b"Registered Teams" in response.data
-    assert b"0 / 16" in response.data
+    assert b"slots available" in response.data
+    assert b">0</strong><span>/ 16 slots available</span>" in response.data
 
 
 def test_tournament_details_hide_registration_after_user_registers(monkeypatch):
@@ -194,6 +194,19 @@ def test_tournament_details_hide_registration_after_user_registers(monkeypatch):
             self.executed_sql.append((sql, params))
 
         def fetchone(self):
+            if self.executed_sql and "SELECT * FROM tournaments" in self.executed_sql[-1][0]:
+                return {
+                    "id": 1,
+                    "title": "Summer Cup",
+                    "game": "PUBG",
+                    "mode": "squad",
+                    "max_teams": 16,
+                    "start_date": "2026-07-25 20:00:00",
+                    "status": "Finished",
+                    "bracket_config": None,
+                }
+            if self.executed_sql and "SELECT tr.id FROM tournament_registrations" in self.executed_sql[-1][0]:
+                return {"id": 1}
             return {"id": 1}
 
         def fetchall(self):
@@ -282,9 +295,21 @@ def test_match_details_hide_registration_after_user_registers(monkeypatch):
             self.executed_sql.append((sql, params))
 
         def fetchone(self):
+            if self.executed_sql and "SELECT * FROM matches" in self.executed_sql[-1][0]:
+                return {
+                    "id": 1,
+                    "title": "Weekend Solo Clash",
+                    "game": "FreeFire",
+                    "mode": "solo",
+                    "max_participants": 50,
+                    "start_date": "2026-07-25 20:00:00",
+                    "status": "Finished",
+                }
             return {"id": 1}
 
         def fetchall(self):
+            if self.executed_sql and "FROM match_registrations AS r" in self.executed_sql[-1][0]:
+                return [{"user_id": 1, "player_ign": "Tester", "player_slot": 1}]
             return []
 
         def close(self):
@@ -442,11 +467,24 @@ def test_duplicate_tournament_registration_is_blocked(monkeypatch):
                 return None
 
         def fetchone(self):
+            if self.executed_sql and "SELECT id, game, mode, start_date, status, bracket_config FROM tournaments" in self.executed_sql[-1][0]:
+                return {
+                    "id": 1,
+                    "game": "PUBG",
+                    "mode": "squad",
+                    "start_date": "2026-12-25 20:00:00",
+                    "status": "Upcoming",
+                    "bracket_config": None,
+                }
             if self._duplicate_tournament:
                 return {"id": 1}
             return None
 
         def fetchall(self):
+            if self.executed_sql and "SELECT id, title, start_date FROM matches" in self.executed_sql[-1][0]:
+                return [{"id": 2, "title": "Qualifier", "start_date": "2026-12-25 20:00:00"}]
+            if self.executed_sql and "FROM teams t JOIN team_members" in self.executed_sql[-1][0]:
+                return [{"id": 1, "team_name": "Alpha"}]
             return [{"id": 1, "team_name": "Alpha"}]
 
         def close(self):
@@ -475,12 +513,66 @@ def test_duplicate_tournament_registration_is_blocked(monkeypatch):
 
         response = client.post(
             "/register-team/1",
-            data={"team_id": "1"},
+            data={"team_id": "1", "match_id": "2"},
             follow_redirects=False,
         )
 
     assert response.status_code == 400
     assert b"already registered" in response.data.lower()
+
+
+def test_full_tournament_marks_all_round_slots_unavailable(monkeypatch):
+    class FakeCursor:
+        def __init__(self):
+            self.last_sql = ""
+
+        def execute(self, sql, params=None):
+            self.last_sql = sql
+
+        def fetchone(self):
+            if "SELECT id, game, mode, start_date, status, bracket_config FROM tournaments" in self.last_sql:
+                return {
+                    "id": 1,
+                    "game": "PUBG",
+                    "mode": "squad",
+                    "max_teams": 1,
+                    "start_date": "2026-12-25 20:00:00",
+                    "status": "Upcoming",
+                    "bracket_config": None,
+                }
+            if "COUNT(*) AS registered_count" in self.last_sql:
+                return {"registered_count": 1}
+            return None
+
+        def fetchall(self):
+            if "SELECT id, title, start_date FROM matches" in self.last_sql:
+                return [
+                    {"id": 2, "title": "Qualifier 1", "start_date": "2026-12-25 20:00:00"},
+                    {"id": 3, "title": "Qualifier 2", "start_date": "2026-12-25 21:00:00"},
+                ]
+            return []
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def cursor(self, dictionary=True):
+            return FakeCursor()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: FakeConnection())
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+        response = client.get("/register-team/1")
+
+    assert response.status_code == 200
+    assert b"All 1 tournament slots are unavailable across the scheduled rounds." in response.data
+    assert b'name="match_id"' not in response.data
 
 
 def test_match_details_show_updated_registration_table_headers(monkeypatch):

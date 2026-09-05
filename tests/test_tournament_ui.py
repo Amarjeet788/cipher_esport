@@ -61,5 +61,5 @@ def test_tournament_page_shows_registered_and_allowed_teams(monkeypatch):
         response = client.get("/tournament/1")
 
     assert response.status_code == 200
-    assert b"Registered Teams:" in response.data
+    assert b"Registered Slots:" in response.data
     assert b"5/16" in response.data

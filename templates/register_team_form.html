@@ -11,6 +11,9 @@
         <div><strong>Registration issue</strong>{{ error_message }}</div>
     </div>
     {% endif %}
+    {% if tournament_full %}
+    <p class="muted">All {{ tournament_capacity }} tournament slots are unavailable across the scheduled rounds.</p>
+    {% else %}
     <form action="/register-team/{{ tournament_id }}" method="POST">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <label for="match_id">Choose first-round match:</label>
@@ -30,6 +33,7 @@
         {% endif %}
         <button type="submit" class="btn">Confirm Registration</button>
     </form>
+    {% endif %}
     <p class="muted">Need a team first? <a href="/create-team">Create Team</a></p>
 </div>
 {% endblock %}

@@ -70,3 +70,35 @@ def test_login_page_shows_google_sign_in_button():
 
     assert response.status_code == 200
     assert b"Continue with Google" in response.data
+
+
+def test_player_guides_are_public_and_linked():
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        response = client.get("/guides")
+
+    assert response.status_code == 200
+    assert b"Player Guides" in response.data
+    assert b"team-formation-free-fire" in response.data
+    assert b"team-formation-pubg" in response.data
+
+
+def test_game_guide_contains_original_practical_content():
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        response = client.get("/guides/team-formation-pubg")
+
+    assert response.status_code == 200
+    assert b"four-player role map" in response.data
+    assert b"smokes and cover" in response.data
+
+
+def test_unknown_player_guide_returns_not_found():
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        response = client.get("/guides/not-a-real-guide")
+
+    assert response.status_code == 404

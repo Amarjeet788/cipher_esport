@@ -10,7 +10,7 @@
         <div class="detail-summary">
             <div class="detail-stat"><span>Game</span><strong>{{ tournament.game }}</strong></div>
             <div class="detail-stat"><span>Mode</span><strong>{{ tournament.mode|default('solo')|title }}</strong></div>
-            <div class="detail-stat"><span>Teams</span><strong>{{ registered_count }}/{{ tournament.max_teams }}</strong></div>
+            <div class="detail-stat"><span>Slots</span><strong>{{ registered_count }}/{{ tournament.max_teams }}</strong></div>
             <div class="detail-stat"><span>Starts</span><strong>{{ tournament.start_date }}</strong></div>
             <div class="detail-stat"><span>Status</span><strong>{{ tournament.status }}</strong></div>
         </div>
@@ -79,12 +79,12 @@
 
     <div class="card tournament-card results-shell">
         <div class="tab-list" role="tablist" aria-label="Tournament information">
-            <button id="tournament-registrations-tab" class="tab-button is-active" type="button" role="tab" aria-selected="true" aria-controls="tournament-registrations" data-tab-target="tournament-registrations">Registered Teams <span>{{ registered_count }}</span></button>
+            <button id="tournament-registrations-tab" class="tab-button is-active" type="button" role="tab" aria-selected="true" aria-controls="tournament-registrations" data-tab-target="tournament-registrations">Registered Slots <span>{{ registered_count }}</span></button>
             <button id="tournament-results-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tournament-results" data-tab-target="tournament-results">Results <span>{{ results|length }}</span></button>
         </div>
         <div id="tournament-registrations" class="tab-panel is-active" role="tabpanel">
-            <div class="card-header"><h2>Registered Teams:</h2></div>
-            <div class="card-body"><div class="table-scroll"><table class="registered-table"><thead><tr><th>Slot</th><th>Team name</th></tr></thead><tbody>{% for team in registered_teams %}<tr><td>{{ loop.index }}</td><td>{{ team.team_name }}</td></tr>{% else %}<tr><td colspan="2" class="muted">No teams registered yet.</td></tr>{% endfor %}</tbody></table></div></div>
+            <div class="card-header"><h2>Registered Slots:</h2></div>
+            <div class="card-body"><div class="table-scroll"><table class="registered-table"><thead><tr><th>Slot</th><th>Team name</th></tr></thead><tbody>{% for team in registered_teams %}<tr><td>{{ loop.index }}</td><td>{{ team.team_name }}</td></tr>{% else %}<tr><td colspan="2" class="muted">No slots registered yet.</td></tr>{% endfor %}</tbody></table></div></div>
         </div>
         <div id="tournament-results" class="tab-panel" role="tabpanel" hidden>
             <div class="card-header"><h2>Tournament results</h2></div>
