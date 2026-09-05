@@ -105,7 +105,7 @@
                 <div class="card-body">
                     <div class="event-meta"><span>{{ match.game }}</span><span>{{ match.mode|title }}</span></div>
                     <div class="event-capacity"><strong>{{ match.registered_count|default(0) }}</strong><span>/ {{ match.max_participants }} players joined</span></div>
-                    <p class="event-date">Finished</p>
+                    <p class="event-date">Finished at {{ match.finished_at.strftime('%Y-%m-%d %H:%M') }}</p>
                 </div>
                 <div class="card-footer">
                     <a href="/match/{{ match.id }}" class="btn btn-full">View Details</a>

@@ -2711,6 +2711,8 @@ def matches():
             if app.testing and 'phase' not in match:
                 status_val = (match.get('status') or 'Upcoming')
                 match['phase'] = status_val.lower()
+            if match.get('phase') == 'finished':
+                match['finished_at'] = match['start_date'] + datetime.timedelta(minutes=30)
             cursor.execute(
                 "SELECT COUNT(*) AS registered_count FROM match_registrations WHERE match_id = %s",
                 (match['id'],)
