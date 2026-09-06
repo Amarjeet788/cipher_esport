@@ -75,25 +75,115 @@
 
     <!-- Support Content / FAQs -->
     <div class="support-content">
-        <h3 style="color: var(--accent-2);">Common Questions & Resources</h3>
-        
-        <!-- Card for General Advice (FAQ Style) -->
-        <div class="card" style="margin-bottom: 1.5rem;">
-            <h4 style="color: var(--text-main);">Tournament Registration Help</h4>
-            <ul style="list-style-type: disc; padding-left: 20px;">
-                <li>How to create a tournament? (Check the Admin panel)</li>
-                <li>Trouble with room IDs or passwords? (Contact admins directly)</li>
-                <li>What if I don't have a team? (Visit /create-team)</li>
-            </ul>
+        <h3 style="color: var(--accent-2);">Frequently Asked Questions</h3>
+        <div class="faq-list">
+            <h4 class="faq-category">Getting started</h4>
+            <details class="faq-item">
+                <summary>What is Cipher Esport?</summary>
+                <p>Cipher Esport is a platform for discovering and joining gaming tournaments and matches, managing teams, viewing results, and receiving event updates.</p>
+            </details>
+            <details class="faq-item">
+                <summary>Do I need an account to use the website?</summary>
+                <p>You can browse public tournaments, matches, guides, and support information without signing in. You need an account to create a team, register, save your player names, redeem rewards, or submit a support ticket.</p>
+            </details>
+            <details class="faq-item">
+                <summary>How do I create an account or sign in?</summary>
+                <p>Use the Register or Login link in the navigation. Use the email address and password associated with your account, and contact support if your credentials do not work.</p>
+            </details>
+            <details class="faq-item">
+                <summary>What does IGN mean?</summary>
+                <p>IGN means <strong>In-Game Name</strong>. It is the player name shown inside the game, not necessarily your Cipher Esport username or email address.</p>
+            </details>
+
+            <h4 class="faq-category">Profile and player names</h4>
+            <details class="faq-item">
+                <summary>Why do I need to save my IGN?</summary>
+                <p>Organizers use your IGN to identify you in a game lobby and verify registrations. Saving it in your profile makes it available when you register for the relevant Free Fire or PUBG event.</p>
+            </details>
+            <details class="faq-item">
+                <summary>Which IGN should I enter?</summary>
+                <p>Enter the exact in-game name for the game you are joining. Check spelling, capitalization, spaces, and special characters because an incorrect IGN can make it difficult for an organizer to identify you.</p>
+            </details>
+            <details class="faq-item">
+                <summary>How do I change my Free Fire or PUBG IGN?</summary>
+                <p>Open your <a href="/profile">profile</a>, update the field for the correct game, and select Save player names. Update it before registering so new registrations use the current name.</p>
+            </details>
+            <details class="faq-item">
+                <summary>Can I use the same IGN for different games?</summary>
+                <p>Save the name in the field for the matching game. Free Fire and PUBG names are stored separately because your in-game identity may be different in each game.</p>
+            </details>
+
+            <h4 class="faq-category">Teams and tournaments</h4>
+            <details class="faq-item">
+                <summary>How do I create a team?</summary>
+                <p>Sign in, open the team creation page, enter a team name, choose Free Fire or PUBG, and submit the form. Check that the game matches the event you want to enter.</p>
+            </details>
+            <details class="faq-item">
+                <summary>How do I join a team?</summary>
+                <p>Ask the team organizer or captain for the team’s joining instructions, then use the available team or event registration flow. If you cannot join, submit a ticket with the team name and the exact error message.</p>
+            </details>
+            <details class="faq-item">
+                <summary>What is the difference between a tournament and a match?</summary>
+                <p>A tournament is a competition that may contain multiple rounds or matches. A match is an individual game event with its own schedule, participant limit, and result.</p>
+            </details>
+            <details class="faq-item">
+                <summary>How do I register for a tournament?</summary>
+                <p>Open <a href="/tournaments">Tournaments</a>, choose an upcoming event, read its game, mode, start time, and slot information, then open View Details and follow the registration instructions. Registration may close when the event starts or fills its available slots.</p>
+            </details>
+            <details class="faq-item">
+                <summary>Why can’t I register for a tournament?</summary>
+                <p>Common causes are being signed out, using the wrong game or team, a full event, a closed registration period, or already having a registration. Read the event details first; contact support if the problem continues.</p>
+            </details>
+
+            <h4 class="faq-category">Matches, rooms, and results</h4>
+            <details class="faq-item">
+                <summary>Where can I find upcoming matches?</summary>
+                <p>Open <a href="/match">Matches</a> and use the Upcoming, Ongoing, and Finished tabs. You can search by title, game, mode, or status.</p>
+            </details>
+            <details class="faq-item">
+                <summary>Where are the room ID and password?</summary>
+                <p>Open the relevant match from the Matches page and check its details. The organizer may publish room information shortly before the match, so check again if it is not available yet.</p>
+            </details>
+            <details class="faq-item">
+                <summary>What should I do if I cannot enter the game room?</summary>
+                <p>Confirm that the room ID and password are copied correctly, that you are joining the correct game and match, and that the room is open. If it still fails, submit a ticket with the match name and a screenshot of the error.</p>
+            </details>
+            <details class="faq-item">
+                <summary>Where can I see brackets and match results?</summary>
+                <p>Open the tournament or match details page. Published brackets and results appear there when the organizer has added them. Finished matches can also be found under the Finished tab.</p>
+            </details>
+            <details class="faq-item">
+                <summary>What should I do if my result or registration status is wrong?</summary>
+                <p>Submit a support ticket with the event name, your team or IGN, the status currently shown, the correction needed, and any screenshots or proof. This gives an admin enough context to review it.</p>
+            </details>
+
+            <h4 class="faq-category">Coins, rewards, and support</h4>
+            <details class="faq-item">
+                <summary>How do coins and rewards work?</summary>
+                <p>Coins are an in-platform reward balance. Your profile shows your balance, and the Redeem page shows available voucher options, their coin cost, and how many are available.</p>
+            </details>
+            <details class="faq-item">
+                <summary>How do I redeem a voucher?</summary>
+                <p>Sign in, open <a href="/redeem">Redeem Coins</a>, select an available reward, and submit the form. A successful redemption displays a voucher code. Save or copy the code immediately.</p>
+            </details>
+            <details class="faq-item">
+                <summary>Why can’t I redeem a reward?</summary>
+                <p>Make sure you have enough coins and that the selected reward still has an available code. If the balance or redemption result looks incorrect, submit a ticket with the reward name and the message shown.</p>
+            </details>
+            <details class="faq-item">
+                <summary>How do I submit a support ticket?</summary>
+                <p>Sign in, complete the Subject and Description fields on this page, and include the event name, account username, IGN, exact error, and relevant screenshots or times. You can review your submitted tickets and replies here.</p>
+            </details>
+            <details class="faq-item">
+                <summary>How quickly will support respond?</summary>
+                <p>Response times depend on the issue and tournament schedule. Clear details help the team investigate faster. For urgent issues, email <a href="mailto:cipheresports.online@gmail.com">cipheresports.online@gmail.com</a> as well as submitting a ticket.</p>
+            </details>
         </div>
 
-
-        <!-- Card for General Contact Info -->
-        <div class="card">
-            <h4 style="color: var(--text-main);">Contact Information</h4>
-            <p>For technical support and urgent issues, please email our team at <a href="mailto:cipheresports.online@gmail.com" style="color: var(--accent-1); text-decoration: none;">cipheresports.online@gmail.com</a>.</p>
+        <div class="card faq-contact-card">
+            <h4 style="color: var(--text-main);">Still need help?</h4>
+            <p>For technical support and urgent issues, email <a href="mailto:cipheresports.online@gmail.com" style="color: var(--accent-1); text-decoration: none;">cipheresports.online@gmail.com</a> or submit a ticket above.</p>
         </div>
-
     </div>
 </div>
 {% endblock %}

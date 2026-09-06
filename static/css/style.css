@@ -16,6 +16,57 @@
     --radius: 12px;
 }
 
+.faq-list {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.faq-category {
+    margin: 1.25rem 0 0.15rem;
+    color: var(--accent-1);
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 1rem;
+}
+
+.faq-category:first-child {
+    margin-top: 0;
+}
+
+.faq-item {
+    padding: 1rem 1.25rem;
+    border: 1px solid rgba(88, 208, 192, 0.16);
+    border-radius: var(--radius);
+    background: var(--panel);
+}
+
+.faq-item summary {
+    cursor: pointer;
+    color: var(--text-main);
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 600;
+    list-style-position: inside;
+}
+
+.faq-item summary::marker {
+    color: var(--accent-1);
+}
+
+.faq-item p {
+    margin: 0.85rem 0 0 1.35rem;
+    color: var(--muted);
+    line-height: 1.65;
+}
+
+.faq-item a,
+.faq-contact-card a {
+    color: var(--accent-1);
+}
+
+.faq-contact-card {
+    margin-bottom: 0;
+}
+
 
 * {
     box-sizing: border-box;
