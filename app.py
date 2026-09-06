@@ -376,6 +376,20 @@ def parse_bracket_config(value):
     return default_bracket_plan()
 
 
+def first_bracket_match_count(bracket_plan):
+    """Return the match count for the first scheduled bracket stage."""
+    plan = parse_bracket_config(bracket_plan)
+    if not plan:
+        return 1
+    matches = plan[0].get('matches', 1)
+    if isinstance(matches, list):
+        return max(1, len(matches))
+    try:
+        return max(1, int(matches or 1))
+    except (TypeError, ValueError):
+        return 1
+
+
 def serialize_bracket_config(plan):
     """Serialize bracket data for database storage."""
     if not plan:
@@ -606,7 +620,7 @@ def build_bracket_form_context(bracket_plan=None):
         'selected_template': selected_template,
         'computed_slots': calculate_tournament_max_teams(
             'solo',
-            next((item.get('match_count', 1) for item in load_bracket_templates().get(selected_template, {}).get('rounds', []) if item.get('type') == 'qualifier'), 1),
+            first_bracket_match_count(bracket_plan_from_template(selected_template)),
         ),
         'rounds_config': json.dumps(round_schedule if round_schedule else [
             {'name': 'Round 1', 'matches': 1, 'start_date': ''},
@@ -2065,14 +2079,7 @@ def create_tournament():
         game = request.form.get('game')
         mode = request.form.get('mode', 'solo').strip() or 'solo'
         round_schedule = build_bracket_plan(request.form)
-        qualifier_match_count = 1
-        if round_schedule:
-            for item in round_schedule:
-                if item.get('type') in {'round', 'qualifier'}:
-                    matches = item.get('matches') or []
-                    qualifier_match_count = max(1, len(matches) if isinstance(matches, list) else int(matches or 1))
-                    break
-        max_teams = calculate_tournament_max_teams(mode, qualifier_match_count)
+        max_teams = calculate_tournament_max_teams(mode, first_bracket_match_count(round_schedule))
         start_date = request.form.get('start_date')
 
         connection = get_db_connection()
@@ -2125,14 +2132,7 @@ def edit_tournament(tournament_id):
         game = request.form.get('game')
         mode = request.form.get('mode', 'solo').strip() or 'solo'
         round_schedule = build_bracket_plan(request.form)
-        qualifier_match_count = 1
-        if round_schedule:
-            for item in round_schedule:
-                if item.get('type') in {'round', 'qualifier'}:
-                    matches = item.get('matches') or []
-                    qualifier_match_count = max(1, len(matches) if isinstance(matches, list) else int(matches or 1))
-                    break
-        max_teams = calculate_tournament_max_teams(mode, qualifier_match_count)
+        max_teams = calculate_tournament_max_teams(mode, first_bracket_match_count(round_schedule))
         start_date = request.form.get('start_date')
         status = request.form.get('status')
 

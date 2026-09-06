@@ -43,7 +43,7 @@
                 <span>Computed tournament slots</span>
                 <strong id="computed-team-cap">{{ bracket_context.computed_slots }}</strong>
             </div>
-            <small class="muted">Calculated as first qualifier round matches × per-match capacity (Solo 48 / Duo 24 / Squad 12).</small>
+            <small class="muted">Calculated as first stage matches × per-match capacity (Solo 48 / Duo 24 / Squad 12).</small>
             <input type="hidden" id="rounds_config" name="rounds_config" value='[{"name":"Round 1","matches":[{"title":"Match 1","start_date":""}]}]'>
         </div>
 
@@ -97,7 +97,7 @@
     }).filter((item) => item.name || item.matches.length);
   }
 
-  function firstQualifierMatchCount() {
+  function firstStageMatchCount() {
     const template = bracketTemplates[bracketTemplateSelect.value];
     if (template && template.rounds && template.rounds.length) {
       return Math.max(1, Number(template.rounds[0].match_count) || 1);
@@ -109,7 +109,7 @@
 
   function updateComputedTeamCap() {
     const cap = teamCapForMode(modeSelect.value || 'solo');
-    computedTeamCap.textContent = cap * firstQualifierMatchCount();
+    computedTeamCap.textContent = cap * firstStageMatchCount();
   }
 
   function buildRoundRow(name = '', matches = []) {

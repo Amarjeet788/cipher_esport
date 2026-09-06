@@ -2,8 +2,10 @@ import json
 
 from app import (
     build_bracket_plan,
+    bracket_plan_from_template,
     calculate_tournament_max_teams,
     default_bracket_plan,
+    first_bracket_match_count,
     parse_bracket_config,
     serialize_bracket_config,
 )
@@ -14,6 +16,13 @@ def test_tournament_capacity_is_calculated_by_mode_and_first_round_size():
     assert calculate_tournament_max_teams('duo', 3) == 72
     assert calculate_tournament_max_teams('squad', 4) == 48
     assert calculate_tournament_max_teams('solo', 4) == 192
+
+
+def test_template_three_capacity_uses_semifinal_as_first_stage():
+    plan = bracket_plan_from_template('template_3')
+
+    assert first_bracket_match_count(plan) == 4
+    assert calculate_tournament_max_teams('solo', first_bracket_match_count(plan)) == 192
 
 
 def test_default_bracket_plan_contains_required_stages():
