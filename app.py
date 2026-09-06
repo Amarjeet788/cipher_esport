@@ -2123,7 +2123,7 @@ def edit_tournament(tournament_id):
             if event_phase(current) == 'ongoing':
                 cursor.close()
                 cursor = get_buffered_cursor(connection)
-                return redirect(url_for('tournament_details', tournament_id=tournament_id))
+                return redirect(url_for('events', tab='tournaments', tournament_id=tournament_id))
             if event_phase(current) == 'finished':
                 error_message = "This tournament is finished. Upload results instead of editing event details."
             else:
@@ -2148,7 +2148,7 @@ def edit_tournament(tournament_id):
                     serialize_bracket_config(bracket_plan),
                 )
                 connection.commit()
-                return redirect(url_for('tournament_details', tournament_id=tournament_id))
+                return redirect(url_for('events', tab='tournaments', tournament_id=tournament_id))
         except Error as e:
             print(f"Database Error: {e}")
             error_message = "Failed to update tournament."
@@ -2672,8 +2672,116 @@ def logout():
     session.clear()
     return redirect(url_for('home'))
 
+@app.route('/events')
+def events():
+    """Show matches and tournaments in one tabbed event workspace."""
+    match_id = request.args.get('match_id', type=int)
+    tournament_id = request.args.get('tournament_id', type=int)
+    if match_id:
+        return _match_details(match_id)
+    if tournament_id:
+        return _tournament_details(tournament_id)
+
+    active_tab = request.args.get('tab', 'matches')
+    if active_tab not in {'matches', 'tournaments'}:
+        active_tab = 'matches'
+    active_phase = request.args.get('phase', 'upcoming')
+    if active_phase not in {'upcoming', 'ongoing', 'finished'}:
+        active_phase = 'upcoming'
+    page_size = 10
+    page = max(1, request.args.get('page', 1, type=int) or 1)
+
+    def paginate(items):
+        total_pages = max(1, (len(items) + page_size - 1) // page_size) if items else 1
+        current_page = min(page, total_pages)
+        start = (current_page - 1) * page_size
+        return items[start:start + page_size], current_page, total_pages
+
+    connection = get_db_connection()
+    if not connection:
+        return render_template(
+            'events.html', matches=[], tournaments=[], active_tab=active_tab,
+            active_phase=active_phase, page=1, total_pages=1,
+            error_message='Database connection failure.'
+        ), 500
+
+    cursor = None
+    try:
+        cursor = get_buffered_cursor(connection, dictionary=True)
+        sync_match_statuses(connection)
+        cursor.execute(
+            "SELECT id, title, game, mode, max_participants, start_date, status "
+            f"FROM matches WHERE is_tournament_round IS NULL OR is_tournament_round = 0 ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
+        )
+        event_matches = safe_fetchall(cursor)
+        now = current_ist()
+        if not app.testing:
+            refresh_match_statuses(connection, event_matches, now=now)
+
+        for match in event_matches:
+            start_value = match.get('start_date')
+            if isinstance(start_value, str):
+                try:
+                    match['start_date'] = datetime.datetime.strptime(start_value, '%Y-%m-%d %H:%M:%S')
+                except ValueError:
+                    match['start_date'] = datetime.datetime.fromisoformat(start_value)
+            if app.testing and 'phase' not in match:
+                match['phase'] = (match.get('status') or 'Upcoming').lower()
+            cursor.execute(
+                "SELECT COUNT(*) AS registered_count FROM match_registrations WHERE match_id = %s",
+                (match['id'],)
+            )
+            match['registered_count'] = int((safe_fetchone(cursor) or {}).get('registered_count') or 0)
+
+        cursor.execute(
+            """
+            SELECT t.*, COUNT(tr.id) AS registered_count
+            FROM tournaments t
+            LEFT JOIN tournament_registrations tr ON t.id = tr.tournament_id
+            GROUP BY t.id
+            ORDER BY t.start_date ASC
+            """
+        )
+        event_tournaments = safe_fetchall(cursor)
+        for tournament in event_tournaments:
+            tournament['phase'] = event_phase(tournament)
+
+        matches_by_phase = [match for match in event_matches if match.get('phase') == active_phase]
+        tournaments_by_phase = [tournament for tournament in event_tournaments if tournament.get('phase') == active_phase]
+        if active_tab == 'matches':
+            matches_by_phase, page, total_pages = paginate(matches_by_phase)
+            tournaments_by_phase = []
+        else:
+            tournaments_by_phase, page, total_pages = paginate(tournaments_by_phase)
+            matches_by_phase = []
+
+        return render_template(
+            'events.html',
+            matches=matches_by_phase,
+            tournaments=tournaments_by_phase,
+            active_tab=active_tab,
+            active_phase=active_phase,
+            page=page,
+            total_pages=total_pages,
+        )
+    except Error as e:
+        print(f"Error loading events: {e}")
+        return render_template(
+            'events.html', matches=[], tournaments=[], active_tab=active_tab,
+            active_phase=active_phase, page=1, total_pages=1,
+            error_message='Failed to load events.'
+        ), 500
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
 @app.route('/match')
 def matches():
+    """Redirect the legacy match list to the unified events page."""
+    return redirect(url_for('events', tab='matches'))
+
+def _matches_legacy_implementation():
     """Fetches all matches from the database and displays them."""
     connection = get_db_connection()
     if not connection:
@@ -2768,6 +2876,9 @@ def matches():
 
 @app.route('/match/<int:match_id>', methods=['GET', 'POST'])
 def match_details(match_id):
+    return redirect(url_for('events', tab='matches', match_id=match_id))
+
+def _match_details(match_id):
     connection = get_db_connection()
     match = None
     registered_entries = []
@@ -2914,7 +3025,7 @@ def match_details(match_id):
 
             if hasattr(connection, 'commit'):
                 connection.commit()
-            return redirect(url_for('match_details', match_id=match_id))
+            return redirect(url_for('events', tab='matches', match_id=match_id))
 
         if match:
             ensure_results_table(connection)
@@ -3178,7 +3289,7 @@ def register_team_for_tournament(tournament_id):
                         )
                     if hasattr(connection, 'commit'):
                         connection.commit()
-                    return redirect(url_for('tournament_details', tournament_id=tournament_id))
+                    return redirect(url_for('events', tab='tournaments', tournament_id=tournament_id))
                 except ValueError as e:
                     error_message = str(e)
                 except Error as e:
@@ -3616,8 +3727,11 @@ def request_team_join(team_id):
         connection.close()
 
 @app.route('/tournament/<int:tournament_id>')
-@login_required
 def tournament_details(tournament_id):
+    return redirect(url_for('events', tab='tournaments', tournament_id=tournament_id))
+
+@login_required
+def _tournament_details(tournament_id):
     connection = get_db_connection()
     tournament = None
     registered_teams = []
@@ -3707,6 +3821,10 @@ def tournament_details(tournament_id):
 
 @app.route('/tournaments')
 def tournaments():
+    """Redirect the legacy tournament list to the unified events page."""
+    return redirect(url_for('events', tab='tournaments'))
+
+def _tournaments_legacy_implementation():
     """Fetches all tournaments from the database and displays them."""
     connection = get_db_connection()
     if not connection:

@@ -73,7 +73,7 @@
             <p class="muted">Registration is now closed for this {{ tournament_phase }} tournament.</p>
         {% endif %}
         {% if user_registered and current_match %}
-            <a href="{{ url_for('match_details', match_id=current_match.id) }}" class="btn">View Current Round Match</a>
+            <a href="{{ url_for('events', tab='matches', match_id=current_match.id) }}" class="btn">View Current Round Match</a>
         {% endif %}
     </div>
 

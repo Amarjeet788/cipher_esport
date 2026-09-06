@@ -62,7 +62,7 @@
     function initTabs() {
         document.querySelectorAll('.tab-button').forEach(function (button) {
             function activateTab() {
-                const shell = button.closest('.results-shell') || button.closest('.page-container');
+                const shell = button.closest('[data-tab-scope]') || button.closest('.results-shell') || button.closest('.page-container');
                 if (!shell) return;
                 shell.querySelectorAll('.tab-button').forEach((tab) => {
                     tab.classList.remove('is-active');
@@ -79,9 +79,13 @@
                 panel.setAttribute('aria-labelledby', button.id);
                 panel.hidden = false;
                 panel.classList.add('is-active');
-                if (shell.classList.contains('page-container')) {
+                if (shell.closest('.page-container')) {
                     const url = new URL(window.location.href);
-                    url.searchParams.set('tab', button.dataset.tabTarget);
+                    url.searchParams.set(button.dataset.queryKey || 'tab', button.dataset.queryValue || button.dataset.tabTarget);
+                    url.searchParams.delete('page');
+                    if ((button.dataset.queryKey || 'tab') === 'tab') {
+                        url.searchParams.set('phase', 'upcoming');
+                    }
                     window.history.replaceState({}, '', url);
                 }
             }

@@ -40,8 +40,7 @@
 
             <div class="nav-menu" id="navMenu">
                 <a href="/" class="{% if request.path == '/' %}active{% endif %}">Home</a>
-                <a href="/tournaments" class="{% if request.path.startswith('/tournament') %}active{% endif %}">Tournaments</a>
-                <a href="/match" class="{% if request.path.startswith('/match') %}active{% endif %}">Matches</a>
+                <a href="{{ url_for('events', tab='tournaments') }}" class="{% if request.path.startswith('/events') or request.path.startswith('/tournament') or request.path.startswith('/match') %}active{% endif %}">Events</a>
                 <a href="{{ url_for('guides') }}" class="{% if request.path.startswith('/guides') %}active{% endif %}">Guides</a>
 
                 <a href="/support" class="{% if request.path.startswith('/support') %}active{% endif %}">Support</a>

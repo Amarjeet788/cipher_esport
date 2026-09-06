@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Events{% endblock %}
+
+{% block content %}
+<div class="page-container events-page">
+    <div class="page-header">
+        <h1>Events</h1>
+        <p class="muted">Browse matches and tournaments in one place.</p>
+    </div>
+
+    {% if error_message %}
+    <div class="form-alert" role="alert">{{ error_message }}</div>
+    {% endif %}
+
+    <section class="events-browser" aria-label="Events browser">
+        <div class="tab-scope" data-tab-scope="main">
+            <div class="tab-list event-tabs" role="tablist" aria-label="Event type">
+                <a id="events-matches-tab" class="tab-button {% if active_tab == 'matches' %}is-active{% endif %}" href="{{ url_for('events', tab='matches', phase=active_phase) }}" role="tab" aria-selected="{{ 'true' if active_tab == 'matches' else 'false' }}" aria-controls="events-matches">Matches</a>
+                <a id="events-tournaments-tab" class="tab-button {% if active_tab == 'tournaments' %}is-active{% endif %}" href="{{ url_for('events', tab='tournaments', phase=active_phase) }}" role="tab" aria-selected="{{ 'true' if active_tab == 'tournaments' else 'false' }}" aria-controls="events-tournaments">Tournaments</a>
+            </div>
+
+            <label class="sr-only" for="eventsSearch">Search events</label>
+            <input id="eventsSearch" type="search" placeholder="Search events" class="search-bar" data-event-search>
+
+            <div id="events-matches" class="tab-panel {% if active_tab == 'matches' %}is-active{% endif %}" {% if active_tab != 'matches' %}hidden{% endif %} role="tabpanel">
+                <div class="tab-scope" data-tab-scope="phase">
+                    <div class="tab-list event-tabs event-phase-tabs" role="tablist" aria-label="Match phase">
+                        {% for phase in ('upcoming', 'ongoing', 'finished') %}
+                        <a class="tab-button {% if active_phase == phase and active_tab == 'matches' %}is-active{% endif %}" href="{{ url_for('events', tab='matches', phase=phase) }}" role="tab" aria-selected="{{ 'true' if active_phase == phase and active_tab == 'matches' else 'false' }}" aria-controls="matches-{{ phase }}">{{ phase|title }}</a>
+                        {% endfor %}
+                    </div>
+                    <div id="matches-{{ active_phase }}" class="tab-panel is-active" role="tabpanel">
+                <div class="tournament-grid">
+                    {% for match in matches %}
+                    <article class="card tournament-card event-card" data-search="{{ match.title }} {{ match.game }} {{ match.mode }} {{ match.status }}">
+                        <div class="card-header"><h3>{{ match.title }}</h3><span class="badge badge-{{ match.status|lower }}">{{ match.status }}</span></div>
+                        <div class="card-body">
+                            <div class="event-meta"><span>{{ match.game }}</span><span>{{ match.mode|title }}</span></div>
+                            <div class="event-capacity"><strong>{{ match.registered_count }}</strong><span>/ {{ match.max_participants }} players joined</span></div>
+                            <p class="event-date">Starts {{ match.start_date }}</p>
+                        </div>
+                        <div class="card-footer"><a class="btn btn-full" href="{{ url_for('events', tab='matches', match_id=match.id) }}">View Details</a></div>
+                    </article>
+                    {% else %}<div class="no-data"><p>No matches scheduled yet.</p></div>{% endfor %}
+                </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="events-tournaments" class="tab-panel {% if active_tab == 'tournaments' %}is-active{% endif %}" {% if active_tab != 'tournaments' %}hidden{% endif %} role="tabpanel">
+                <div class="tab-scope" data-tab-scope="phase">
+                    <div class="tab-list event-tabs event-phase-tabs" role="tablist" aria-label="Tournament phase">
+                        {% for phase in ('upcoming', 'ongoing', 'finished') %}
+                        <a class="tab-button {% if active_phase == phase and active_tab == 'tournaments' %}is-active{% endif %}" href="{{ url_for('events', tab='tournaments', phase=phase) }}" role="tab" aria-selected="{{ 'true' if active_phase == phase and active_tab == 'tournaments' else 'false' }}" aria-controls="tournaments-{{ phase }}">{{ phase|title }}</a>
+                        {% endfor %}
+                    </div>
+                    <div id="tournaments-{{ active_phase }}" class="tab-panel is-active" role="tabpanel">
+                <div class="tournament-grid">
+                    {% for tournament in tournaments %}
+                    <article class="card tournament-card event-card" data-search="{{ tournament.title }} {{ tournament.game }} {{ tournament.mode|default('solo') }} {{ tournament.status }}">
+                        <div class="card-header"><h3>{{ tournament.title }}</h3><span class="badge badge-{{ tournament.status|lower }}">{{ tournament.status }}</span></div>
+                        <div class="card-body">
+                            <div class="event-meta"><span>{{ tournament.game }}</span><span>{{ tournament.mode|default('solo')|title }}</span></div>
+                            <div class="event-capacity"><strong>{{ tournament.registered_count }}</strong><span>/ {{ tournament.max_teams }} slots joined</span></div>
+                            <p class="event-date">Starts {{ tournament.start_date }}</p>
+                        </div>
+                        <div class="card-footer"><a class="btn btn-full" href="{{ url_for('events', tab='tournaments', tournament_id=tournament.id) }}">View Details</a></div>
+                    </article>
+                    {% else %}<div class="no-data"><p>No tournaments scheduled yet.</p></div>{% endfor %}
+                </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if total_pages > 1 %}
+        <nav class="pagination" aria-label="Event pages">
+            {% if page > 1 %}<a class="btn" href="{{ url_for('events', tab=active_tab, phase=active_phase, page=page - 1) }}">Previous</a>{% endif %}
+            <span>Page {{ page }} of {{ total_pages }}</span>
+            {% if page < total_pages %}<a class="btn" href="{{ url_for('events', tab=active_tab, phase=active_phase, page=page + 1) }}">Next</a>{% endif %}
+        </nav>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
