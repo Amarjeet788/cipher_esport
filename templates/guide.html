@@ -1,33 +1,26 @@
 {% extends "base.html" %}
 
-{% block title %}{{ guide.title }}{% endblock %}
+{% block title %}{% block guide_title %}{% endblock %}{% endblock %}
 
 {% block content %}
 <div class="page-container guide-container">
     <div class="page-header">
         <div>
-            <span class="eyebrow">{{ guide.eyebrow }}</span>
-            <h1>{{ guide.title }}</h1>
-            <p class="muted">{{ guide.description }}</p>
+            <span class="eyebrow">{% block guide_eyebrow %}{% endblock %}</span>
+            <h1>{% block guide_heading %}{% endblock %}</h1>
+            <p class="muted">{% block guide_description %}{% endblock %}</p>
         </div>
     </div>
 
     <article class="card guide-article">
-        {% for section in guide.sections %}
-        <section>
-            <h2>{{ section.heading }}</h2>
-            {% for paragraph in section.paragraphs %}
-            <p>{{ paragraph }}</p>
-            {% endfor %}
-        </section>
-        {% endfor %}
+        {% block guide_sections %}{% endblock %}
     </article>
 
     <nav class="guide-related" aria-label="Related guides">
         <a class="btn-ghost" href="{{ url_for('guides') }}">← All player guides</a>
-        {% if slug != 'how-to-play' %}<a class="text-link" href="{{ url_for('guide', slug='how-to-play') }}">How to play</a>{% endif %}
-        {% if slug != 'team-formation-free-fire' %}<a class="text-link" href="{{ url_for('guide', slug='team-formation-free-fire') }}">Form a Free Fire team</a>{% endif %}
-        {% if slug != 'team-formation-pubg' %}<a class="text-link" href="{{ url_for('guide', slug='team-formation-pubg') }}">Form a PUBG team</a>{% endif %}
+        {% if slug != 'how-to-play' %}<a class="text-link" href="{{ url_for('guide_how_to_play') }}">How to play</a>{% endif %}
+        {% if slug != 'team-formation-free-fire' %}<a class="text-link" href="{{ url_for('guide_team_formation_free_fire') }}">Form a Free Fire team</a>{% endif %}
+        {% if slug != 'team-formation-pubg' %}<a class="text-link" href="{{ url_for('guide_team_formation_pubg') }}">Form a PUBG team</a>{% endif %}
     </nav>
 </div>
 {% endblock %}
