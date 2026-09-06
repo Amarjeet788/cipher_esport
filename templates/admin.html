@@ -91,6 +91,13 @@
                     </div>
                     {% endfor %}
                 </div>
+                {% if tournament_total_pages > 1 %}
+                <nav class="pagination admin-pagination" aria-label="Tournament pages">
+                    {% if tournament_page > 1 %}<a class="btn" href="{{ url_for('admin', tournament_page=tournament_page - 1, match_page=match_page, team_page=team_page) }}">Prev</a>{% endif %}
+                    <span>Page {{ tournament_page }} of {{ tournament_total_pages }}</span>
+                    {% if tournament_page < tournament_total_pages %}<a class="btn" href="{{ url_for('admin', tournament_page=tournament_page + 1, match_page=match_page, team_page=team_page) }}">Next</a>{% endif %}
+                </nav>
+                {% endif %}
             {% else %}
                 <p class="muted">No tournaments found.</p>
             {% endif %}
@@ -170,6 +177,13 @@
                     </div>
                     {% endfor %}
                 </div>
+                {% if match_total_pages > 1 %}
+                <nav class="pagination admin-pagination" aria-label="Match pages">
+                    {% if match_page > 1 %}<a class="btn" href="{{ url_for('admin', tournament_page=tournament_page, match_page=match_page - 1, team_page=team_page) }}">Prev</a>{% endif %}
+                    <span>Page {{ match_page }} of {{ match_total_pages }}</span>
+                    {% if match_page < match_total_pages %}<a class="btn" href="{{ url_for('admin', tournament_page=tournament_page, match_page=match_page + 1, team_page=team_page) }}">Next</a>{% endif %}
+                </nav>
+                {% endif %}
             {% else %}
                 <p class="muted">No matches found.</p>
             {% endif %}
@@ -210,6 +224,13 @@
                     </tbody>
                 </table>
                 </div>
+                {% if team_total_pages > 1 %}
+                <nav class="pagination admin-pagination" aria-label="Team pages">
+                    {% if team_page > 1 %}<a class="btn" href="{{ url_for('admin', tournament_page=tournament_page, match_page=match_page, team_page=team_page - 1) }}">Prev</a>{% endif %}
+                    <span>Page {{ team_page }} of {{ team_total_pages }}</span>
+                    {% if team_page < team_total_pages %}<a class="btn" href="{{ url_for('admin', tournament_page=tournament_page, match_page=match_page, team_page=team_page + 1) }}">Next</a>{% endif %}
+                </nav>
+                {% endif %}
             {% else %}
                 <p class="muted">No teams found.</p>
             {% endif %}

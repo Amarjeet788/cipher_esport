@@ -1677,17 +1677,31 @@ def admin():
             sync_match_statuses(connection)
 
         cursor = get_buffered_cursor(connection, dictionary=True)
-        cursor.execute(
-            "SELECT id, title, game, mode, start_date, status FROM tournaments ORDER BY start_date DESC LIMIT %s",
-            (MAX_LIST_ITEMS,),
-        )
-        tournaments = safe_fetchall(cursor)
+        page_size = 10
 
-        cursor.execute(
-            "SELECT id, title, game, mode, start_date, status FROM matches ORDER BY start_date DESC LIMIT %s",
-            (MAX_LIST_ITEMS,),
+        def page_value(name):
+            return max(1, request.args.get(name, 1, type=int) or 1)
+
+        def fetch_page(count_sql, data_sql, page_name):
+            cursor.execute(count_sql)
+            total = int((safe_fetchone(cursor) or {}).get('total') or 0)
+            total_pages = max(1, (total + page_size - 1) // page_size)
+            page = min(page_value(page_name), total_pages)
+            offset = (page - 1) * page_size
+            cursor.execute(data_sql, (page_size, offset))
+            return safe_fetchall(cursor), page, total_pages
+
+        tournaments, tournament_page, tournament_total_pages = fetch_page(
+            "SELECT COUNT(*) AS total FROM tournaments",
+            "SELECT id, title, game, mode, start_date, status FROM tournaments ORDER BY start_date DESC LIMIT %s OFFSET %s",
+            'tournament_page',
         )
-        matches = safe_fetchall(cursor)
+
+        matches, match_page, match_total_pages = fetch_page(
+            "SELECT COUNT(*) AS total FROM matches",
+            "SELECT id, title, game, mode, start_date, status FROM matches ORDER BY start_date DESC LIMIT %s OFFSET %s",
+            'match_page',
+        )
         refresh_match_statuses(connection, matches)
 
         for tournament in tournaments:
@@ -1696,13 +1710,13 @@ def admin():
         finished_matches = [match for match in matches if match.get('phase') == 'finished']
         finished_tournaments = [tournament for tournament in tournaments if tournament.get('phase') == 'finished']
 
-        cursor.execute(
+        teams, team_page, team_total_pages = fetch_page(
+            "SELECT COUNT(*) AS total FROM teams",
             "SELECT t.id, t.team_name, t.game_preference, u.username "
             "FROM teams t JOIN users u ON u.id = t.captain_id "
-            "ORDER BY t.team_name LIMIT %s",
-            (MAX_LIST_ITEMS,),
+            "ORDER BY t.team_name LIMIT %s OFFSET %s",
+            'team_page',
         )
-        teams = safe_fetchall(cursor)
 
         result_participant_options = result_participants(cursor, finished_matches, finished_tournaments)
 
@@ -1719,6 +1733,12 @@ def admin():
             result_participant_options=result_participant_options,
             teams=teams,
             available_voucher_count=available_voucher_count,
+            tournament_page=tournament_page,
+            tournament_total_pages=tournament_total_pages,
+            match_page=match_page,
+            match_total_pages=match_total_pages,
+            team_page=team_page,
+            team_total_pages=team_total_pages,
         )
     finally:
         if cursor:
