@@ -6,7 +6,8 @@ After=network.target
 User=ubuntu
 WorkingDirectory=/home/ubuntu/cipher_esport
 Environment="PATH=/home/ubuntu/venv/bin"
+Environment="SESSION_COOKIE_SECURE=1"
 ExecStart=/home/ubuntu/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:5000 app:app
 
 [Install]
-WantedBy=multi-user.targe
+WantedBy=multi-user.target
