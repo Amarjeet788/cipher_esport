@@ -15,6 +15,9 @@
             <div class="detail-stat"><span>Mode</span><strong>{{ match.mode|title }}</strong></div>
             <div class="detail-stat"><span>Entries</span><strong>{{ registered_count|default(0) }} / {{ match.max_participants }}</strong></div>
             <div class="detail-stat"><span>Starts</span><strong>{{ match.start_date }}</strong></div>
+            <div class="detail-stat"><span>Map</span><strong>Bermuda</strong></div>
+            <div class="detail-stat"><span>Perspective</span><strong>Third-Person Perspective (TPP)</strong></div>
+            <div class="detail-stat"><span>Server Region</span><strong>India</strong></div>
         </div>
 
         <section class="tournament-roadmap match-roadmap" aria-label="Match progress">
@@ -257,16 +260,124 @@
         </div>
     </div>
     {% endif %}
+    <div class="card tournament-card support-card">
+        <div class="card-body">
+            <div class="match-rules">
+                <h3>Match Rules</h3>
+                <ul>
+                    <li>All participants must adhere to the tournament rules and regulations.</li>
+                    <li>Any form of cheating or unfair play will result in disqualification.</li>
+                    <li>Participants must join the match room on time; late arrivals may be disqualified.</li>
+                    <li>Match results are final and will be determined by the tournament organizers.</li>
+                    <li>Respect other players and maintain good sportsmanship throughout the match.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="card tournament-card support-card">
+        <div class="card-body">
+            <h3>Need Help?</h3>
+            <p class="muted">Having trouble joining the room or need to report an issue? Reach out to our admins immediately.</p>
+            <p>Email us at <a href="mailto:support@cipheresports.online" style="color: var(--accent-1); text-decoration: none;">support@cipheresports.online</a>.</p>
+            <p>Or, </p>
+            <p>Visit to Our <a href="{{ url_for('support') }}">Support Page</a></p>
+        </div>
+    </div>
+    <div class="card tournament-card scoring-system-card">
+    <div class="card-header">
+        <h3>Scoring System</h3>
+        <p class="muted">Overall standings are decided by combining Placement Points and Kill Points.</p>
+    </div>
+    <div class="card-body">
+        <div class="scoring-overview-grid">
+            <div class="scoring-summary-box">
+                <span class="eyebrow">Kill Points</span>
+                <strong>1 Finish = {{ match.kill_points|default(1) }} Point</strong>
+                <p class="muted">No maximum kill limit per match unless stated otherwise.</p>
+            </div>
+            <div class="scoring-summary-box">
+                <span class="eyebrow">Calculation Formula</span>
+                <strong>Total Score = P.P + K.P</strong>
+                <p class="muted">Tiebreaker order: Total Kills > Highest Placement > Coin Flip.</p>
+            </div>
+        </div>
 
-    <div class="match-rules">
-        <h3>Match Rules</h3>
-        <ul>
-            <li>All participants must adhere to the tournament rules and regulations.</li>
-            <li>Any form of cheating or unfair play will result in disqualification.</li>
-            <li>Participants must join the match room on time; late arrivals may be disqualified.</li>
-            <li>Match results are final and will be determined by the tournament organizers.</li>
-            <li>Respect other players and maintain good sportsmanship throughout the match.</li>
-        </ul>
+        <h4 class="scoring-subheading">Placement Points (P.P) Breakdown</h4>
+        <div class="table-scroll">
+            <table class="registered-table scoring-table">
+                <thead>
+                    <tr>
+                        <th>Rank / Finish Position</th>
+                        <th>Placement Points</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if match.placement_points_map %}
+                        {% for rank, pts in match.placement_points_map.items() %}
+                        <tr>
+                            <td data-label="Rank">#{{ rank }}</td>
+                            <td data-label="Points"><strong>{{ pts }} Pts</strong></td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <!-- Fallback standard Esports point distribution (e.g., BGMI/PUBG official) -->
+                        <tr><td data-label="Rank">#1 (Winner)</td><td data-label="Points"><strong>12 Pts</strong></td></tr>
+                        <tr><td data-label="Rank">#2</td><td data-label="Points"><strong>9 Pts</strong></td></tr>
+                        <tr><td data-label="Rank">#3</td><td data-label="Points"><strong>8 Pts</strong></td></tr>
+                        <tr><td data-label="Rank">#4</td><td data-label="Points"><strong>7 Pts</strong></td></tr>
+                        <tr><td data-label="Rank">#5</td><td data-label="Points"><strong>6 Pts</strong></td></tr>
+                        <tr><td data-label="Rank">#6</td><td data-label="Points"><strong>4 Pts</strong></td></tr>
+                        <tr><td data-label="Rank">#7</td><td data-label="Points"><strong>3 Pts</strong></td></tr>
+                        <tr><td data-label="Rank">#8</td><td data-label="Points"><strong>2 Pts</strong></td></tr>
+                        <tr><td data-label="Rank">#9</td><td data-label="Points"><strong>1 Pts</strong></td></tr>
+                        <tr><td data-label="Rank">#10+</td><td data-label="Points"><strong>0 Pts</strong></td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
+</div>
+<style>
+    .scoring-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.scoring-summary-box {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.scoring-summary-box strong {
+    font-size: 1.1rem;
+    color: #f39c12; /* Accent highlight color */
+}
+
+.scoring-subheading {
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1rem;
+    list-style: none;
+    padding: 0;
+}
+.settings-grid li {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+}
+</style>
 {% endblock %}
