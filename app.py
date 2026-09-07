@@ -628,6 +628,16 @@ def build_bracket_form_context(bracket_plan=None):
     }
 
 
+def _event_start_datetime(event):
+    start_value = (event or {}).get('start_date')
+    if isinstance(start_value, datetime.datetime):
+        return start_value
+    try:
+        return datetime.datetime.fromisoformat(str(start_value).replace('T', ' '))
+    except (TypeError, ValueError):
+        return datetime.datetime.max
+
+
 def event_phase(event, now=None):
     """Classify an event for registration and room-management windows."""
     now = now or current_ist()
@@ -652,6 +662,22 @@ def refresh_match_status(match, now=None):
     match['phase'] = phase
     match['status'] = phase.title()
     return match
+
+
+def prioritize_home_events(events, now=None, limit=4):
+    """Put soonest upcoming events first, then ongoing and finished events."""
+    now = now or current_ist()
+    phase_order = {'upcoming': 0, 'ongoing': 1, 'finished': 2}
+    for event in events:
+        refresh_match_status(event, now=now)
+
+    events.sort(
+        key=lambda event: (
+            phase_order.get(event.get('phase'), 0),
+            _event_start_datetime(event),
+        )
+    )
+    return events[:limit]
 
 
 def refresh_match_statuses(connection, matches, now=None):
@@ -1573,15 +1599,17 @@ def home():
                 stats["matches"] = int(match_row.get("total") or 0)
 
             cursor.execute(
-                "SELECT id, title, game, mode, start_date, status FROM matches ORDER BY start_date ASC LIMIT 4"
+                "SELECT id, title, game, mode, start_date, status FROM matches ORDER BY start_date ASC"
             )
             matches = safe_fetchall(cursor)
             refresh_match_statuses(connection, matches)
+            matches = prioritize_home_events(matches)
 
             cursor.execute(
-                "SELECT id, title, game, mode, start_date, status FROM tournaments WHERE status != 'Finished' ORDER BY start_date ASC LIMIT 4"
+                "SELECT id, title, game, mode, start_date, status FROM tournaments ORDER BY start_date ASC"
             )
             tournaments = safe_fetchall(cursor)
+            tournaments = prioritize_home_events(tournaments)
         finally:
             if cursor:
                 cursor.close()
