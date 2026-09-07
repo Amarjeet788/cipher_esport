@@ -2655,7 +2655,7 @@ def logout():
     session.clear()
     return redirect(url_for('home'))
 
-@app.route('/events')
+@app.route('/events', methods=['GET', 'POST'])
 def events():
     """Show matches and tournaments in one tabbed event workspace."""
     match_id = request.args.get('match_id', type=int)
@@ -2666,13 +2666,19 @@ def events():
         return _tournament_details(tournament_id)
 
     active_tab = request.args.get('tab', 'matches')
+    active_phase = request.args.get('phase', 'upcoming')
+    page_name = 'page'
+    legacy_tab = request.args.get('tab', '')
+    if legacy_tab in {'matches-upcoming', 'matches-ongoing', 'matches-finished'}:
+        active_tab = 'matches'
+        active_phase = legacy_tab.removeprefix('matches-')
+        page_name = f'{active_phase}_page'
     if active_tab not in {'matches', 'tournaments'}:
         active_tab = 'matches'
-    active_phase = request.args.get('phase', 'upcoming')
     if active_phase not in {'upcoming', 'ongoing', 'finished'}:
         active_phase = 'upcoming'
     page_size = 10
-    page = max(1, request.args.get('page', 1, type=int) or 1)
+    page = max(1, request.args.get(page_name, 1, type=int) or 1)
 
     def paginate(items):
         total_pages = max(1, (len(items) + page_size - 1) // page_size) if items else 1
@@ -2762,6 +2768,11 @@ def events():
 @app.route('/match')
 def matches():
     """Redirect the legacy match list to the unified events page."""
+    legacy_tab = request.args.get('tab', '')
+    if legacy_tab in {'matches-upcoming', 'matches-ongoing', 'matches-finished'}:
+        phase = legacy_tab.removeprefix('matches-')
+        page = request.args.get(f'{phase}_page', 1, type=int) or 1
+        return redirect(url_for('events', tab='matches', phase=phase, page=page))
     return redirect(url_for('events', tab='matches'))
 
 def _matches_legacy_implementation():
@@ -2859,7 +2870,8 @@ def _matches_legacy_implementation():
 
 @app.route('/match/<int:match_id>', methods=['GET', 'POST'])
 def match_details(match_id):
-    return redirect(url_for('events', tab='matches', match_id=match_id))
+    redirect_url = url_for('events', tab='matches', match_id=match_id)
+    return redirect(redirect_url, code=307 if request.method == 'POST' else 302)
 
 def _match_details(match_id):
     connection = get_db_connection()

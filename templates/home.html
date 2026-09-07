@@ -98,7 +98,7 @@
             {% if tournaments %}
                 <div class="dashboard-list">
                     {% for tournament in tournaments %}
-                        <a class="dashboard-list-item" href="{{ url_for('tournament_details', tournament_id=tournament.id) }}">
+                        <a class="dashboard-list-item" href="{{ url_for('events', tab='tournaments', tournament_id=tournament.id) }}">
                             <div>
                                 <strong>{{ tournament.title }}</strong>
                                 <p class="muted">{{ tournament.game }} • {{ tournament.mode|title }}</p>
