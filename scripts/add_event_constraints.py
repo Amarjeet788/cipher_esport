@@ -2,7 +2,7 @@
 
 import mysql.connector
 from mysql.connector import Error
-from config import Config
+from cipher_esport.config import Config
 
 
 def add_index(cursor, table, name, columns):

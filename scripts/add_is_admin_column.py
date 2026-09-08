@@ -5,7 +5,7 @@ Run with the same environment as the app (FLASK config env vars or update config
 import os
 import mysql.connector
 from mysql.connector import Error
-from config import Config
+from cipher_esport.config import Config
 
 cfg = Config()
 try:
