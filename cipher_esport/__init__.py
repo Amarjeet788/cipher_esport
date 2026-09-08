@@ -17,7 +17,11 @@ from cipher_esport.config import Config
 
 
 
-app = Flask(__name__)
+app = Flask(
+    __name__,
+    template_folder=os.path.join(os.path.dirname(os.path.dirname(__file__)), 'templates'),
+    static_folder=os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static'),
+)
 app.config.from_object(Config)
 app.secret_key = app.config['SECRET_KEY']
 load_dotenv()
