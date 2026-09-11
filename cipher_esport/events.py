@@ -41,15 +41,12 @@ def events():
     cursor = None
     try:
         cursor = get_buffered_cursor(connection, dictionary=True)
-        sync_match_statuses(connection)
         cursor.execute(
             "SELECT id, title, game, mode, max_participants, start_date, status "
             f"FROM matches WHERE is_tournament_round IS NULL OR is_tournament_round = 0 ORDER BY start_date ASC LIMIT {MAX_LIST_ITEMS}"
         )
         event_matches = safe_fetchall(cursor)
         now = current_ist()
-        if not app.testing:
-            refresh_match_statuses(connection, event_matches, now=now)
 
         for match in event_matches:
             start_value = match.get('start_date')
@@ -58,8 +55,7 @@ def events():
                     match['start_date'] = datetime.datetime.strptime(start_value, '%Y-%m-%d %H:%M:%S')
                 except ValueError:
                     match['start_date'] = datetime.datetime.fromisoformat(start_value)
-            if app.testing and 'phase' not in match:
-                match['phase'] = (match.get('status') or 'Upcoming').lower()
+            refresh_match_status(match, now=now)
             cursor.execute(
                 "SELECT COUNT(*) AS registered_count FROM match_registrations WHERE match_id = %s",
                 (match['id'],)
