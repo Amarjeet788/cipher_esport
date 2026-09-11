@@ -95,6 +95,20 @@ def test_game_guide_contains_original_practical_content():
     assert b"smokes and cover" in response.data
 
 
+def test_terms_of_service_page_is_public_and_linked():
+    app_module.app.config["TESTING"] = True
+
+    with app_module.app.test_client() as client:
+        response = client.get("/terms-of-service")
+
+    assert response.status_code == 200
+    assert b"Terms of Service" in response.data
+    assert b"Use of the platform" in response.data
+
+    home_response = client.get("/")
+    assert b"/terms-of-service" in home_response.data
+
+
 def test_unknown_player_guide_returns_not_found():
     app_module.app.config["TESTING"] = True
 

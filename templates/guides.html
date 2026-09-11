@@ -13,19 +13,33 @@
     </div>
 
     <div class="guide-grid">
-        {% for guide in [
-            {'endpoint': 'guide_general_queries', 'eyebrow': 'Player guide', 'title': 'General Questions About Competitive Gaming', 'description': 'Clear answers about tournament readiness, fair play, communication, and improving as a mobile battle royale player.'},
-            {'endpoint': 'guide_how_to_play', 'eyebrow': 'Match-day guide', 'title': 'How to Play in a Mobile Battle Royale Tournament', 'description': 'A practical match-day guide from registration and landing to rotations, end game decisions, and submitting results.'},
-            {'endpoint': 'guide_team_formation_free_fire', 'eyebrow': 'Free Fire team guide', 'title': 'How to Form a Free Fire Team', 'description': 'Build a dependable Free Fire squad with complementary roles, clear communication, and a simple practice routine.'},
-            {'endpoint': 'guide_team_formation_pubg', 'eyebrow': 'PUBG team guide', 'title': 'How to Form a PUBG Team', 'description': 'Create a coordinated PUBG squad by defining roles for leadership, scouting, support, and entry pressure.'}
-        ] %}
         <article class="card guide-card">
-            <span class="eyebrow">{{ guide.eyebrow }}</span>
-            <h2>{{ guide.title }}</h2>
-            <p class="muted">{{ guide.description }}</p>
-            <a class="btn-ghost" href="{{ url_for(guide.endpoint) }}">Read guide <span aria-hidden="true">→</span></a>
+            <span class="eyebrow">Player guide</span>
+            <h2>General Questions About Competitive Gaming</h2>
+            <p class="muted">Clear answers about tournament readiness, fair play, communication, and improving as a mobile battle royale player.</p>
+            <a class="btn-ghost" href="{{ url_for('guide_general_queries') }}">Read guide <span aria-hidden="true">→</span></a>
         </article>
-        {% endfor %}
+
+        <article class="card guide-card">
+            <span class="eyebrow">Match-day guide</span>
+            <h2>How to Play in a Mobile Battle Royale Tournament</h2>
+            <p class="muted">A practical match-day guide from registration and landing to rotations, end game decisions, and submitting results.</p>
+            <a class="btn-ghost" href="{{ url_for('guide_how_to_play') }}">Read guide <span aria-hidden="true">→</span></a>
+        </article>
+
+        <article class="card guide-card">
+            <span class="eyebrow">Free Fire team guide</span>
+            <h2>How to Form a Free Fire Team</h2>
+            <p class="muted">Build a dependable Free Fire squad with complementary roles, clear communication, and a simple practice routine.</p>
+            <a class="btn-ghost" href="{{ url_for('guide_team_formation_free_fire') }}">Read guide <span aria-hidden="true">→</span></a>
+        </article>
+
+        <article class="card guide-card">
+            <span class="eyebrow">PUBG team guide</span>
+            <h2>How to Form a PUBG Team</h2>
+            <p class="muted">Create a coordinated PUBG squad by defining roles for leadership, scouting, support, and entry pressure.</p>
+            <a class="btn-ghost" href="{{ url_for('guide_team_formation_pubg') }}">Read guide <span aria-hidden="true">→</span></a>
+        </article>
     </div>
 </div>
 {% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Terms of Service{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <h1>Terms of Service</h1>
+            <p class="muted">The rules and responsibilities for using Cipher Esport.</p>
+        </div>
+        <span class="muted">Last updated: September 11, 2026</span>
+    </div>
+
+    <article class="card policy-card">
+        <section>
+            <h2>Acceptance of terms</h2>
+            <p>By creating an account or using Cipher Esport, you agree to follow these Terms of Service and all applicable laws. If you do not agree, you should not access or use the platform.</p>
+        </section>
+
+        <section>
+            <h2>Use of the platform</h2>
+            <p>Cipher Esport is intended for esports participation, team coordination, event registration, and community support. You may use the platform only for lawful purposes and may not misuse the service, spam other users, manipulate tournaments, or interfere with security, performance, or fair play.</p>
+        </section>
+
+        <section>
+            <h2>Accounts and profile information</h2>
+            <p>You are responsible for keeping your account secure and for the accuracy of the information you provide. This includes your username, in-game identifiers, registration details, and any support messages sent through the service.</p>
+            <p>We may suspend or restrict access if we find account abuse, fraud, impersonation, harassment, or activity that threatens the integrity of events or community members.</p>
+        </section>
+
+        <section>
+            <h2>Tournaments, teams, and results</h2>
+            <p>All team registration, match participation, tournament placement, and result submissions are subject to the rules of each event. Cipher Esport may moderate or remove entries that violate event rules, eligibility requirements, or these terms.</p>
+            <p>Users are expected to provide accurate match information and act honestly when joining teams, signing up for tournaments, or reporting results.</p>
+        </section>
+
+        <section>
+            <h2>Content and conduct</h2>
+            <p>You are responsible for any content you post or share on the platform, including profile details, team pages, support messages, and event communication. Do not post harmful, abusive, offensive, misleading, or deceptive content.</p>
+            <p>We may remove content or take action if it violates these terms or negatively affects other users, organizers, or the operational integrity of the platform.</p>
+        </section>
+
+        <section>
+            <h2>Intellectual property</h2>
+            <p>The Cipher Esport branding, site design, code, and platform content remain the property of Cipher Esport unless expressly stated otherwise. You may not copy, republish, redistribute, or misuse the platform content without permission.</p>
+        </section>
+
+        <section>
+            <h2>Service availability</h2>
+            <p>We aim to keep the platform available and functional, but we can update, modify, suspend, or discontinue features at any time. We are not liable for downtime, data loss, or interruption caused by maintenance, technical issues, or third-party dependencies.</p>
+        </section>
+
+        <section>
+            <h2>Privacy and data use</h2>
+            <p>Your use of Cipher Esport is also governed by our <a href="{{ url_for('privacy_policy') }}">Privacy Policy</a>. We collect and use information needed to provide the service, support events, and protect the platform and its users.</p>
+        </section>
+
+        <section>
+            <h2>Changes to these terms</h2>
+            <p>We may revise these terms over time. Continued use of the service after changes are posted means you accept the updated terms. The latest version will remain available on this page with the update date.</p>
+        </section>
+
+        <section>
+            <h2>Contact</h2>
+            <p>For questions about these terms or account concerns, please contact the Cipher Esport support team through the <a href="{{ url_for('support') }}">Support</a> page.</p>
+        </section>
+    </article>
+</div>
+{% endblock %}
