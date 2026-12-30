@@ -1,4 +1,5 @@
-from cipher_esport import *  
+from cipher_esport import app
+from .helper_func import *
 
 @app.route('/profile', methods=['GET', 'POST'])
 @login_required

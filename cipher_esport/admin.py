@@ -1,4 +1,6 @@
-from cipher_esport import * 
+from .common_imports import *
+from cipher_esport import app
+from .helper_func import *
 
 @app.route('/admin', methods=['GET'])
 @login_required
@@ -660,7 +662,6 @@ def edit_match(match_id):
 def delete_match(match_id):
     return render_template('admin.html', error_message='You do not have permission to delete matches.'), 403
 
-
 @app.route('/admin/support')
 @login_required
 @admin_required
@@ -698,7 +699,6 @@ def admin_support():
 
     return render_template('admin_support.html', tickets=tickets)
 
-
 @app.route('/admin/support/<int:ticket_id>/reply', methods=['POST'])
 @login_required
 @admin_required
@@ -732,8 +732,6 @@ def reply_to_support_ticket(ticket_id):
         if cursor:
             cursor.close()
         connection.close()
-
-
 
 @app.route('/admin/redeem-codes', methods=['GET', 'POST'])
 @login_required
@@ -800,14 +798,11 @@ def admin_redeem_codes():
         success_message=success_message,
     )
 
-
-
 @app.route('/uploads/results/<path:filename>')
 @login_required
 def result_upload(filename):
     """Serve stored result screenshots only to authenticated users."""
     return send_from_directory(app.config['RESULT_UPLOAD_FOLDER'], filename)
-
 
 @app.route('/admin/results/participants', methods=['GET'])
 @login_required
@@ -831,4 +826,3 @@ def refresh_result_participants():
         if cursor:
             cursor.close()
         connection.close()
-

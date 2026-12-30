@@ -1,4 +1,6 @@
-from cipher_esport import *
+from cipher_esport import app
+from .helper_func import *
+
 @app.route('/')
 def home():
     """Renders the main Home experience for the app."""
@@ -75,7 +77,6 @@ def home():
         guest=not user_id,
     )
 
-
 @app.route('/about')
 def about():
     return render_template('about.html')
@@ -84,11 +85,9 @@ def about():
 def privacy_policy():
     return render_template('privacy_policy.html')
 
-
 @app.route('/terms-of-service')
 def terms_of_service():
     return render_template('terms_of_service.html')
-
 
 @app.route('/guides')
 def guides():

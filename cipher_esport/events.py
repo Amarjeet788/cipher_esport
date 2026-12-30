@@ -1,4 +1,6 @@
-from cipher_esport import * 
+from cipher_esport import app
+from .helper_func import *
+
 @app.route('/events', methods=['GET', 'POST'])
 def events():
     """Show matches and tournaments in one tabbed event workspace."""
@@ -641,7 +643,6 @@ def register_team_for_tournament(tournament_id):
     status_code = 400 if error_message else 200
     return render_template('register_team_form.html', tournament_id=tournament_id, mode=tournament.get('mode', 'solo'), teams=user_teams, first_round_matches=first_round_matches, saved_ign=None, error_message=error_message, tournament_full=tournament_full, registration_count=registration_count, tournament_capacity=tournament_capacity), status_code
 
-
 @app.route('/teams')
 @login_required
 def teams_list():
@@ -673,7 +674,6 @@ def teams_list():
                 cursor.close()
             connection.close()
     return render_template('teams.html', teams=teams)
-
 
 @app.route('/team/<int:team_id>/join', methods=['POST'])
 @login_required
@@ -842,7 +842,6 @@ def _tournaments_legacy_implementation():
             cursor.close()
         connection.close()
 
-
 @app.route('/redeem', methods=['GET', 'POST'])
 @login_required
 def redeem():
@@ -894,8 +893,6 @@ def redeem():
 
     return render_template('redeem.html', user=user, rewards=rewards, selected_code=selected_code, error_message=error_message)
 
-
-
 @app.route('/team-invite/<int:notification_id>/<action>', methods=['POST'])
 @login_required
 def respond_team_invite(notification_id, action):
@@ -921,7 +918,6 @@ def respond_team_invite(notification_id, action):
         if cursor:
             cursor.close()
         connection.close()
-
 
 @app.route('/team-request/<int:notification_id>/<action>', methods=['POST'])
 @login_required
@@ -962,8 +958,6 @@ def respond_team_request(notification_id, action):
         if cursor:
             cursor.close()
         connection.close()
-
-
 
 @app.route('/api/tournaments', methods=['GET'])
 def get_tournaments():
@@ -1050,7 +1044,6 @@ def create_team():
         connection.close()
     return render_template('create_team.html', users=users, error_message=error_message)
 
-
 @app.route('/team/<int:team_id>', methods=['GET', 'POST'])
 @login_required
 def team_details(team_id):
@@ -1127,4 +1120,3 @@ def team_details(team_id):
         if cursor:
             cursor.close()
         connection.close()
-

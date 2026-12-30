@@ -1,4 +1,8 @@
-from cipher_esport import *
+from .common_imports import *
+from cipher_esport import app, ALLOWED_RESULT_EXTENSIONS, MAX_UPLOAD_BYTES, BRACKET_TEMPLATES_PATH, IST
+
+MAX_LIST_ITEMS = 100
+MAX_DETAIL_ITEMS = 500
 
 def login_required(f):
     @wraps(f)
@@ -7,7 +11,6 @@ def login_required(f):
             return redirect(url_for('login'))
         return f(*args, **kwargs)
     return decorated_function
-
 
 def get_db_connection():
     
@@ -25,7 +28,6 @@ def get_db_connection():
     except Error as e:
         print(f"Error connecting to MySQL: {e}")
         return None
-
 
 def create_or_update_google_user(connection, userinfo):
     subject_id = (userinfo or {}).get('sub') or (userinfo or {}).get('id') or (userinfo or {}).get('email') or 'google-user'
@@ -59,7 +61,6 @@ def create_or_update_google_user(connection, userinfo):
         if cursor:
             cursor.close()
 
-
 def can_view_room_credentials(event, user_id):
     """Room credentials belong to admins and registered event participants."""
     if session.get('is_admin'):
@@ -67,7 +68,6 @@ def can_view_room_credentials(event, user_id):
     if not user_id or not event or event_phase(event) != 'ongoing':
         return False
     return bool(event.get('_registered_for_user'))
-
 
 def public_event(event):
     """Remove private room fields before an event is rendered publicly."""
@@ -77,7 +77,6 @@ def public_event(event):
     event['room_id'] = None
     event['room_pass'] = None
     return event
-
 
 def save_result_upload(upload):
     """Validate and store a result screenshot outside the public static tree."""
@@ -91,7 +90,6 @@ def save_result_upload(upload):
     filename = f'{secrets.token_hex(16)}.{extension}'
     upload.save(os.path.join(app.config['RESULT_UPLOAD_FOLDER'], filename))
     return url_for('result_upload', filename=filename)
-
 
 def parse_bulk_result_rows(raw_value):
     """Parse pipe-delimited bulk results such as rank|participant|score."""
@@ -138,7 +136,6 @@ def parse_bulk_result_rows(raw_value):
         raise ValueError('Bulk results input is empty.')
     return rows
 
-
 def validate_match_payload(form_data):
     """Validate create/edit match form values and return normalized values."""
     title = (form_data.get('title') or '').strip()
@@ -181,7 +178,6 @@ def validate_match_payload(form_data):
         'room_pass': (form_data.get('room_pass') or '').strip() or None,
     }
 
-
 def validate_room_credentials_payload(form_data):
     """Validate optional room credentials for ongoing match updates."""
     room_id = (form_data.get('room_id') or '').strip() or None
@@ -195,7 +191,6 @@ def validate_room_credentials_payload(form_data):
         'room_pass': room_pass,
     }
 
-
 def get_buffered_cursor(connection, dictionary=False):
     """Return a buffered cursor for safe repeated queries on the same connection."""
     if not connection or not hasattr(connection, 'cursor'):
@@ -208,7 +203,6 @@ def get_buffered_cursor(connection, dictionary=False):
         except TypeError:
             return connection.cursor()
 
-
 def safe_fetchone(cursor, default=None):
     """Return the next row from a cursor, or a default if the cursor lacks fetchone."""
     fetchone = getattr(cursor, 'fetchone', None)
@@ -216,14 +210,12 @@ def safe_fetchone(cursor, default=None):
         return fetchone()
     return default
 
-
 def safe_fetchall(cursor, default=None):
     """Return all rows from a cursor, or a default if the cursor lacks fetchall."""
     fetchall = getattr(cursor, 'fetchall', None)
     if callable(fetchall):
         return fetchall()
     return default if default is not None else []
-
 
 def format_datetime_for_input(value):
     """Normalize a DB datetime/date/string for datetime-local form inputs."""
@@ -242,7 +234,6 @@ def format_datetime_for_input(value):
         return f"{date_part}T{time_part[:5]}"
     return normalized
 
-
 def calculate_tournament_max_teams(mode, qualifier_match_count=1):
     """Return the tournament capacity based on the first qualifier round size."""
     per_match_slots = {
@@ -258,7 +249,6 @@ def calculate_tournament_max_teams(mode, qualifier_match_count=1):
         qualifier_match_count = 1
     return per_match_slots * qualifier_match_count
 
-
 def default_bracket_plan():
     """Return the default bracket structure shown to admins."""
     return [
@@ -267,7 +257,6 @@ def default_bracket_plan():
         {'type': 'semifinal', 'title': 'Semi Final', 'status': 'upcoming'},
         {'type': 'final', 'title': 'Final', 'status': 'upcoming'},
     ]
-
 
 def parse_bracket_config(value):
     """Parse bracket data from the DB or from a form payload."""
@@ -283,7 +272,6 @@ def parse_bracket_config(value):
         return parsed
     return default_bracket_plan()
 
-
 def first_bracket_match_count(bracket_plan):
     """Return the match count for the first scheduled bracket stage."""
     plan = parse_bracket_config(bracket_plan)
@@ -296,7 +284,6 @@ def first_bracket_match_count(bracket_plan):
         return max(1, int(matches or 1))
     except (TypeError, ValueError):
         return 1
-
 
 def serialize_bracket_config(plan):
     """Serialize bracket data for database storage."""
@@ -325,7 +312,6 @@ def bracket_plan_from_template(template_key):
             'status': 'upcoming',
         })
     return plan
-
 
 def build_bracket_plan(form_data):
     """Build a bracket plan from the admin form inputs."""
@@ -407,7 +393,6 @@ def build_bracket_plan(form_data):
     plan.append({'type': 'final', 'title': final_title, 'status': 'upcoming'})
     return plan
 
-
 def build_tournament_internal_matches(tournament, bracket_plan):
     """Build the hidden match rows generated from the tournament round schedule."""
     plan = parse_bracket_config(bracket_plan)
@@ -444,7 +429,6 @@ def build_tournament_internal_matches(tournament, bracket_plan):
                 'tournament_match_number': match_index,
             })
     return created_matches
-
 
 def sync_tournament_round_matches(connection, tournament_id, title, game, mode, bracket_plan):
     """Ensure hidden round match rows match the stored tournament schedule."""
@@ -493,7 +477,6 @@ def sync_tournament_round_matches(connection, tournament_id, title, game, mode, 
         if cursor:
             cursor.close()
 
-
 def build_bracket_form_context(bracket_plan=None):
     """Convert a bracket plan into form-friendly values for create/edit template fields."""
     plan = parse_bracket_config(bracket_plan)
@@ -535,7 +518,6 @@ def build_bracket_form_context(bracket_plan=None):
         ]),
     }
 
-
 def _event_start_datetime(event):
     start_value = (event or {}).get('start_date')
     if isinstance(start_value, datetime.datetime):
@@ -544,7 +526,6 @@ def _event_start_datetime(event):
         return datetime.datetime.fromisoformat(str(start_value).replace('T', ' '))
     except (TypeError, ValueError):
         return datetime.datetime.max
-
 
 def event_phase(event, now=None):
     """Classify an event for registration and room-management windows."""
@@ -563,14 +544,12 @@ def event_phase(event, now=None):
         return 'ongoing'
     return 'finished'
 
-
 def refresh_match_status(match, now=None):
     """Set a fetched match's display fields from its scheduled time."""
     phase = event_phase(match, now=now)
     match['phase'] = phase
     match['status'] = phase.title()
     return match
-
 
 def prioritize_home_events(events, now=None, limit=4):
     """Put soonest upcoming events first, then ongoing and finished events."""
@@ -586,7 +565,6 @@ def prioritize_home_events(events, now=None, limit=4):
         )
     )
     return events[:limit]
-
 
 def refresh_match_statuses(connection, matches, now=None):
     """Refresh fetched match statuses and persist any time-based changes."""
@@ -607,7 +585,6 @@ def refresh_match_statuses(connection, matches, now=None):
         if cursor:
             cursor.close()
     return matches
-
 
 def sync_match_statuses(connection):
     """Keep persisted match statuses aligned with their scheduled start times."""
@@ -633,7 +610,6 @@ def sync_match_statuses(connection):
     finally:
         if cursor:
             cursor.close()
-
 
 def build_tournament_roadmap(tournament, has_results=False, now=None):
     """Build the public lifecycle roadmap without storing derived state."""
@@ -688,7 +664,6 @@ def build_tournament_roadmap(tournament, has_results=False, now=None):
     ]
     return stages
 
-
 def admin_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -724,7 +699,6 @@ def admin_required(f):
         return redirect(url_for('admin_login', next=request.path))
     return decorated_function
 
-
 def ensure_registration_user_column(connection, table_name):
     """Add a user_id column to registration tables when missing."""
     if not connection or not hasattr(connection, 'cursor'):
@@ -744,7 +718,6 @@ def ensure_registration_user_column(connection, table_name):
     finally:
         if cursor:
             cursor.close()
-
 
 def ensure_column(connection, table_name, column_name, column_definition):
     """Add a column to an existing table when missing."""
@@ -773,7 +746,6 @@ def ensure_column(connection, table_name, column_name, column_definition):
         if cursor:
             cursor.close()
 
-
 def ensure_user_ign_columns(connection):
     """Ensure the current user table has per-game IGN columns."""
     ensure_column(connection, 'users', 'freefire_ign', "freefire_ign VARCHAR(100) DEFAULT NULL")
@@ -781,11 +753,9 @@ def ensure_user_ign_columns(connection):
     ensure_unique_index(connection, 'users', 'unique_freefire_ign', 'freefire_ign')
     ensure_unique_index(connection, 'users', 'unique_pubg_ign', 'pubg_ign')
 
-
 def ensure_user_coins_column(connection):
     """Ensure the current user table has a coin wallet column."""
     ensure_column(connection, 'users', 'coins', 'coins DECIMAL(10, 2) DEFAULT 0')
-
 
 def ensure_redeem_voucher_table(connection):
     """Ensure the voucher pool table exists for redeeming rewards."""
@@ -822,7 +792,6 @@ def ensure_redeem_voucher_table(connection):
         if cursor:
             cursor.close()
 
-
 def get_redeem_reward_options(connection):
     """Return reward options that still have available codes in the pool."""
     if not connection:
@@ -852,7 +821,6 @@ def get_redeem_reward_options(connection):
     finally:
         if cursor:
             cursor.close()
-
 
 def allocate_redeem_voucher(connection, cursor, user_id, selected_label, coins_cost):
     """Reserve a redeem voucher for the selected reward inside a transaction."""
@@ -911,7 +879,6 @@ def allocate_redeem_voucher(connection, cursor, user_id, selected_label, coins_c
             connection.rollback()
         return None, None, 'Unable to process redemption right now.'
 
-
 def award_coins_to_result_participant(connection, event_type, event_id, participant, coin_reward):
     """Credit coins to the event participant(s) after a result is published."""
     if not connection or not participant or coin_reward is None:
@@ -950,7 +917,6 @@ def award_coins_to_result_participant(connection, event_type, event_id, particip
         if cursor:
             cursor.close()
 
-
 def ensure_unique_index(connection, table, index_name, column_name):
     cursor = None
     try:
@@ -966,7 +932,6 @@ def ensure_unique_index(connection, table, index_name, column_name):
         if cursor:
             cursor.close()
 
-
 def ensure_composite_unique_index(connection, table, index_name, columns):
     cursor = None
     try:
@@ -981,7 +946,6 @@ def ensure_composite_unique_index(connection, table, index_name, columns):
     finally:
         if cursor:
             cursor.close()
-
 
 def ensure_results_table(connection):
     """Create the shared result table for matches and tournaments when needed."""
@@ -1027,7 +991,6 @@ def ensure_results_table(connection):
         if cursor:
             cursor.close()
 
-
 def ensure_team_tables(connection):
     """Create roster and notification tables for databases created before teams had members."""
     cursor = None
@@ -1071,7 +1034,6 @@ def ensure_team_tables(connection):
         if cursor:
             cursor.close()
 
-
 def ensure_tournament_registration_columns(connection):
     """Add participant and first-round match fields to older tournament databases."""
     ensure_column(connection, 'tournament_registrations', 'match_id', 'match_id INT DEFAULT NULL')
@@ -1087,7 +1049,6 @@ def ensure_tournament_registration_columns(connection):
     finally:
         if cursor:
             cursor.close()
-
 
 def update_user_ign(connection, user_id, game, ign_value):
     """Persist a user's saved IGN for the matching game."""
@@ -1111,7 +1072,6 @@ def update_user_ign(connection, user_id, game, ign_value):
     finally:
         if cursor:
             cursor.close()
-
 
 def result_participants(cursor, finished_matches, finished_tournaments):
     """Return registered participant names grouped by result event."""
@@ -1150,7 +1110,6 @@ def result_participants(cursor, finished_matches, finished_tournaments):
 
     return participants
 
-
 def result_participants_for_event(cursor, event_type, event_id):
     """Return participant names for a single finished event."""
     if event_type == 'match':
@@ -1171,7 +1130,6 @@ def result_participants_for_event(cursor, event_type, event_id):
         return []
 
     return [row['participant'] for row in safe_fetchall(cursor)]
-
 
 def tournament_match_rewards(cursor, match):
     """Return the configured rank-to-coins table for a tournament match."""
@@ -1216,7 +1174,6 @@ def final_rewards_for_plan(plan):
         if str(rank).isdigit()
     }
 
-
 def tournament_qualification_message(cursor, match):
     """Return the qualification notice for a non-final tournament round."""
     if not match:
@@ -1257,7 +1214,6 @@ def tournament_qualification_message(cursor, match):
     unit = 'player' if tournament.get('mode') == 'solo' else 'team'
     plural = 'player' if int(qualified_count) == 1 else f'{unit}s'
     return f'Top {qualified_count} {plural} will qualify for the next round.'
-
 
 def advance_tournament_round(connection, match_id):
     """Move qualified participants from a completed generated match round forward."""
@@ -1327,7 +1283,6 @@ def advance_tournament_round(connection, match_id):
         if cursor:
             cursor.close()
 
-
 def load_bracket_templates():
     """Load the administrator's fixed bracket structures from JSON."""
     try:
@@ -1337,11 +1292,9 @@ def load_bracket_templates():
         return {}
     return templates if isinstance(templates, dict) else {}
 
-
 def current_ist():
     """Return the current IST time as a naive value for DB DATETIME fields."""
     return datetime.datetime.now(IST).replace(tzinfo=None)
-
 
 def room_cipher():
     if Fernet is None:
@@ -1350,11 +1303,9 @@ def room_cipher():
     key = base64.urlsafe_b64encode(hashlib.sha256(secret).digest())
     return Fernet(key)
 
-
 def encrypt_room_password(value):
     cipher = room_cipher()
     return cipher.encrypt(value.encode()).decode() if cipher and value else value or None
-
 
 def decrypt_room_password(value):
     if not value:
@@ -1367,20 +1318,14 @@ def decrypt_room_password(value):
     except (InvalidToken, ValueError):
         return value
 
-
 def decrypt_event_credentials(event):
     if event:
         event['room_pass'] = decrypt_room_password(event.get('room_pass'))
     return event
 
-
 @app.errorhandler(413)
 def request_too_large(error):
     return 'Uploaded file is too large. Maximum size is 8 MB.', 413
-
-MAX_LIST_ITEMS = 100
-MAX_DETAIL_ITEMS = 500
-
 
 def csrf_token():
     """Return the per-session CSRF token used by all state-changing forms."""
@@ -1390,11 +1335,9 @@ def csrf_token():
         session['_csrf_token'] = token
     return token
 
-
 @app.context_processor
 def inject_csrf_token():
     return {'csrf_token': csrf_token}
-
 
 @app.before_request
 def protect_state_changes():
@@ -1403,8 +1346,6 @@ def protect_state_changes():
         expected = session.get('_csrf_token', '')
         if not expected or not secrets.compare_digest(submitted, expected):
             abort(400, description='Invalid CSRF token.')
-
-
 
 def refresh_admin_session_state(user_id):
     """Sync the session admin flag with the database truth for the current user."""
@@ -1432,4 +1373,3 @@ def refresh_admin_session_state(user_id):
         if cursor:
             cursor.close()
         connection.close()
-

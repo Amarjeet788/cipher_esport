@@ -1,5 +1,5 @@
-from cipher_esport import *
-
+from cipher_esport import app
+from .helper_func import *
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -7,7 +7,6 @@ def login():
     if request.method == 'POST':
         return redirect(url_for('login_google'))
     return render_template('login.html', error_message=error_message, mode='login')
-
 
 @app.route('/login/google')
 def login_google():
@@ -17,7 +16,6 @@ def login_google():
     redirect_uri = url_for('google_callback', _external=True)
     return google.authorize_redirect(redirect_uri)
 
-
 @app.route('/login/discord')
 def login_discord():
     if not discord:
@@ -25,7 +23,6 @@ def login_discord():
 
     redirect_uri = url_for('discord_callback', _external=True)
     return discord.authorize_redirect(redirect_uri)
-
 
 @app.route('/auth/google/callback')
 def google_callback():
@@ -56,7 +53,6 @@ def google_callback():
         return redirect(url_for('home'))
     finally:
         connection.close()
-
 
 @app.route('/auth/discord/callback')
 def discord_callback():
@@ -123,8 +119,6 @@ def admin_login():
         if cursor:
             cursor.close()
         connection.close()
-
-
 
 @app.route('/logout')
 def logout():
