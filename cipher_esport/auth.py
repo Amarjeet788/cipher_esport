@@ -1,4 +1,4 @@
-from cipher_esport import app
+from cipher_esport import app, google, discord
 from .helper_func import *
 
 @app.route('/login', methods=['GET', 'POST'])
